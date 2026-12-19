@@ -1,0 +1,80 @@
+import type {
+  OpenProblemFrontmatter,
+  PlaybookFrontmatter,
+  RecipeFrontmatter,
+  TechniqueFrontmatter,
+} from "./schema.ts";
+
+export interface TechniqueCard {
+  id: string;
+  name: string;
+  category: string;
+  era: number;
+  summary: string;
+  evidence_tier: string;
+  scaling_verdict: string;
+  blast_radius: string;
+  modalities: string[];
+  optimizes: string[];
+  trades_off: string[];
+  scale_regimes: string[];
+  symptoms_addressed: string[];
+  observation_count: number;
+  edges: TechniqueFrontmatter["edges"];
+}
+
+export interface SearchParams {
+  q?: string;
+  category?: string;
+  modality?: string;
+  scale?: string;
+  axis?: string;
+  tier?: string;
+  verdict?: string;
+  blast_radius?: string;
+  symptom?: string;
+  era_min?: number;
+  era_max?: number;
+  sort?: "relevance" | "newest" | "oldest" | "tier" | "name";
+  limit?: number;
+  offset?: number;
+}
+
+export interface CatalogStore {
+  searchTechniques(params: SearchParams): { total: number; items: TechniqueCard[] };
+  getTechnique(id: string): Record<string, unknown> | null;
+  checkStack(ids: string[]): {
+    checked_ids: string[];
+    unknown_ids: string[];
+    conflicts: Array<{ a: string; b: string; direction: string }>;
+    missing_prerequisites: Array<{ technique: string; requires: string; requires_name: string }>;
+    active_synergies: Array<{ a: string; b: string }>;
+    scale_warnings: Array<{ id: string; verdict: string; evidence_tier: string }>;
+  };
+  traceLineage(id: string): Record<string, unknown> | null;
+  diagnoseSymptom(
+    symptom: string,
+    scale?: string,
+  ): {
+    symptom: string;
+    scale: string;
+    interventions: TechniqueCard[];
+    playbooks: PlaybookFrontmatter[];
+  };
+  listRecipes(): RecipeFrontmatter[];
+  getRecipe(id: string): Record<string, unknown> | null;
+  diffRecipes(aId: string, bId: string): Record<string, unknown> | null;
+  listPlaybooks(): Array<PlaybookFrontmatter & { body: string }>;
+  getPlaybook(id: string): (PlaybookFrontmatter & { body: string }) | null;
+  listOpenProblems(): Array<OpenProblemFrontmatter & { body: string }>;
+  listSources(q?: string): Array<Record<string, unknown>>;
+}
+
+export interface StaticAssetProvider {
+  getAgentsMd(): string | null;
+  getLlmsTxt(): string | null;
+  getManifestJson(): string | null;
+  getIndexJsonl(): string | null;
+  getGraphJson(): string | null;
+  getWebAsset(filename: string): { content: string | Uint8Array; contentType: string } | null;
+}

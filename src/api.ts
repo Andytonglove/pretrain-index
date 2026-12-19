@@ -1,52 +1,52 @@
-import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { Scalar } from "@scalar/hono-api-reference";
 import { cors } from "hono/cors";
-import { STATIC_DIR } from "./build.ts";
-import { CatalogDB } from "./db.ts";
-import { ROOT_DIR } from "./schema.ts";
-
-const WEB_DIR = resolve(ROOT_DIR, "web");
+import { handleMcpHttpRequest } from "./mcp-server.ts";
+import type { CatalogStore, StaticAssetProvider } from "./store.ts";
 
 const AnyObjectSchema = z.record(z.string(), z.any());
 const ErrorSchema = z.object({ error: z.string() });
 
-export function createApp(db: CatalogDB) {
+export function createApp(db: CatalogStore, assets: StaticAssetProvider) {
   const app = new OpenAPIHono();
 
   app.use("/api/*", cors());
+  app.use("/mcp", cors());
   app.use("/AGENTS.md", cors());
   app.use("/llms.txt", cors());
 
+  // --- Remote Streamable HTTP MCP Endpoint ---
+  app.all("/mcp", (c) => handleMcpHttpRequest(db, c.req.raw, assets));
+
   // --- Static Agent Fast-Paths ---
   app.get("/AGENTS.md", (c) => {
-    const content = readFileSync(resolve(ROOT_DIR, "AGENTS.md"), "utf8");
+    const content = assets.getAgentsMd();
+    if (content === null) return c.text("AGENTS.md not available", 503);
     return c.text(content, 200, { "Content-Type": "text/markdown; charset=utf-8" });
   });
 
   app.get("/llms.txt", (c) => {
-    const p = resolve(STATIC_DIR, "llms.txt");
-    if (!existsSync(p)) return c.text("Run npm run build first.", 503);
-    return c.text(readFileSync(p, "utf8"), 200, { "Content-Type": "text/plain; charset=utf-8" });
+    const content = assets.getLlmsTxt();
+    if (content === null) return c.text("Run npm run build first.", 503);
+    return c.text(content, 200, { "Content-Type": "text/plain; charset=utf-8" });
   });
 
   app.get("/api/v1/manifest.json", (c) => {
-    const p = resolve(STATIC_DIR, "manifest.json");
-    if (!existsSync(p)) return c.json({ error: "manifest not built" }, 503);
-    return c.text(readFileSync(p, "utf8"), 200, { "Content-Type": "application/json; charset=utf-8" });
+    const content = assets.getManifestJson();
+    if (content === null) return c.json({ error: "manifest not built" }, 503);
+    return c.text(content, 200, { "Content-Type": "application/json; charset=utf-8" });
   });
 
   app.get("/api/v1/index.jsonl", (c) => {
-    const p = resolve(STATIC_DIR, "index.jsonl");
-    if (!existsSync(p)) return c.text("", 503);
-    return c.text(readFileSync(p, "utf8"), 200, { "Content-Type": "application/x-ndjson; charset=utf-8" });
+    const content = assets.getIndexJsonl();
+    if (content === null) return c.text("", 503);
+    return c.text(content, 200, { "Content-Type": "application/x-ndjson; charset=utf-8" });
   });
 
   app.get("/api/v1/graph.json", (c) => {
-    const p = resolve(STATIC_DIR, "graph.json");
-    if (!existsSync(p)) return c.json({ error: "graph not built" }, 503);
-    return c.text(readFileSync(p, "utf8"), 200, { "Content-Type": "application/json; charset=utf-8" });
+    const content = assets.getGraphJson();
+    if (content === null) return c.json({ error: "graph not built" }, 503);
+    return c.text(content, 200, { "Content-Type": "application/json; charset=utf-8" });
   });
 
   // --- OpenAPI Routes ---
@@ -56,10 +56,10 @@ export function createApp(db: CatalogDB) {
     tags: ["Techniques"],
     summary: "Search and filter pre-training techniques",
     description:
-      "Ranked SQLite FTS5 full-text search combined with multi-facet filters (category, modality, scale regime, optimization axis, evidence tier, scaling verdict, blast radius, symptom, era range).",
+      "Ranked full-text search combined with multi-facet filters (category, modality, scale regime, optimization axis, evidence tier, scaling verdict, blast radius, symptom, era range).",
     request: {
       query: z.object({
-        q: z.string().optional().openapi({ description: "Full-text search query (FTS5 with stemming)", example: "logit explosion" }),
+        q: z.string().optional().openapi({ description: "Full-text search query", example: "logit explosion" }),
         category: z.string().optional().openapi({ example: "attention-mechanisms" }),
         modality: z.string().optional().openapi({ example: "text" }),
         scale: z.string().optional().openapi({ description: "Scale regime id", example: "frontier" }),
@@ -146,7 +146,10 @@ export function createApp(db: CatalogDB) {
 
   app.openapi(checkStackRoute, (c) => {
     const { ids } = c.req.valid("query");
-    const list = ids.split(",").map((s) => s.trim()).filter(Boolean);
+    const list = ids
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
     return c.json(db.checkStack(list), 200);
   });
 
@@ -332,7 +335,7 @@ export function createApp(db: CatalogDB) {
       title: "pretrain-index API",
       version: "0.1.0",
       description:
-        "Read-only, sub-10ms SQLite FTS5 + lite-graph API for foundation model pre-training techniques across all eras, scales, and modalities. Designed for both human engineers and autonomous research agents.",
+        "Read-only, sub-10ms full-text + lite-graph API and stateless Streamable HTTP MCP server (/mcp) for foundation model pre-training techniques across all eras, scales, and modalities.",
     },
     servers: [{ url: "/" }],
   });
@@ -347,19 +350,20 @@ export function createApp(db: CatalogDB) {
   app.get("/docs/", scalarMiddleware);
 
   // --- Static Vanilla Workbench UI ---
-  const staticAssets: Record<string, { file: string; type: string }> = {
-    "/": { file: "index.html", type: "text/html; charset=utf-8" },
-    "/index.html": { file: "index.html", type: "text/html; charset=utf-8" },
-    "/styles.css": { file: "styles.css", type: "text/css; charset=utf-8" },
-    "/app.js": { file: "app.js", type: "text/javascript; charset=utf-8" },
-    "/favicon.svg": { file: "favicon.svg", type: "image/svg+xml" },
+  const staticRoutes: Record<string, string> = {
+    "/": "index.html",
+    "/index.html": "index.html",
+    "/styles.css": "styles.css",
+    "/app.js": "app.js",
+    "/favicon.svg": "favicon.svg",
   };
 
-  for (const [routePath, asset] of Object.entries(staticAssets)) {
+  for (const [routePath, filename] of Object.entries(staticRoutes)) {
     app.get(routePath, (c) => {
-      const fullPath = resolve(WEB_DIR, asset.file);
-      if (!existsSync(fullPath)) return c.text("UI asset not found", 404);
-      return c.body(readFileSync(fullPath), 200, { "Content-Type": asset.type });
+      const asset = assets.getWebAsset(filename);
+      if (!asset) return c.text("UI asset not found", 404);
+      const body = asset.content instanceof Uint8Array ? (asset.content as Uint8Array<ArrayBuffer>) : asset.content;
+      return c.body(body, 200, { "Content-Type": asset.contentType });
     });
   }
 

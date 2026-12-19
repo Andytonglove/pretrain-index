@@ -374,6 +374,7 @@ export function buildCatalog(rootDir: string = ROOT_DIR) {
 
 ## Fast Agent Endpoints
 - [Agent Playbook](/AGENTS.md): Full instructions for querying, hill-climbing, innovating, and contributing.
+- [MCP Streamable HTTP](/mcp): Model Context Protocol endpoint (11 read-only tools + 3 resources; also available locally via \`npm run mcp\`).
 - [Scalar OpenAPI 3.1 Docs](/docs/): Interactive API reference.
 - [Manifest JSON](/api/v1/manifest.json): Full taxonomy, enums, and live corpus counts.
 - [Compact Index JSONL](/api/v1/index.jsonl): 1-line-per-technique bulk stream for fast scanning.

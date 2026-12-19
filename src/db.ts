@@ -7,41 +7,9 @@ import type {
   RecipeFrontmatter,
   TechniqueFrontmatter,
 } from "./schema.ts";
+import type { CatalogStore, SearchParams, TechniqueCard } from "./store.ts";
 
-export interface TechniqueCard {
-  id: string;
-  name: string;
-  category: string;
-  era: number;
-  summary: string;
-  evidence_tier: string;
-  scaling_verdict: string;
-  blast_radius: string;
-  modalities: string[];
-  optimizes: string[];
-  trades_off: string[];
-  scale_regimes: string[];
-  symptoms_addressed: string[];
-  observation_count: number;
-  edges: TechniqueFrontmatter["edges"];
-}
-
-export interface SearchParams {
-  q?: string;
-  category?: string;
-  modality?: string;
-  scale?: string;
-  axis?: string;
-  tier?: string;
-  verdict?: string;
-  blast_radius?: string;
-  symptom?: string;
-  era_min?: number;
-  era_max?: number;
-  sort?: "relevance" | "newest" | "oldest" | "tier" | "name";
-  limit?: number;
-  offset?: number;
-}
+export type { SearchParams, TechniqueCard } from "./store.ts";
 
 const TIER_RANK_SQL = `CASE t.evidence_tier
   WHEN 'T1_replicated_ablation' THEN 1
@@ -81,7 +49,7 @@ function rowToCard(row: { metadata: string }): TechniqueCard {
   };
 }
 
-export class CatalogDB {
+export class CatalogDB implements CatalogStore {
   private db: DatabaseSync;
 
   constructor(dbPath: string = DB_PATH) {

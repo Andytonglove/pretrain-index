@@ -8,7 +8,8 @@
     "node": ">=22.12.0"
   },
   "bin": {
-    "pretrain-index": "./src/cli.ts"
+    "pretrain-index": "./src/cli.ts",
+    "pretrain-index-mcp": "./src/mcp.ts"
   },
   "scripts": {
     "validate": "tsx src/validate.ts",
@@ -16,11 +17,13 @@
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
     "cli": "tsx src/cli.ts",
+    "mcp": "tsx src/mcp.ts",
     "check": "npm run validate && npm run build && tsc --noEmit"
   },
   "dependencies": {
     "@hono/node-server": "^1.13.7",
     "@hono/zod-openapi": "^0.18.4",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@scalar/hono-api-reference": "^0.9.0",
     "hono": "^4.7.0",
     "yaml": "^2.7.0",
