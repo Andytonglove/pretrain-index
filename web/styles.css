@@ -137,6 +137,40 @@ button, select {
   color: var(--muted);
 }
 
+.gh-star {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--soft);
+  color: var(--fg);
+  font: 11.5px/1 var(--mono);
+  white-space: nowrap;
+}
+
+.gh-star svg {
+  color: var(--accent-warm);
+  flex: none;
+}
+
+.gh-star-count {
+  padding-inline-start: 6px;
+  border-inline-start: 1px solid var(--border);
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.gh-star:hover {
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+}
+
+.gh-star:hover .gh-star-count {
+  color: var(--accent-blue);
+}
+
 .switch {
   display: inline-flex;
   align-items: center;

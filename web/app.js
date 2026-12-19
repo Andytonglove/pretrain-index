@@ -742,7 +742,41 @@ async function init() {
     }
   });
 
+function formatStarCount(n) {
+  if (n >= 1000) return `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k`;
+  return String(n);
+}
+
+async function loadGitHubStars() {
+  const countEl = $("#gh-star-count");
+  if (!countEl) return;
+  const cacheKey = "gh_stars_Sudhendra_pretrain-index";
+  try {
+    const cached = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
+    if (cached && typeof cached.count === "number" && Date.now() - cached.ts < 5 * 60 * 1000) {
+      countEl.textContent = formatStarCount(cached.count);
+      countEl.hidden = false;
+      return;
+    }
+  } catch {}
+  try {
+    const res = await fetch("https://api.github.com/repos/Sudhendra/pretrain-index", {
+      headers: { Accept: "application/vnd.github+json" },
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (typeof data.stargazers_count === "number") {
+      countEl.textContent = formatStarCount(data.stargazers_count);
+      countEl.hidden = false;
+      try {
+        sessionStorage.setItem(cacheKey, JSON.stringify({ count: data.stargazers_count, ts: Date.now() }));
+      } catch {}
+    }
+  } catch {}
+}
+
   await Promise.all([fetchTechniques(), loadSecondaryCollections()]);
+  loadGitHubStars();
 }
 
 init();
