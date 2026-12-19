@@ -1,4 +1,4 @@
-import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { validateCorpus } from "./parser.ts";
@@ -7,6 +7,7 @@ import { loadTaxonomy, ROOT_DIR } from "./schema.ts";
 export const GENERATED_DIR = resolve(ROOT_DIR, ".generated");
 export const STATIC_DIR = resolve(GENERATED_DIR, "static");
 export const DB_PATH = resolve(GENERATED_DIR, "catalog.sqlite");
+export const WORKER_BUNDLE_PATH = resolve(GENERATED_DIR, "worker-bundle.json");
 
 function canonicalizeUrl(raw: string): string {
   try {
@@ -354,12 +355,13 @@ export function buildCatalog(rootDir: string = ROOT_DIR) {
       taxonomy,
     };
 
-    writeFileSync(resolve(STATIC_DIR, "manifest.json"), JSON.stringify(manifest, null, 2));
-    writeFileSync(resolve(STATIC_DIR, "index.jsonl"), indexLines.join("\n") + (indexLines.length ? "\n" : ""));
-    writeFileSync(
-      resolve(STATIC_DIR, "graph.json"),
-      JSON.stringify({ version: taxonomy.version, nodes: graphNodes, edges: graphEdges }, null, 2),
-    );
+    const manifestJson = JSON.stringify(manifest, null, 2);
+    const indexJsonl = indexLines.join("\n") + (indexLines.length ? "\n" : "");
+    const graphJson = JSON.stringify({ version: taxonomy.version, nodes: graphNodes, edges: graphEdges }, null, 2);
+
+    writeFileSync(resolve(STATIC_DIR, "manifest.json"), manifestJson);
+    writeFileSync(resolve(STATIC_DIR, "index.jsonl"), indexJsonl);
+    writeFileSync(resolve(STATIC_DIR, "graph.json"), graphJson);
 
     const llmsTxt = `# pretrain-index
 > A Markdown-first, agent-optimized index and lite-graph of foundation model pre-training techniques across all eras, scales, and modalities.
@@ -385,6 +387,52 @@ export function buildCatalog(rootDir: string = ROOT_DIR) {
 - [Recipe Diff](/api/v1/recipes): Compare composed training stacks across eras and scales.
 `;
     writeFileSync(resolve(STATIC_DIR, "llms.txt"), llmsTxt);
+
+    // Emit self-contained Worker bundle for zero-cold-start Cloudflare Workers edge deployment
+    const sourceRows = db
+      .prepare(
+        `SELECT s.id as url, s.title, s.kind, s.host, COUNT(ts.technique_id) as technique_count
+         FROM sources s LEFT JOIN technique_sources ts ON ts.source_id = s.id
+         GROUP BY s.id ORDER BY technique_count DESC, s.title ASC`,
+      )
+      .all() as Array<{ url: string; title: string; kind: string; host: string; technique_count: number }>;
+
+    const webDir = resolve(rootDir, "web");
+    const webFiles: Array<[string, string]> = [
+      ["index.html", "text/html; charset=utf-8"],
+      ["styles.css", "text/css; charset=utf-8"],
+      ["app.js", "text/javascript; charset=utf-8"],
+      ["favicon.svg", "image/svg+xml"],
+    ];
+    const webAssets: Record<string, { content: string; contentType: string }> = {};
+    for (const [file, contentType] of webFiles) {
+      webAssets[file] = {
+        content: readFileSync(resolve(webDir, file), "utf8"),
+        contentType,
+      };
+    }
+
+    const workerBundle = {
+      techniques: corpus.techniques.map((t) => ({
+        rel_path: t.relPath,
+        meta: t.meta,
+        body: t.body,
+      })),
+      edges: graphEdges,
+      recipes: corpus.recipes.map((r) => ({ meta: r.meta, body: r.body })),
+      playbooks: corpus.playbooks.map((p) => ({ meta: p.meta, body: p.body })),
+      openProblems: corpus.openProblems.map((op) => ({ meta: op.meta, body: op.body })),
+      sources: sourceRows,
+      staticAssets: {
+        agentsMd: readFileSync(resolve(rootDir, "AGENTS.md"), "utf8"),
+        llmsTxt,
+        manifestJson,
+        indexJsonl,
+        graphJson,
+        web: webAssets,
+      },
+    };
+    writeFileSync(WORKER_BUNDLE_PATH, JSON.stringify(workerBundle));
   } finally {
     db.close();
   }
