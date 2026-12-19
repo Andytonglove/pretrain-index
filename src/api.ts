@@ -346,8 +346,70 @@ export function createApp(db: CatalogStore, assets: StaticAssetProvider) {
     theme: "default",
     defaultHttpClient: { targetKey: "shell", clientKey: "curl" },
   });
-  app.get("/docs", scalarMiddleware);
-  app.get("/docs/", scalarMiddleware);
+
+  const DOCS_HEADER_HTML = `
+  <style>
+    :root { --scalar-custom-header-height: 44px; }
+    .pi-docs-bar {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--scalar-border-color, rgba(128, 128, 128, 0.22));
+      background: var(--scalar-background-1, #fafaf9);
+      color: var(--scalar-color-1, #171717);
+      font: 12px/1 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      box-sizing: border-box;
+    }
+    .pi-docs-bar a {
+      color: inherit;
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+    .pi-docs-bar a:hover { color: #2b6ea6; }
+    .pi-docs-home {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+    .pi-docs-nav {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      color: var(--scalar-color-2, #68686d);
+    }
+    @media (max-width: 600px) {
+      .pi-docs-nav a:not(:first-child) { display: none; }
+    }
+  </style>
+  <header class="pi-docs-bar">
+    <a class="pi-docs-home" href="/">← pretrain-index</a>
+    <nav class="pi-docs-nav" aria-label="Docs navigation">
+      <a href="/">Workbench</a>
+      <a href="/AGENTS.md">AGENTS.md</a>
+      <a href="/mcp">MCP</a>
+      <a href="/api/v1/openapi.json">OpenAPI JSON</a>
+    </nav>
+  </header>
+`;
+
+  const docsHandler = async (c: Parameters<typeof scalarMiddleware>[0], next: Parameters<typeof scalarMiddleware>[1]) => {
+    const res = await scalarMiddleware(c, next);
+    if (!res) return;
+    const html = await res.text();
+    const withBar = html.replace("<body>", `<body>${DOCS_HEADER_HTML}`);
+    return c.html(withBar, 200);
+  };
+
+  app.get("/docs", docsHandler);
+  app.get("/docs/", docsHandler);
 
   // --- Static Vanilla Workbench UI ---
   const staticRoutes: Record<string, string> = {

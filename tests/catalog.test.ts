@@ -126,6 +126,12 @@ describe("pretrain-index corpus & engine", () => {
         assert.equal(res.status, 200, `${label} failed on GET ${route}`);
       }
 
+      // Verify Scalar /docs/ includes back-to-home navigation bar
+      const docsRes = await app.request("/docs/");
+      assert.equal(docsRes.status, 200);
+      const docsHtml = await docsRes.text();
+      assert.ok(docsHtml.includes('href="/"'), `${label} /docs/ should include home navigation link`);
+
       // 404 check
       const notFound = await app.request("/api/v1/techniques/does-not-exist-xyz");
       assert.equal(notFound.status, 404, `${label} expected 404 for unknown technique`);
