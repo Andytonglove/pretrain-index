@@ -420,23 +420,53 @@ export class CatalogDB implements CatalogStore {
   }
 
   listSources(q?: string) {
+    const mapRow = (row: {
+      url: string;
+      title: string;
+      kind: string;
+      host: string;
+      technique_count: number;
+      tech_ids_csv: string | null;
+      recipe_ids_csv: string | null;
+    }) => ({
+      url: row.url,
+      title: row.title,
+      kind: row.kind,
+      host: row.host,
+      technique_count: row.technique_count,
+      technique_ids: row.tech_ids_csv ? row.tech_ids_csv.split(",").sort() : [],
+      recipe_ids: row.recipe_ids_csv ? row.recipe_ids_csv.split(",").sort() : [],
+    });
+
     if (q && q.trim()) {
       const like = `%${q.trim()}%`;
-      return this.db
+      const rows = this.db
         .prepare(
-          `SELECT s.id as url, s.title, s.kind, s.host, COUNT(ts.technique_id) as technique_count
-           FROM sources s LEFT JOIN technique_sources ts ON ts.source_id = s.id
-           WHERE s.title LIKE ? OR s.id LIKE ? OR s.host LIKE ?
-           GROUP BY s.id ORDER BY technique_count DESC, s.title ASC LIMIT 100`,
+          `SELECT s.id as url, s.title, s.kind, s.host,
+                  COUNT(DISTINCT ts.technique_id) as technique_count,
+                  GROUP_CONCAT(DISTINCT ts.technique_id) as tech_ids_csv,
+                  GROUP_CONCAT(DISTINCT rs.recipe_id) as recipe_ids_csv
+           FROM sources s
+           LEFT JOIN technique_sources ts ON ts.source_id = s.id
+           LEFT JOIN recipe_sources rs ON rs.source_id = s.id
+           WHERE s.title LIKE ? OR s.id LIKE ? OR s.host LIKE ? OR ts.technique_id LIKE ? OR rs.recipe_id LIKE ?
+           GROUP BY s.id ORDER BY technique_count DESC, s.title ASC LIMIT 500`,
         )
-        .all(like, like, like);
+        .all(like, like, like, like, like) as Parameters<typeof mapRow>[0][];
+      return rows.map(mapRow);
     }
-    return this.db
+    const rows = this.db
       .prepare(
-        `SELECT s.id as url, s.title, s.kind, s.host, COUNT(ts.technique_id) as technique_count
-         FROM sources s LEFT JOIN technique_sources ts ON ts.source_id = s.id
-         GROUP BY s.id ORDER BY technique_count DESC, s.title ASC LIMIT 100`,
+        `SELECT s.id as url, s.title, s.kind, s.host,
+                COUNT(DISTINCT ts.technique_id) as technique_count,
+                GROUP_CONCAT(DISTINCT ts.technique_id) as tech_ids_csv,
+                GROUP_CONCAT(DISTINCT rs.recipe_id) as recipe_ids_csv
+         FROM sources s
+         LEFT JOIN technique_sources ts ON ts.source_id = s.id
+         LEFT JOIN recipe_sources rs ON rs.source_id = s.id
+         GROUP BY s.id ORDER BY technique_count DESC, s.title ASC LIMIT 500`,
       )
-      .all();
+      .all() as Parameters<typeof mapRow>[0][];
+    return rows.map(mapRow);
   }
 }

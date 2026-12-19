@@ -842,6 +842,46 @@ button, select {
   font-size: 15px;
 }
 
+.provenance-box {
+  background: var(--soft);
+  border-color: var(--border);
+}
+
+.source-link {
+  font-weight: 550;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+
+.source-link:hover {
+  color: var(--accent-blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.source-url {
+  display: block;
+  font: 11.5px/1.4 var(--mono);
+  color: var(--muted);
+  margin-block: 3px 8px;
+  overflow-wrap: anywhere;
+}
+
+.host-chip {
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--soft);
+  font: 11px var(--mono);
+  color: var(--muted);
+}
+
+.host-chip[aria-pressed="true"] {
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+  background: var(--bg);
+}
+
 .stack-result, .diff-output {
   display: grid;
   gap: 12px;

@@ -6,6 +6,8 @@ const state = {
   recipes: [],
   playbooks: [],
   problems: [],
+  sources: [],
+  activeSourceHost: "",
   stackIds: new Set(),
   activeView: "techniques",
   selectedId: null,
@@ -113,8 +115,9 @@ function initDock() {
 
 // --- View Tabs ---
 function switchView(view) {
+  const views = ["techniques", "stack", "recipes", "playbooks", "problems", "sources"];
+  if (!views.includes(view)) return;
   state.activeView = view;
-  const views = ["techniques", "stack", "recipes", "playbooks", "problems"];
   for (const v of views) {
     const tab = $(`#tab-${v}`);
     const panel = $(`#panel-${v}`);
@@ -126,13 +129,22 @@ function switchView(view) {
 
 function initTabs() {
   for (const btn of $$(".view-tabs [role='tab']")) {
-    btn.addEventListener("click", () => switchView(btn.dataset.view));
+    btn.addEventListener("click", () => {
+      switchView(btn.dataset.view);
+      if (btn.dataset.view === "techniques") history.replaceState(null, "", "#workbench");
+      else history.replaceState(null, "", `#${btn.dataset.view}`);
+    });
   }
   for (const link of $$("header nav a[data-nav]")) {
     link.addEventListener("click", (e) => {
       e.preventDefault();
       switchView(link.dataset.nav);
+      history.replaceState(null, "", link.getAttribute("href"));
     });
+  }
+  const initialHash = window.location.hash.replace(/^#/, "");
+  if (["stack", "recipes", "playbooks", "problems", "sources"].includes(initialHash)) {
+    switchView(initialHash);
   }
 }
 
@@ -548,16 +560,103 @@ async function runStackCheck(rawIds) {
   }
 }
 
-// --- Recipes, Playbooks, Open Problems ---
+// --- Recipes, Playbooks, Open Problems, Sources ---
+function renderSources() {
+  const query = ($("#sources-filter")?.value || "").trim().toLowerCase();
+  const host = state.activeSourceHost;
+
+  const filtered = state.sources.filter((s) => {
+    if (host && s.host !== host) return false;
+    if (!query) return true;
+    return (
+      s.title.toLowerCase().includes(query) ||
+      s.url.toLowerCase().includes(query) ||
+      s.host.toLowerCase().includes(query) ||
+      (s.technique_ids || []).some((id) => id.toLowerCase().includes(query)) ||
+      (s.recipe_ids || []).some((id) => id.toLowerCase().includes(query))
+    );
+  });
+
+  $("#sources-count").textContent = `${filtered.length} of ${state.sources.length} canonical primary source${state.sources.length === 1 ? "" : "s"}`;
+
+  const list = $("#sources-list");
+  list.textContent = "";
+  if (filtered.length === 0) {
+    list.append(el("div", { class: "info-card muted mono", text: "No sources match the active filter." }));
+    return;
+  }
+
+  for (const s of filtered) {
+    const chips = [];
+    for (const tid of s.technique_ids || []) {
+      chips.push(el("button", { type: "button", class: "badge badge-blue", text: tid, onclick: () => openTechnique(tid) }));
+    }
+    for (const rid of s.recipe_ids || []) {
+      chips.push(el("span", { class: "badge badge-warm", text: `recipe:${rid}` }));
+    }
+
+    list.append(
+      el("article", { class: "info-card" }, [
+        el("div", { class: "line" }, [
+          el("a", {
+            class: "source-link",
+            href: s.url,
+            target: "_blank",
+            rel: "noopener noreferrer",
+            text: `${s.title} ↗`,
+          }),
+          el("div", { class: "detail-tags", style: "margin-top:0" }, [
+            el("span", { class: "badge badge-nowrap", text: s.host }),
+            el("span", { class: "badge badge-warm badge-nowrap", text: s.kind }),
+          ]),
+        ]),
+        el("span", { class: "source-url", text: s.url }),
+        chips.length ? el("div", { class: "detail-tags", style: "margin-top:0" }, chips) : null,
+      ]),
+    );
+  }
+}
+
+function renderSourceHostChips() {
+  const tray = $("#sources-hosts");
+  if (!tray) return;
+  tray.textContent = "";
+  const counts = new Map();
+  for (const s of state.sources) counts.set(s.host, (counts.get(s.host) || 0) + 1);
+  const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+
+  const makeChip = (hostVal, label) =>
+    el("button", {
+      type: "button",
+      class: "host-chip",
+      "aria-pressed": String(state.activeSourceHost === hostVal),
+      text: label,
+      onclick: () => {
+        state.activeSourceHost = hostVal;
+        renderSourceHostChips();
+        renderSources();
+      },
+    });
+
+  tray.append(makeChip("", `All (${state.sources.length})`));
+  for (const [host, count] of sorted) {
+    tray.append(makeChip(host, `${host} (${count})`));
+  }
+}
+
 async function loadSecondaryCollections() {
-  const [rRes, pRes, opRes] = await Promise.all([
+  const [rRes, pRes, opRes, sRes] = await Promise.all([
     fetch("/api/v1/recipes"),
     fetch("/api/v1/playbooks"),
     fetch("/api/v1/open-problems"),
+    fetch("/api/v1/sources"),
   ]);
   state.recipes = (await rRes.json()).items;
   state.playbooks = (await pRes.json()).items;
   state.problems = (await opRes.json()).items;
+  state.sources = (await sRes.json()).items;
+  renderSourceHostChips();
+  renderSources();
 
   // Populate Recipe Diff selectors & list
   const selA = $("#diff-a");
@@ -677,6 +776,7 @@ async function init() {
   $("#m-tech").textContent = String(manifest.counts.techniques);
   $("#m-edges").textContent = String(manifest.counts.edges);
   $("#m-recipes").textContent = String(manifest.counts.recipes);
+  if ($("#m-sources")) $("#m-sources").textContent = String(manifest.counts.sources);
 
   const fillSelect = (sel, items, labelFn) => {
     const node = $(sel);
@@ -733,6 +833,7 @@ async function init() {
   });
 
   $("#diff-run").addEventListener("click", runRecipeDiff);
+  $("#sources-filter")?.addEventListener("input", renderSources);
 
   // Keyboard shortcut: "/" focuses search
   window.addEventListener("keydown", (e) => {

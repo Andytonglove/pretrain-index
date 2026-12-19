@@ -116,6 +116,13 @@ export function buildCatalog(rootDir: string = ROOT_DIR) {
         PRIMARY KEY (recipe_id, technique_id)
       );
 
+      CREATE TABLE recipe_sources (
+        recipe_id TEXT NOT NULL REFERENCES recipes(id),
+        source_id TEXT NOT NULL REFERENCES sources(id),
+        PRIMARY KEY (recipe_id, source_id)
+      );
+      CREATE INDEX idx_rs_source ON recipe_sources(source_id);
+
       CREATE TABLE playbooks (
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
@@ -291,6 +298,7 @@ export function buildCatalog(rootDir: string = ROOT_DIR) {
     // Recipes
     const insRecipe = db.prepare(`INSERT INTO recipes VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
     const insRecipeTech = db.prepare(`INSERT OR IGNORE INTO recipe_techniques VALUES (?, ?)`);
+    const insRecipeSource = db.prepare(`INSERT OR IGNORE INTO recipe_sources VALUES (?, ?)`);
     for (const r of corpus.recipes) {
       const m = r.meta;
       insRecipe.run(
@@ -306,6 +314,17 @@ export function buildCatalog(rootDir: string = ROOT_DIR) {
         r.body,
       );
       for (const tid of m.techniques) insRecipeTech.run(m.id, tid);
+      for (const s of m.sources) {
+        const cid = canonicalizeUrl(s.url);
+        let host = "external";
+        try {
+          host = new URL(cid).hostname.replace(/^www\./, "");
+        } catch {
+          // keep fallback
+        }
+        insSource.run(cid, s.title, s.kind, host);
+        insRecipeSource.run(m.id, cid);
+      }
     }
 
     // Playbooks
@@ -389,13 +408,37 @@ export function buildCatalog(rootDir: string = ROOT_DIR) {
     writeFileSync(resolve(STATIC_DIR, "llms.txt"), llmsTxt);
 
     // Emit self-contained Worker bundle for zero-cold-start Cloudflare Workers edge deployment
-    const sourceRows = db
+    const sourceRowsRaw = db
       .prepare(
-        `SELECT s.id as url, s.title, s.kind, s.host, COUNT(ts.technique_id) as technique_count
-         FROM sources s LEFT JOIN technique_sources ts ON ts.source_id = s.id
-         GROUP BY s.id ORDER BY technique_count DESC, s.title ASC`,
+        `SELECT s.id as url, s.title, s.kind, s.host,
+                COUNT(DISTINCT ts.technique_id) as technique_count,
+                GROUP_CONCAT(DISTINCT ts.technique_id) as tech_ids_csv,
+                GROUP_CONCAT(DISTINCT rs.recipe_id) as recipe_ids_csv
+         FROM sources s
+         LEFT JOIN technique_sources ts ON ts.source_id = s.id
+         LEFT JOIN recipe_sources rs ON rs.source_id = s.id
+         GROUP BY s.id
+         ORDER BY technique_count DESC, s.title ASC`,
       )
-      .all() as Array<{ url: string; title: string; kind: string; host: string; technique_count: number }>;
+      .all() as Array<{
+      url: string;
+      title: string;
+      kind: string;
+      host: string;
+      technique_count: number;
+      tech_ids_csv: string | null;
+      recipe_ids_csv: string | null;
+    }>;
+
+    const sourceRows = sourceRowsRaw.map((row) => ({
+      url: row.url,
+      title: row.title,
+      kind: row.kind,
+      host: row.host,
+      technique_count: row.technique_count,
+      technique_ids: row.tech_ids_csv ? row.tech_ids_csv.split(",").sort() : [],
+      recipe_ids: row.recipe_ids_csv ? row.recipe_ids_csv.split(",").sort() : [],
+    }));
 
     const webDir = resolve(rootDir, "web");
     const webFiles: Array<[string, string]> = [

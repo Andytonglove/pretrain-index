@@ -11,7 +11,17 @@ A Markdown-first, agent-optimized index and lite-graph of foundation model pre-t
 - **14** end-to-end composed recipes (GPT-2, Chinchilla, Llama 3, DeepSeek-V3, Qwen 3, Kimi K2, Nemotron-H, OLMo 2, SmolLM 3, modded-nanogpt, SD3/Flux, Moshi, π0 VLA, Evo 2)
 - **7** symptom-driven triage & hill-climbing playbooks
 - **10** active frontier open problems & expired-bottleneck hypotheses
-- **177** canonicalized primary sources
+- **180** canonicalized primary sources (browseable in [SOURCES.md](SOURCES.md) or `/api/v1/sources`)
+
+## Sources, Methodology & Attribution
+
+Transparency about where information comes from and how reliable each claim is sits at the core of `pretrain-index`:
+
+- **Primary sources only:** Every technique (`118/118`) and composed recipe cites verifiable, publicly accessible literature — peer-reviewed papers (`doi.org`, PMLR, USENIX), arXiv preprints and frontier technical reports (`arxiv.org`), and public open-source training codebases/logs (`github.com`, e.g., `KellerJordan/modded-nanogpt`, `ArcInstitute/evo2`, OLMo, DeepSeek, Meta, NVIDIA, Google DeepMind, Physical Intelligence, Kyutai). See the complete auto-generated bibliography in [SOURCES.md](SOURCES.md) or browse interactively at [pretrain-index.pages.dev/#sources](https://pretrain-index.pages.dev/#sources).
+- **Schema-enforced provenance:** Every empirical metric in `observations[]` is validated by [src/schema.ts](src/schema.ts) to require a valid `source_url` and a specific `locator` (`Table`, `Section`, `Fig.`, or `PR`).
+- **Honest epistemic tiers (`T1`–`T5`):** Claims are explicitly separated into replicated controlled ablations (`T1`), single controlled ablations (`T2`), unablated frontier production adoption (`T3`), practitioner lore (`T4`), and untested hypotheses (`T5`) so tribal knowledge is never disguised as controlled proof.
+- **How the initial corpus was compiled:** The v0.1 corpus was authored as clean-room original synthesis (CC0 1.0) using AI-assisted literature research grounded in primary sources, with zero copy-pasted paper text, zero NDA/proprietary material, and independent minimal pseudocode. Like any living technical reference, errors or stale verdicts can happen — if you spot a broken link, misattributed metric, or outdated scaling claim, please open a [Citation Audit issue](.github/ISSUE_TEMPLATE/broken-citation.md) or submit a PR.
+- **Inspiration & credits:** Inspired in part by [lxe/inference-optimization](https://github.com/lxe/inference-optimization) for the agent-first knowledge-base format. All scientific credit belongs to the researchers and open-source engineers behind the cited papers, technical reports, and repositories listed in [SOURCES.md](SOURCES.md).
 
 ## What Makes It Different
 
@@ -85,6 +95,7 @@ npm run deploy:pages   # deploys UI, REST API, Scalar /docs/, and /mcp to pretra
 - `recipes/<id>.md` — End-to-end composed pre-training stacks across eras, scales, and modalities.
 - `playbooks/<id>.md` — Symptom-driven diagnostic trees and hill-climbing workflows.
 - `open-problems/<id>.md` — Active bottlenecks, expired assumptions, and candidate hypotheses.
+- `SOURCES.md` — Auto-generated bibliography of all canonical primary sources (`npm run generate:sources`).
 - `templates/` — Copy-paste templates for low-friction PRs.
 - `src/` — Zero-bloat TypeScript validator, SQLite FTS5 + in-memory Worker compiler, Hono + Scalar API, MCP server, and CLI.
 - `web/` — Zero-framework vanilla HTML/CSS/JS workbench.

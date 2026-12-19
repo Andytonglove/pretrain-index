@@ -47,6 +47,7 @@
         <a href="#stack" data-nav="stack">stack-check</a>
         <a href="#recipes" data-nav="recipes">recipes</a>
         <a href="#playbooks" data-nav="playbooks">playbooks</a>
+        <a href="#sources" data-nav="sources">sources</a>
         <a href="/AGENTS.md">AGENTS.md</a>
         <a href="/docs/">Scalar Docs ↗</a>
         <a class="gh-star" id="gh-star" href="https://github.com/Sudhendra/pretrain-index" target="_blank" rel="noopener noreferrer" aria-label="Star Sudhendra/pretrain-index on GitHub">
@@ -75,6 +76,7 @@
           <span>TECHNIQUES <b id="m-tech">—</b></span>
           <span>EDGES <b id="m-edges">—</b></span>
           <span>RECIPES <b id="m-recipes">—</b></span>
+          <span>SOURCES <b id="m-sources">—</b></span>
           <span>LICENSE <b>CC0-1.0</b></span>
         </div>
         <h1>Pre-training techniques,<br/>indexed for engineers &amp; agents.</h1>
@@ -182,6 +184,7 @@
         <button type="button" role="tab" id="tab-recipes" aria-selected="false" data-view="recipes">Recipes &amp; Diff</button>
         <button type="button" role="tab" id="tab-playbooks" aria-selected="false" data-view="playbooks">Playbooks</button>
         <button type="button" role="tab" id="tab-problems" aria-selected="false" data-view="problems">Open Problems</button>
+        <button type="button" role="tab" id="tab-sources" aria-selected="false" data-view="sources">Sources</button>
       </div>
 
       <section id="panel-techniques" role="tabpanel" aria-labelledby="tab-techniques">
@@ -249,6 +252,26 @@
         <div class="panel-inner">
           <div class="kicker">Open Problems &amp; Expired Bottlenecks</div>
           <div id="problems-list" class="card-stack"></div>
+        </div>
+      </section>
+
+      <section id="panel-sources" role="tabpanel" aria-labelledby="tab-sources" hidden>
+        <div class="panel-inner">
+          <div class="kicker">Primary Sources, Provenance &amp; Methodology</div>
+          <div class="info-card provenance-box">
+            <p class="panel-desc" style="margin-bottom:8px">
+              Every technique (<code>118/118</code>) and empirical observation in <code>pretrain-index</code> is synthesized clean-room (CC0-1.0) from publicly accessible primary literature—peer-reviewed journals, arXiv preprints, frontier technical reports, and open-source training repos—with schema-enforced URLs, section/table locators, and explicit <code>T1–T5</code> epistemic tiers.
+            </p>
+            <p class="muted-note" style="margin:0">
+              AI-assisted initial compilation verified against primary sources · Inspired by <a href="https://github.com/lxe/inference-optimization" target="_blank" rel="noopener noreferrer" class="blue">lxe/inference-optimization ↗</a> · <a href="https://github.com/Sudhendra/pretrain-index/blob/main/SOURCES.md" target="_blank" rel="noopener noreferrer" class="blue">Full SOURCES.md ↗</a> · <a href="https://github.com/Sudhendra/pretrain-index/issues/new?template=broken-citation.md" target="_blank" rel="noopener noreferrer" class="warm">Report a citation issue ↗</a>
+            </p>
+          </div>
+          <div class="inline-form" style="margin-top:14px">
+            <input id="sources-filter" type="search" placeholder="Filter sources by title, arXiv/DOI URL, host, or citing technique…" autocomplete="off" />
+          </div>
+          <div id="sources-hosts" class="pill-tray" style="margin-bottom:14px"></div>
+          <div id="sources-count" class="mono muted" style="font-size:12px;margin-bottom:10px"></div>
+          <div id="sources-list" class="card-stack"></div>
         </div>
       </section>
     </main>

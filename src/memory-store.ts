@@ -16,7 +16,15 @@ export interface WorkerBundle {
   recipes: Array<{ meta: RecipeFrontmatter; body: string }>;
   playbooks: Array<{ meta: PlaybookFrontmatter; body: string }>;
   openProblems: Array<{ meta: OpenProblemFrontmatter; body: string }>;
-  sources: Array<{ url: string; title: string; kind: string; host: string; technique_count: number }>;
+  sources: Array<{
+    url: string;
+    title: string;
+    kind: string;
+    host: string;
+    technique_count: number;
+    technique_ids: string[];
+    recipe_ids: string[];
+  }>;
   staticAssets: {
     agentsMd: string;
     llmsTxt: string;
@@ -462,11 +470,13 @@ export class MemoryCatalogStore implements CatalogStore {
           (s) =>
             s.title.toLowerCase().includes(needle) ||
             s.url.toLowerCase().includes(needle) ||
-            s.host.toLowerCase().includes(needle),
+            s.host.toLowerCase().includes(needle) ||
+            s.technique_ids.some((id) => id.toLowerCase().includes(needle)) ||
+            s.recipe_ids.some((id) => id.toLowerCase().includes(needle)),
         )
-        .slice(0, 100);
+        .slice(0, 500);
     }
-    return this.sources.slice(0, 100);
+    return this.sources.slice(0, 500);
   }
 }
 

@@ -45,6 +45,16 @@ describe("pretrain-index corpus & engine", () => {
     }
     const isolated = [...degree.entries()].filter(([, d]) => d === 0).map(([id]) => id);
     assert.deepEqual(isolated, [], "no technique should be isolated in the lite-graph");
+
+    // 100% source provenance & observation coverage
+    for (const t of corpus.techniques) {
+      assert.ok(t.meta.sources.length >= 1, `${t.meta.id} must cite at least one primary source`);
+      assert.ok(t.meta.observations.length >= 1, `${t.meta.id} must record at least one cited observation`);
+    }
+    const dbSources = db.listSources() as Array<{ url: string; technique_ids: string[] }>;
+    const memSources = memStore.listSources() as Array<{ url: string; technique_ids: string[] }>;
+    assert.ok(dbSources.length >= 177, `expected all canonical sources (>=177), got ${dbSources.length}`);
+    assert.equal(memSources.length, dbSources.length, "SQLite and MemoryCatalogStore source counts must match");
   });
 
   it("maintains search, stack-check, lineage, diagnose, and recipe-diff parity between SQLite and MemoryCatalogStore", () => {
