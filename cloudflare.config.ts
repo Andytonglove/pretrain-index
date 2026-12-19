@@ -1,9 +1,10 @@
-// Cloudflare CLI (`cf`) configuration for pretrain-index
-// Deploy via `npm run build && cf deploy` (requires `npm install -g cf` and `cf auth login`)
-export default {
+import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/worker.ts" with { type: "cf-worker" };
+
+export default defineConfig({
   worker: {
     name: "pretrain-index",
-    entrypoint: "./src/worker.ts",
+    entrypoint,
     compatibilityDate: "2026-12-19",
     compatibilityFlags: ["nodejs_compat"],
     observability: {
@@ -13,4 +14,4 @@ export default {
       issues: { enabled: true },
     },
   },
-};
+});

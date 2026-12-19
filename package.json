@@ -14,7 +14,8 @@
   "scripts": {
     "validate": "tsx src/validate.ts",
     "build": "tsx src/build.ts",
-    "build:worker": "npm run build && tsx src/build-worker.ts",
+    "build:worker": "npm run build && cf build",
+    "deploy": "npm run build && cf deploy",
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
     "cli": "tsx src/cli.ts",
@@ -31,8 +32,11 @@
     "zod": "^3.24.2"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.0",
     "@types/node": "^22.10.0",
+    "cf": "^1.2.0",
     "tsx": "^4.19.2",
-    "typescript": "^5.7.3"
+    "typescript": "^5.7.3",
+    "vite": "^8.4.4"
   }
 }
