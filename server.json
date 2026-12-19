@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Sudhendra/pretrain-index",
+  "title": "pretrain-index",
+  "description": "Pre-training knowledge base & lite-graph: 118 specs, stack checks, lineage & failure triage.",
+  "version": "0.1.0",
+  "websiteUrl": "https://pretrain-index.pages.dev",
+  "repository": {
+    "url": "https://github.com/Sudhendra/pretrain-index",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://pretrain-index.pages.dev/mcp"
+    }
+  ]
+}
