@@ -1,0 +1,306 @@
+# Canonical Taxonomy for pretrain-index
+# Single source of truth used by validator, SQLite/graph compiler, API, and UI.
+
+version: "0.1.0"
+
+pillars:
+  - id: data
+    name: Data & Tokenization
+    description: Tokenizers, corpus curation, deduplication, quality filtering, data mixing, and curriculum schedules.
+  - id: architecture
+    name: Architecture & Inductive Biases
+    description: Attention, positional encodings, FFN/activations, MoE routing, subquadratic hybrids, residual topology, parametric memory, and initialization.
+  - id: optimization
+    name: Optimization & Stability
+    description: Loss functions, optimizers, LR/batch/WD schedules, and training stability interventions.
+  - id: precision
+    name: Precision & Numerics
+    description: Mixed-precision and low-bit pre-training formats, scaling recipes, and numerical stability.
+  - id: scaling
+    name: Scaling & Model Growth
+    description: Scaling laws, compute/data allocation, hyperparameter transfer, model growth, upcycling, and pre-training distillation.
+  - id: systems
+    name: Distributed Systems & Kernels
+    description: 3D-5D parallelism, low-communication training, activation/memory kernels, and cluster fault tolerance.
+  - id: evaluation
+    name: Evaluation & Diagnostics
+    description: Tokenizer-invariant metrics, scaling ladders, training telemetry, and ablation methodology.
+  - id: multimodal
+    name: Modality-Specific Pre-training
+    description: Native vision, diffusion/flow matching, audio/speech, video/world models, and robotics/scientific pre-training primitives.
+
+categories:
+  # Pillar 1: Data & Tokenization
+  - id: tokenization
+    pillar: data
+    name: Tokenization
+    description: Subword (BPE/Unigram), byte/patch tokenizers, vocabulary sizing, fertility, and embedding tricks.
+  - id: data-curation
+    pillar: data
+    name: Data Curation
+    description: Filtering, deduplication, quality classifiers, synthetic data generation, and decontamination.
+  - id: data-mixing-curriculum
+    pillar: data
+    name: Data Mixing & Curriculum
+    description: Domain weighting, annealing/cooldown mixes, packing, document masking, and context-length curricula.
+
+  # Pillar 2: Architecture & Inductive Biases
+  - id: attention-mechanisms
+    pillar: architecture
+    name: Attention Mechanisms
+    description: MHA/MQA/GQA/MLA, sparse/sliding/hybrid attention, QK-Norm, value residuals, gates, and sinks.
+  - id: positional-encoding
+    pillar: architecture
+    name: Positional Encoding
+    description: RoPE, YaRN/NTK, ALiBi, NoPE, hybrid RoPE/NoPE, and 2D/3D spatiotemporal embeddings.
+  - id: ffn-activations
+    pillar: architecture
+    name: FFN & Activations
+    description: SwiGLU, GEGLU, ReLU^2, gated linear units, and parallel transformer blocks.
+  - id: moe-routing
+    pillar: architecture
+    name: MoE & Routing
+    description: Sparse MoE architectures, shared/fine-grained experts, load balancing, dropless routing, and upcycling.
+  - id: subquadratic-hybrids
+    pillar: architecture
+    name: Subquadratic & Hybrids
+    description: State-space models (Mamba), linear attention (DeltaNet/GLA/RWKV), and hybrid Transformer architectures.
+  - id: residual-normalization
+    pillar: architecture
+    name: Residuals & Normalization
+    description: Pre-LN, RMSNorm, Sandwich-LN, Hyper-Connections (mHC), skip/U-Net paths, and residual scaling.
+  - id: memory-and-scaling
+    pillar: architecture
+    name: Parametric Memory & Depth
+    description: Lookup memory (Engram/PEER), cross-layer KV sharing, looped/recursive depth, and latent compute.
+  - id: initialization-parametrization
+    pillar: architecture
+    name: Initialization & Parametrization
+    description: Spectral/residual init, μP / CompleteP transfer, width/depth scaling parametrizations.
+
+  # Pillar 3: Optimization & Stability
+  - id: objectives-losses
+    pillar: optimization
+    name: Objectives & Losses
+    description: Next-token CE, z-loss, Multi-Token Prediction (MTP), selective token losses, and masked/diffusion objectives.
+  - id: optimizers
+    pillar: optimization
+    name: Optimizers
+    description: AdamW, Adafactor, Lion, Shampoo/SOAP, Muon/NorMuon, orthogonalized and cautious updates.
+  - id: schedules-batching
+    pillar: optimization
+    name: Schedules & Batching
+    description: Cosine, WSD (Warmup-Stable-Decay), critical batch size, batch warmup, WD scheduling, and checkpoint averaging.
+  - id: training-stability
+    pillar: optimization
+    name: Training Stability
+    description: Loss spike mitigation, adaptive clipping, Adam beta/epsilon tuning, outlier suppression, and rollback protocols.
+
+  # Pillar 4: Precision & Numerics
+  - id: low-precision-training
+    pillar: precision
+    name: Low-Precision Training
+    description: BF16, FP8 (delayed/current/blockwise), MXFP8, FP4/NVFP4, Hadamard rotation, stochastic rounding, and 1.58-bit QAT.
+
+  # Pillar 5: Scaling & Model Growth
+  - id: scaling-laws
+    pillar: scaling
+    name: Scaling Laws
+    description: Chinchilla, overtraining/inference-optimal laws, MoE/data-constrained/vocab scaling, and hyperparameter laws.
+  - id: model-growth-transfer
+    pillar: scaling
+    name: Model Growth & Transfer
+    description: Progressive stacking, width/depth expansion, dense-to-MoE upcycling, and pre-training distillation.
+
+  # Pillar 6: Distributed Systems & Kernels
+  - id: parallelism-communication
+    pillar: systems
+    name: Parallelism & Communication
+    description: FSDP/ZeRO, TP/SP/CP, Zero-Bubble/DualPipe PP, Expert Parallelism (DeepEP), and low-comm (DiLoCo/DeMo).
+  - id: memory-activation-kernels
+    pillar: systems
+    name: Memory & Training Kernels
+    description: Selective activation checkpointing, FlashAttention backward, fused training ops (Liger/CCE), and quantized optimizer states.
+  - id: fault-tolerance-ops
+    pillar: systems
+    name: Fault Tolerance & Cluster Ops
+    description: Async checkpointing, silent data corruption detection, straggler mitigation, and elastic recovery.
+
+  # Pillar 7: Evaluation & Diagnostics
+  - id: eval-and-diagnostics
+    pillar: evaluation
+    name: Evaluation & Diagnostics
+    description: Bits-per-byte (BPB), scaling ladders, rank/entropy/update-norm telemetry, and controlled ablation protocols.
+
+  # Pillar 8: Modality-Specific Pre-training (Phase 3 ready)
+  - id: vision-multimodal
+    pillar: multimodal
+    name: Vision & Native Multimodal
+    description: Native-resolution patchification, contrastive/masked/JEPA objectives, early vs late fusion, and unified multimodal tokens.
+  - id: diffusion-flow-matching
+    pillar: multimodal
+    name: Diffusion & Flow Matching
+    description: DiT/MMDiT, rectified flow, noise schedules, velocity/x0 prediction, and autoregressive-diffusion hybrids.
+  - id: audio-speech
+    pillar: multimodal
+    name: Audio & Speech
+    description: Neural audio codecs (RVQ/Mimi), interleaved speech-text pre-training, and full-duplex streaming objectives.
+  - id: video-world-models
+    pillar: multimodal
+    name: Video & World Models
+    description: Spatiotemporal VAEs, causal video generation, action-conditioned world models, and rollout stability.
+  - id: scientific-robotics
+    pillar: multimodal
+    name: Scientific & Robotics (VLA)
+    description: Action tokenization/chunking for VLAs, genomics/protein/molecular pre-training, and equivariant objectives.
+
+modalities:
+  - id: text
+    name: Text / Code
+  - id: vision
+    name: Vision
+  - id: audio
+    name: Audio / Speech
+  - id: video
+    name: Video
+  - id: multimodal
+    name: Native Multimodal
+  - id: world-models
+    name: World Models
+  - id: robotics-action
+    name: Robotics / VLA
+  - id: bio-scientific
+    name: Bio / Scientific
+  - id: modality-agnostic
+    name: Modality-Agnostic
+
+optimization_axes:
+  - id: sample-efficiency
+    name: Sample Efficiency
+    description: Lower loss or higher downstream accuracy per token seen.
+  - id: compute-efficiency
+    name: Compute Efficiency
+    description: Better IsoFLOP frontier (loss per FLOP).
+  - id: systems-throughput
+    name: Systems Throughput
+    description: Higher MFU, faster step time, lower communication overhead, or lower peak HBM.
+  - id: stability
+    name: Training Stability
+    description: Fewer loss spikes, wider safe LR range, predictable hyperparameter transfer across scale.
+  - id: downstream-inference
+    name: Downstream & Inference Coupling
+    description: Improved downstream capabilities, long-context generalization, or lower serving cost (KV/active params).
+
+scale_regimes:
+  - id: tiny-speedrun
+    label: "< 500M"
+    description: Speedrun / proxy scale (e.g., 10M-500M params, 0.5B-50B tokens; modded-nanogpt / nanochat).
+  - id: small-mid
+    label: "500M - 10B"
+    description: Single-node to small-cluster runs (e.g., 1B-8B params, 50B-5T tokens).
+  - id: large
+    label: "10B - 100B"
+    description: Multi-node production pre-training (e.g., 14B-70B dense or mid-size MoE, 2T-20T tokens).
+  - id: frontier
+    label: "100B+"
+    description: Frontier dense or sparse MoE runs (e.g., 100B-1T+ total params, 10T-50T+ tokens).
+
+scaling_verdicts:
+  - id: scales-up
+    label: Scales Up
+    description: Gains hold or strengthen from proxy scale to large/frontier scale.
+  - id: small-scale-only
+    label: Small-Scale Only
+    description: Wins at proxy/speedrun scale but washes out or degrades at large scale.
+  - id: large-scale-only
+    label: Large-Scale Only
+    description: Neutral or costly at tiny scale, but critical at large/frontier scale.
+  - id: regime-dependent
+    label: Regime-Dependent
+    description: Outcome depends strongly on overtraining ratio, batch size, precision, or hardware topology.
+  - id: untested-at-scale
+    label: Untested at Scale
+    description: Only verified at small/proxy scale so far; frontier transfer remains open.
+
+evidence_tiers:
+  - id: T1_replicated_ablation
+    short: T1
+    name: Replicated Controlled Ablation
+    description: Controlled ablation replicated across 2+ independent teams, codebases, or benchmarks.
+  - id: T2_single_ablation
+    short: T2
+    name: Single Controlled Ablation
+    description: Controlled ablation with reported conditions and baseline from one primary source.
+  - id: T3_production_adopted
+    short: T3
+    name: Frontier Production Adopted
+    description: Shipped in a major published frontier run without an isolated public ablation proving marginal gain.
+  - id: T4_practitioner_lore
+    short: T4
+    name: Practitioner Lore
+    description: Credible public engineering report (blog, PR, talk, thread, code comment) lacking controlled benchmarks.
+  - id: T5_hypothesis_untested
+    short: T5
+    name: Untested Hypothesis / Folklore
+    description: Speculative proposal, unverified rumor, or expired-bottleneck candidate; treat strictly as an experiment to test.
+
+blast_radius:
+  - id: config-only
+    label: Config Only
+    description: Hyperparameter or schedule flag change; zero architectural or kernel rewrite.
+  - id: local-module
+    label: Local Module
+    description: Localized PyTorch/JAX layer or loss swap (10-100 LOC).
+  - id: optimizer-loop
+    label: Optimizer / Loop
+    description: Modifies optimizer state, step loop, gradient sync, or precision scaling.
+  - id: distributed-kernel
+    label: Distributed / Kernel
+    description: Requires custom CUDA/Triton/CUTLASS kernels or parallelism/collective changes.
+  - id: data-pipeline
+    label: Data Pipeline
+    description: Requires re-tokenizing, re-filtering, re-packing, or rebuilding the data loader.
+
+edge_relations:
+  - id: requires
+    label: Requires
+    inverse: required_by
+    description: Prerequisite technique or condition needed for this technique to work reliably.
+  - id: synergizes_with
+    label: Synergizes With
+    inverse: synergizes_with
+    description: Super-additive or mutually reinforcing combination observed empirically.
+  - id: conflicts_with
+    label: Conflicts With
+    inverse: conflicts_with
+    description: Mutually exclusive, redundant, or empirically destructive when combined.
+  - id: evolved_from
+    label: Evolved From
+    inverse: evolved_into
+    description: Historical lineage — this technique directly refines, generalizes, or supersedes an older one.
+
+symptoms:
+  - id: loss-spike
+    label: Loss Spike / Divergence
+  - id: logit-explosion
+    label: Attention Logit / Entropy Collapse
+  - id: grad-norm-explosion
+    label: Gradient Norm Explosion
+  - id: moe-router-collapse
+    label: MoE Router / Expert Collapse
+  - id: fp8-fp4-underflow-nan
+    label: FP8 / FP4 NaN or Precision Gap
+  - id: slow-convergence
+    label: Slow Early/Mid Convergence
+  - id: late-stage-plateau
+    label: Late-Stage Loss Plateau
+  - id: hp-transfer-failure
+    label: Hyperparameter Transfer Failure Across Scale
+  - id: low-mfu
+    label: Low MFU / Compute Bubble
+  - id: oom-activation-memory
+    label: Activation / Optimizer HBM OOM
+  - id: long-context-degradation
+    label: Long-Context Perplexity Degradation
+  - id: val-downstream-mismatch
+    label: Val Loss vs Downstream Mismatch

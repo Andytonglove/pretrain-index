@@ -1,0 +1,158 @@
+#!/usr/bin/env node
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { buildCatalog, DB_PATH, STATIC_DIR } from "./build.ts";
+import { CatalogDB } from "./db.ts";
+import { validateCorpus } from "./parser.ts";
+
+const args = process.argv.slice(2);
+const cmd = args[0];
+
+function getFlag(name: string): string | undefined {
+  const idx = args.indexOf(`--${name}`);
+  if (idx === -1 || idx + 1 >= args.length) return undefined;
+  return args[idx + 1];
+}
+
+const asJson = args.includes("--json");
+
+function printHelp() {
+  console.log(`pretrain-index CLI — agent-optimized pre-training lookup & lite-graph tool
+
+Usage:
+  pretrain-index search [query] [--category C] [--modality M] [--scale S] [--axis A] [--tier T] [--symptom Y] [--json]
+  pretrain-index get <id> [--json]
+  pretrain-index diagnose <symptom> [--scale S] [--json]
+  pretrain-index check-stack <id1> <id2> [...] [--json]
+  pretrain-index lineage <id> [--json]
+  pretrain-index diff-recipes <recipe-a> <recipe-b> [--json]
+  pretrain-index manifest
+  pretrain-index validate [--json]
+  pretrain-index build`);
+}
+
+if (!cmd || cmd === "-h" || cmd === "--help") {
+  printHelp();
+  process.exit(0);
+}
+
+if (cmd === "validate") {
+  const { corpus, errors, warnings } = validateCorpus();
+  if (asJson) {
+    console.log(JSON.stringify({ ok: errors.length === 0, errors, warnings, techniques: corpus.techniques.length }, null, 2));
+  } else {
+    console.log(`Techniques: ${corpus.techniques.length} | Errors: ${errors.length} | Warnings: ${warnings.length}`);
+    for (const e of errors) console.error(`ERROR ${e.file} [${e.field ?? ""}]: ${e.message}`);
+    for (const w of warnings) console.warn(`WARN  ${w.file} [${w.field ?? ""}]: ${w.message}`);
+  }
+  process.exit(errors.length === 0 ? 0 : 1);
+}
+
+if (cmd === "build") {
+  const stats = buildCatalog();
+  console.log(JSON.stringify(stats, null, 2));
+  process.exit(0);
+}
+
+if (cmd === "manifest") {
+  console.log(readFileSync(resolve(STATIC_DIR, "manifest.json"), "utf8"));
+  process.exit(0);
+}
+
+const db = new CatalogDB(DB_PATH);
+try {
+  if (cmd === "search") {
+    const positional = args.slice(1).filter((a, i, arr) => !a.startsWith("--") && (i === 0 || !arr[i - 1].startsWith("--")));
+    const q = positional.join(" ").trim() || undefined;
+    const res = db.searchTechniques({
+      q,
+      category: getFlag("category"),
+      modality: getFlag("modality"),
+      scale: getFlag("scale"),
+      axis: getFlag("axis"),
+      tier: getFlag("tier"),
+      verdict: getFlag("verdict"),
+      symptom: getFlag("symptom"),
+      limit: Number(getFlag("limit") ?? 25),
+    });
+    if (asJson) {
+      console.log(JSON.stringify(res, null, 2));
+    } else {
+      console.log(`Found ${res.total} technique(s):\n`);
+      for (const t of res.items) {
+        const tierShort = t.evidence_tier.split("_")[0];
+        console.log(`- ${t.id}  [${t.era} | ${tierShort} | ${t.scaling_verdict} | ${t.category}]`);
+        console.log(`  ${t.name} — ${t.summary}`);
+      }
+    }
+  } else if (cmd === "get") {
+    const id = args[1];
+    if (!id) throw new Error("Missing technique id");
+    const item = db.getTechnique(id);
+    if (!item) {
+      console.error(`Technique "${id}" not found.`);
+      process.exit(1);
+    }
+    if (asJson) {
+      console.log(JSON.stringify(item, null, 2));
+    } else {
+      console.log(`# ${item.name} (${item.id})`);
+      console.log(`Category: ${item.category} | Era: ${item.era} | Tier: ${item.evidence_tier} | Verdict: ${item.scaling_verdict}`);
+      console.log(`Modalities: ${item.modalities.join(", ")} | Optimizes: ${item.optimizes.join(", ")}`);
+      console.log(`\n${item.summary}\n`);
+      if (item.neighborhood.outgoing.length || item.neighborhood.incoming.length) {
+        console.log("## Lite-Graph 1-Hop Neighborhood");
+        for (const e of item.neighborhood.outgoing) console.log(`  -> ${e.rel} -> ${e.id} (${e.name})`);
+        for (const e of item.neighborhood.incoming) console.log(`  <- ${e.rel} <- ${e.id} (${e.name})`);
+        console.log("");
+      }
+      console.log(item.body);
+    }
+  } else if (cmd === "diagnose") {
+    const symptom = args[1];
+    if (!symptom) throw new Error("Missing symptom id (e.g. loss-spike)");
+    const res = db.diagnoseSymptom(symptom, getFlag("scale"));
+    if (asJson) {
+      console.log(JSON.stringify(res, null, 2));
+    } else {
+      console.log(`Symptom: ${res.symptom} (scale: ${res.scale})`);
+      console.log(`\nPlaybooks (${res.playbooks.length}):`);
+      for (const p of res.playbooks) console.log(`  * ${p.id}: ${p.name} — ${p.summary}`);
+      console.log(`\nRanked Interventions (${res.interventions.length}):`);
+      for (const t of res.interventions) {
+        console.log(`  - ${t.id} [${t.evidence_tier.split("_")[0]} | ${t.blast_radius} | ${t.scaling_verdict}]: ${t.name}`);
+      }
+    }
+  } else if (cmd === "check-stack") {
+    const ids = args
+      .slice(1)
+      .filter((a) => !a.startsWith("--"))
+      .flatMap((a) => a.split(","))
+      .filter(Boolean);
+    const res = db.checkStack(ids);
+    console.log(JSON.stringify(res, null, 2));
+  } else if (cmd === "lineage") {
+    const id = args[1];
+    if (!id) throw new Error("Missing technique id");
+    const res = db.traceLineage(id);
+    if (!res) {
+      console.error(`Technique "${id}" not found.`);
+      process.exit(1);
+    }
+    console.log(JSON.stringify(res, null, 2));
+  } else if (cmd === "diff-recipes") {
+    const [a, b] = [args[1], args[2]];
+    if (!a || !b) throw new Error("Provide two recipe ids: diff-recipes <a-id> <b-id>");
+    const res = db.diffRecipes(a, b);
+    if (!res) {
+      console.error(`Recipe "${a}" or "${b}" not found.`);
+      process.exit(1);
+    }
+    console.log(JSON.stringify(res, null, 2));
+  } else {
+    printHelp();
+    process.exit(1);
+  }
+} finally {
+  db.close();
+}

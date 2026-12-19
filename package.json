@@ -1,0 +1,34 @@
+{
+  "name": "pretrain-index",
+  "version": "0.1.0",
+  "description": "A Markdown-first, agent-optimized index and lite-graph of foundation model pre-training techniques across all eras, scales, and modalities.",
+  "type": "module",
+  "license": "CC0-1.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "bin": {
+    "pretrain-index": "./src/cli.ts"
+  },
+  "scripts": {
+    "validate": "tsx src/validate.ts",
+    "build": "tsx src/build.ts",
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "cli": "tsx src/cli.ts",
+    "check": "npm run validate && npm run build && tsc --noEmit"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.13.7",
+    "@hono/zod-openapi": "^0.18.4",
+    "@scalar/hono-api-reference": "^0.9.0",
+    "hono": "^4.7.0",
+    "yaml": "^2.7.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  }
+}

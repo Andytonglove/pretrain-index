@@ -1,0 +1,67 @@
+# pretrain-index — Agent Playbook
+
+`pretrain-index` is a Markdown-first, agent-optimized index and lite-graph of foundation model pre-training techniques across all eras (1986–2026+), scales (`<500M` speedruns to `100B+` frontier runs), and modalities.
+
+## 1. Fast Retrieval (Zero Context Bloat)
+
+Use progressive disclosure: fetch the manifest or compact index first, then read only the full techniques you need.
+
+### Local repo (zero server required)
+- `npm run cli -- search "<query>" --scale tiny-speedrun --axis compute-efficiency`
+- `npm run cli -- get <id>`
+- `npm run cli -- diagnose <symptom>` (e.g. `loss-spike`, `logit-explosion`, `moe-router-collapse`, `fp8-fp4-underflow-nan`)
+- `npm run cli -- check-stack <id1,id2,id3>` (checks `requires` and `conflicts_with` edges in the lite-graph)
+- `npm run cli -- lineage <id>` (walks `evolved_from` / `evolved_into` history)
+- `npm run cli -- diff-recipes <recipe-a> <recipe-b>`
+- Or grep directly in `techniques/`, `recipes/`, `playbooks/`, `open-problems/`.
+
+### HTTP API & Static Fast-Paths (when server is running)
+- `GET /AGENTS.md` — this file
+- `GET /llms.txt` — compact routing guide
+- `GET /docs/` — interactive Scalar OpenAPI 3.1 reference
+- `GET /api/v1/manifest.json` — full taxonomy, categories, scale buckets, symptoms, counts (<3 KB)
+- `GET /api/v1/index.jsonl` — 1-line-per-technique compact JSONL for bulk agent scanning
+- `GET /api/v1/graph.json` — full lite-graph adjacency list (`requires`, `synergizes_with`, `conflicts_with`, `evolved_from`)
+- `GET /api/v1/techniques?q=...&category=...&modality=...&scale=...&axis=...&tier=...&symptom=...`
+- `GET /api/v1/techniques/:id` — full technique entry + parsed metadata + 1-hop graph neighborhood
+- `GET /api/v1/graph/check?ids=a,b,c` — validate a proposed stack for missing prerequisites and conflicts
+- `GET /api/v1/graph/lineage/:id` — full upstream/downstream evolutionary lineage
+- `GET /api/v1/diagnose/:symptom` — ranked interventions + matching playbooks
+- `GET /api/v1/recipes` and `GET /api/v1/recipes/diff?a=...&b=...`
+- `GET /api/v1/playbooks` and `GET /api/v1/open-problems`
+
+## 2. How to Hill-Climb Safely Using This Index
+
+1. **Match your scale regime first.** Never assume a `tiny-speedrun` (`<500M`) win transfers to `large`/`frontier` (`10B+`) or vice versa. Always inspect `scaling_verdict` and `observations[].scale`.
+2. **Check the evidence tier before trusting a claim:**
+   - `T1_replicated_ablation` / `T2_single_ablation`: Controlled ablation with baseline and conditions.
+   - `T3_production_adopted`: Shipped in a major frontier model without an isolated public ablation.
+   - `T4_practitioner_lore`: Credible engineering report without controlled public numbers.
+   - `T5_hypothesis_untested`: Speculative or unverified folklore — treat strictly as a hypothesis to test.
+3. **Run `check-stack` before implementing.** Pre-training techniques are tightly coupled; inspect `requires`, `conflicts_with`, and `knobs` before launching GPU runs.
+4. **Run the 100-step smoke test.** Every technique documents a cheap verification signal (e.g. logit norm bound, router entropy, grad norm ratio) to catch silent implementation bugs before spending compute.
+5. **Log your findings back.** If you run a controlled experiment (positive or negative!), open a small PR appending an entry to `observations[]`.
+
+## 3. How to Innovate With This Index
+
+- Query `open-problems/` and `why_it_stalled` / `expired_assumptions` fields to find older techniques whose original blocker (FP16 underflow, lack of FlashAttention, Pre-LN instability, small batch size) no longer holds.
+- Use `graph.json` to find high-leverage mechanism pairs across orthogonal components that have zero recorded interactions.
+- Use `diff-recipes` between eras (e.g., `llama-3` vs `deepseek-v3` vs `modded-nanogpt`) to see which deltas actually shifted the frontier.
+
+## 4. Contributing (Designed for Any Agent)
+
+One file per entry. Never hand-edit generated files or central source indexes (they are compiled automatically to prevent merge conflicts).
+
+### Add a new technique
+1. Check if the mechanism already exists (`npm run cli -- search "<keywords>"`). If it does, enrich the existing file or append to `observations[]`.
+2. Copy `templates/technique.md` to `techniques/<category>/<kebab-case-id>.md`.
+3. Fill the **8 required YAML fields**: `id`, `name`, `category`, `modalities`, `era`, `summary`, `optimizes`, `evidence_tier`.
+4. Add optional fields where known (`scale_regimes`, `scaling_verdict`, `trades_off`, `blast_radius`, `symptoms_addressed`, `edges`, `observations`, `assumptions`, `sources`). Use honest uncertainty rather than guessing.
+5. Write original clean-room prose and independent pseudocode (CC0). Do not copy-paste paper text or proprietary code.
+6. Every reported number in `observations[]` MUST include a `source_url` and `locator` (e.g., `Table 3`, `Section 4.2`, `PR #412`, or `self-run`). Never invent metrics, dates, or attributions.
+7. Run `npm run check` (`validate` + `build` + `tsc`). Fix every reported error until exit code is `0`.
+
+### Append an experimental observation (10-line PR)
+- Open the existing `techniques/<category>/<id>.md` and append a single object to `observations:` (see `templates/observation-patch.yaml`).
+- Record negative results honestly! Failed ablations with exact scale/hyperparams are as valuable as wins.
+- Run `npm run check`.

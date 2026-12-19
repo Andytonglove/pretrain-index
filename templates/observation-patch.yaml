@@ -1,0 +1,15 @@
+# Append this block under `observations:` in an existing techniques/<category>/<id>.md file
+  - source_label: "Your Experiment / PR / Paper"
+    date: "2026-12"
+    scale:
+      params_total: "124M"
+      params_active: "124M"
+      tokens: "10B"
+      seq_len: 1024
+      precision: "bf16"
+    outcome: positive # positive | neutral | negative | mixed
+    metric: "val_loss (or bpb / MFU / spike_count)"
+    delta: "-0.015 vs baseline (or 'no improvement')"
+    notes: "Hardware, batch size, optimizer, and exact confound notes."
+    source_url: "https://github.com/org/repo/pull/123"
+    locator: "PR #123 / run log"

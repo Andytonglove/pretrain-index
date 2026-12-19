@@ -1,0 +1,700 @@
+// Zero-framework vanilla ES module workbench for pretrain-index
+
+const state = {
+  manifest: null,
+  techniques: [],
+  recipes: [],
+  playbooks: [],
+  problems: [],
+  stackIds: new Set(),
+  activeView: "techniques",
+  selectedId: null,
+};
+
+const COMMANDS = {
+  cli: { prompt: "$", code: 'npm run cli -- search "logit explosion" --scale frontier' },
+  api: { prompt: "$", code: 'curl -s "http://127.0.0.1:4174/api/v1/techniques?scale=frontier&axis=stability" | jq' },
+  jsonl: { prompt: "$", code: 'curl -s http://127.0.0.1:4174/api/v1/index.jsonl | head -n 5' },
+  graph: { prompt: "$", code: 'curl -s "http://127.0.0.1:4174/api/v1/graph/check?ids=muon-optimizer,qk-norm,fp8-blockwise-training" | jq' },
+  contribute: { prompt: "$", code: "cp templates/technique.md techniques/optimizers/my-method.md && npm run check" },
+};
+
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => [...document.querySelectorAll(sel)];
+
+function el(tag, attrs = {}, children = []) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") node.className = v;
+    else if (k === "text") node.textContent = v;
+    else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2), v);
+    else if (v !== undefined && v !== null) node.setAttribute(k, String(v));
+  }
+  for (const child of Array.isArray(children) ? children : [children]) {
+    if (child == null) continue;
+    node.append(typeof child === "string" ? document.createTextNode(child) : child);
+  }
+  return node;
+}
+
+// --- Theme Switch (follows modern-web-guidance dark-mode-toggle) ---
+function initTheme() {
+  const meta = $('meta[name="color-scheme"]');
+  const buttons = $$(".switch button[data-theme]");
+
+  function applyTheme(mode, persist = true) {
+    const val = mode === "light" || mode === "dark" ? mode : "light dark";
+    meta.content = val;
+    if (persist) {
+      try {
+        if (mode === "system") localStorage.removeItem("color-scheme");
+        else localStorage.setItem("color-scheme", mode);
+      } catch {}
+    }
+    for (const b of buttons) {
+      b.setAttribute("aria-pressed", String(b.dataset.theme === mode));
+    }
+  }
+
+  let initial = "system";
+  try {
+    const stored = localStorage.getItem("color-scheme");
+    if (stored === "light" || stored === "dark") initial = stored;
+  } catch {}
+  applyTheme(initial, false);
+
+  for (const b of buttons) {
+    b.addEventListener("click", () => applyTheme(b.dataset.theme, true));
+  }
+
+  window.addEventListener("storage", (ev) => {
+    if (ev.key === "color-scheme") {
+      applyTheme(ev.newValue === "light" || ev.newValue === "dark" ? ev.newValue : "system", false);
+    }
+  });
+}
+
+// --- Command Dock ---
+function initDock() {
+  const buttons = $$(".dock-tabs button[data-cmd]");
+  const promptEl = $("#cmd-prompt");
+  const codeEl = $("#cmd-code");
+  const copyBtn = $("#copy-cmd");
+
+  for (const b of buttons) {
+    b.addEventListener("click", () => {
+      const cfg = COMMANDS[b.dataset.cmd];
+      if (!cfg) return;
+      promptEl.textContent = cfg.prompt;
+      codeEl.textContent = cfg.code;
+      for (const other of buttons) other.setAttribute("aria-pressed", String(other === b));
+    });
+  }
+
+  copyBtn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(codeEl.textContent);
+      copyBtn.textContent = "Copied";
+      setTimeout(() => {
+        copyBtn.textContent = "Copy";
+      }, 1200);
+    } catch {}
+  });
+}
+
+// --- View Tabs ---
+function switchView(view) {
+  state.activeView = view;
+  const views = ["techniques", "stack", "recipes", "playbooks", "problems"];
+  for (const v of views) {
+    const tab = $(`#tab-${v}`);
+    const panel = $(`#panel-${v}`);
+    const active = v === view;
+    tab.setAttribute("aria-selected", String(active));
+    panel.hidden = !active;
+  }
+}
+
+function initTabs() {
+  for (const btn of $$(".view-tabs [role='tab']")) {
+    btn.addEventListener("click", () => switchView(btn.dataset.view));
+  }
+  for (const link of $$("header nav a[data-nav]")) {
+    link.addEventListener("click", (e) => {
+      e.preventDefault();
+      switchView(link.dataset.nav);
+    });
+  }
+}
+
+// --- Safe Markdown-to-DOM Renderer (no innerHTML XSS sinks) ---
+function renderMarkdownSafe(md) {
+  const frag = document.createDocumentFragment();
+  const lines = md.split(/\r?\n/);
+  let i = 0;
+
+  function appendInline(parent, text) {
+    const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
+    for (const part of parts) {
+      if (part.startsWith("`") && part.endsWith("`")) {
+        parent.append(el("code", { text: part.slice(1, -1) }));
+      } else if (part.startsWith("**") && part.endsWith("**")) {
+        parent.append(el("strong", { text: part.slice(2, -2) }));
+      } else if (part) {
+        parent.append(document.createTextNode(part));
+      }
+    }
+  }
+
+  while (i < lines.length) {
+    const line = lines[i];
+    if (line.startsWith("```")) {
+      const codeLines = [];
+      i++;
+      while (i < lines.length && !lines[i].startsWith("```")) {
+        codeLines.push(lines[i]);
+        i++;
+      }
+      i++;
+      frag.append(el("pre", {}, el("code", { text: codeLines.join("\n") })));
+      continue;
+    }
+    if (line.startsWith("## ")) {
+      frag.append(el("h2", { text: line.slice(3).trim() }));
+      i++;
+      continue;
+    }
+    if (line.startsWith("### ")) {
+      frag.append(el("h3", { text: line.slice(4).trim() }));
+      i++;
+      continue;
+    }
+    if (/^[-*]\s+/.test(line)) {
+      const ul = el("ul");
+      while (i < lines.length && /^[-*]\s+/.test(lines[i])) {
+        const li = el("li");
+        appendInline(li, lines[i].replace(/^[-*]\s+/, ""));
+        ul.append(li);
+        i++;
+      }
+      frag.append(ul);
+      continue;
+    }
+    if (/^\d+\.\s+/.test(line)) {
+      const ol = el("ol");
+      while (i < lines.length && /^\d+\.\s+/.test(lines[i])) {
+        const li = el("li");
+        appendInline(li, lines[i].replace(/^\d+\.\s+/, ""));
+        ol.append(li);
+        i++;
+      }
+      frag.append(ol);
+      continue;
+    }
+    if (line.trim() === "") {
+      i++;
+      continue;
+    }
+    const p = el("p");
+    appendInline(p, line);
+    frag.append(p);
+    i++;
+  }
+  return frag;
+}
+
+// --- Meters ---
+function renderMeter(containerId, valId, count, total) {
+  const box = $(`#${containerId}`);
+  const out = $(`#${valId}`);
+  box.textContent = "";
+  const segs = 12;
+  const filled = total > 0 ? Math.round((count / total) * segs) : 0;
+  for (let i = 0; i < segs; i++) {
+    box.append(el("i", { class: i < filled ? "on" : "" }));
+  }
+  out.textContent = String(count);
+}
+
+function tierBadgeClass(tier) {
+  if (tier.startsWith("T1") || tier.startsWith("T2")) return "badge badge-blue";
+  if (tier.startsWith("T3") || tier.startsWith("T4")) return "badge badge-warm";
+  return "badge badge-rust";
+}
+
+function verdictBadgeClass(verdict) {
+  if (verdict === "scales-up") return "badge badge-blue";
+  if (verdict === "small-scale-only") return "badge badge-rust";
+  return "badge badge-warm";
+}
+
+function edgeTone(rel) {
+  if (rel === "conflicts_with") return "rust";
+  if (rel === "requires") return "warm";
+  return "blue";
+}
+
+// --- Stack Tray ---
+function renderStackTray() {
+  const tray = $("#stack-tray");
+  const btn = $("#run-stack-btn");
+  tray.textContent = "";
+  if (state.stackIds.size === 0) {
+    tray.append(el("span", { class: "muted-note", text: 'Click "+ stack" on any technique to test conflicts & prerequisites.' }));
+    btn.disabled = true;
+    return;
+  }
+  btn.disabled = false;
+  for (const id of state.stackIds) {
+    tray.append(
+      el("span", { class: "pill" }, [
+        id,
+        el("button", {
+          type: "button",
+          text: "×",
+          "aria-label": `Remove ${id}`,
+          onclick: () => {
+            state.stackIds.delete(id);
+            renderStackTray();
+            renderTable(state.techniques);
+          },
+        }),
+      ]),
+    );
+  }
+}
+
+// --- Fetch & Render Techniques ---
+async function fetchTechniques() {
+  const qs = new URLSearchParams();
+  const q = $("#q-input").value.trim();
+  if (q) qs.set("q", q);
+  const filters = [
+    ["modality", "#f-modality"],
+    ["scale", "#f-scale"],
+    ["axis", "#f-axis"],
+    ["tier", "#f-tier"],
+    ["symptom", "#f-symptom"],
+    ["category", "#f-category"],
+    ["sort", "#f-sort"],
+  ];
+  for (const [k, sel] of filters) {
+    const val = $(sel).value;
+    if (val) qs.set(k, val);
+  }
+
+  const res = await fetch(`/api/v1/techniques?${qs.toString()}`);
+  const data = await res.json();
+  state.techniques = data.items;
+  $("#results-count").textContent = `${data.total} technique${data.total === 1 ? "" : "s"} matched`;
+  renderTable(data.items);
+
+  const t12 = data.items.filter((t) => t.evidence_tier.startsWith("T1") || t.evidence_tier.startsWith("T2")).length;
+  const t34 = data.items.filter((t) => t.evidence_tier.startsWith("T3") || t.evidence_tier.startsWith("T4")).length;
+  const t5 = data.items.filter((t) => t.evidence_tier.startsWith("T5")).length;
+  renderMeter("meter-t12", "meter-t12-val", t12, data.items.length);
+  renderMeter("meter-t34", "meter-t34-val", t34, data.items.length);
+  renderMeter("meter-t5", "meter-t5-val", t5, data.items.length);
+}
+
+function renderTable(items) {
+  const tbody = $("#tech-tbody");
+  tbody.textContent = "";
+  if (items.length === 0) {
+    tbody.append(
+      el("tr", {}, el("td", { colspan: 7, class: "muted mono", text: "No techniques match the active filters." })),
+    );
+    return;
+  }
+
+  for (const t of items) {
+    const edgeCount =
+      (t.edges?.requires?.length ?? 0) +
+      (t.edges?.synergizes_with?.length ?? 0) +
+      (t.edges?.conflicts_with?.length ?? 0) +
+      (t.edges?.evolved_from?.length ?? 0);
+    const inStack = state.stackIds.has(t.id);
+
+    const tr = el("tr", {}, [
+      el("td", {}, [
+        el("button", {
+          type: "button",
+          class: "row-title",
+          text: t.name,
+          onclick: () => openTechnique(t.id),
+        }),
+        el("span", { class: "row-summary", text: t.summary }),
+      ]),
+      el("td", { class: "mono muted", "data-label": "Era", text: String(t.era) }),
+      el("td", { class: "mono muted", "data-label": "Category", text: t.category }),
+      el("td", { "data-label": "Verdict" }, el("span", { class: verdictBadgeClass(t.scaling_verdict), text: t.scaling_verdict })),
+      el("td", { "data-label": "Tier" }, el("span", { class: tierBadgeClass(t.evidence_tier), text: t.evidence_tier.split("_")[0] })),
+      el("td", { class: "mono muted", "data-label": "Graph", text: `${edgeCount}e · ${t.observation_count}obs` }),
+      el("td", { "data-label": "Action" }, [
+        el("button", {
+          type: "button",
+          class: inStack ? "mini-btn active" : "mini-btn",
+          text: inStack ? "✓ stack" : "+ stack",
+          onclick: () => {
+            if (state.stackIds.has(t.id)) state.stackIds.delete(t.id);
+            else state.stackIds.add(t.id);
+            renderStackTray();
+            renderTable(state.techniques);
+          },
+        }),
+      ]),
+    ]);
+    tbody.append(tr);
+  }
+}
+
+async function openTechnique(id) {
+  const res = await fetch(`/api/v1/techniques/${encodeURIComponent(id)}`);
+  if (!res.ok) return;
+  const item = await res.json();
+  state.selectedId = id;
+  switchView("techniques");
+
+  const panel = $("#detail-view");
+  panel.textContent = "";
+  panel.hidden = false;
+
+  const head = el("div", { class: "detail-head" }, [
+    el("div", {}, [
+      el("div", { class: "kicker", text: `${item.category} · era ${item.era} · ${item.rel_path}` }),
+      el("h2", { text: item.name }),
+      el("p", { class: "muted", text: item.summary }),
+      el("div", { class: "detail-tags" }, [
+        el("span", { class: tierBadgeClass(item.evidence_tier), text: item.evidence_tier }),
+        el("span", { class: verdictBadgeClass(item.scaling_verdict), text: item.scaling_verdict }),
+        ...(item.blast_radius ? [el("span", { class: "badge", text: `blast:${item.blast_radius}` })] : []),
+        ...item.modalities.map((m) => el("span", { class: "badge", text: m })),
+        ...item.optimizes.map((a) => el("span", { class: "badge badge-blue", text: `+${a}` })),
+        ...item.trades_off.map((a) => el("span", { class: "badge badge-rust", text: `-${a}` })),
+      ]),
+    ]),
+    el("button", {
+      type: "button",
+      class: "mini-btn",
+      text: "Close ×",
+      onclick: () => {
+        panel.hidden = true;
+      },
+    }),
+  ]);
+
+  panel.append(head);
+
+  // Lite-Graph 1-Hop Neighborhood Strip
+  const allEdges = [
+    ...item.neighborhood.outgoing.map((e) => ({ dir: "→", ...e })),
+    ...item.neighborhood.incoming.map((e) => ({ dir: "←", ...e })),
+  ];
+  const graphStrip = el("div", { class: "graph-strip" }, [
+    el("div", { class: "kicker", text: `Lite-Graph 1-Hop Neighborhood (${allEdges.length} edges)` }),
+    allEdges.length === 0
+      ? el("span", { class: "muted-note", text: "No recorded graph edges yet." })
+      : el(
+          "div",
+          { class: "edge-list" },
+          allEdges.map((e) =>
+            el(
+              "button",
+              {
+                type: "button",
+                class: "edge-chip",
+                onclick: () => openTechnique(e.id),
+              },
+              [
+                el("span", { class: edgeTone(e.rel), text: `${e.dir} ${e.rel}` }),
+                el("span", { text: e.id }),
+              ],
+            ),
+          ),
+        ),
+  ]);
+  panel.append(graphStrip);
+
+  // Empirical Observations
+  if (item.observations?.length) {
+    const obsSection = el("div", {}, [
+      el("div", { class: "kicker", text: `Empirical Observations (${item.observations.length})` }),
+      el(
+        "div",
+        { class: "obs-list" },
+        item.observations.map((o) =>
+          el("div", { class: "obs-card" }, [
+            el("div", { class: "obs-head" }, [
+              el("strong", { text: o.source_label }),
+              el("span", {
+                class: o.outcome === "positive" ? "badge badge-blue" : o.outcome === "negative" ? "badge badge-rust" : "badge badge-warm",
+                text: `${o.outcome} · ${o.metric}`,
+              }),
+            ]),
+            el("div", { class: "obs-delta", "data-outcome": o.outcome, text: o.delta }),
+            o.scale
+              ? el("div", {
+                  class: "mono muted",
+                  text: Object.entries(o.scale)
+                    .map(([k, v]) => `${k}=${v}`)
+                    .join(" · "),
+                })
+              : null,
+            o.notes ? el("p", { style: "margin:6px 0 4px", text: o.notes }) : null,
+            el("div", { class: "mono muted" }, [
+              el("a", { href: o.source_url, target: "_blank", rel: "noreferrer", class: "blue", text: `${o.locator} ↗` }),
+            ]),
+          ]),
+        ),
+      ),
+    ]);
+    panel.append(obsSection);
+  }
+
+  // Markdown Prose
+  const prose = el("div", { class: "prose-body" });
+  prose.append(renderMarkdownSafe(item.body));
+  panel.append(prose);
+  panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+// --- Stack Check ---
+async function runStackCheck(rawIds) {
+  const ids = rawIds
+    .split(/[,\s]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (ids.length === 0) return;
+
+  const res = await fetch(`/api/v1/graph/check?ids=${encodeURIComponent(ids.join(","))}`);
+  const data = await res.json();
+  const out = $("#stack-result");
+  out.textContent = "";
+
+  const makeCard = (title, tone, items, emptyText) =>
+    el("div", { class: "info-card" }, [
+      el("div", { class: `kicker ${tone}`, text: `${title} (${items.length})` }),
+      items.length === 0
+        ? el("span", { class: "muted-note", text: emptyText })
+        : el("ul", {}, items.map((txt) => el("li", { class: "mono", text: txt }))),
+    ]);
+
+  out.append(
+    makeCard("Conflicts", "rust", data.conflicts.map((c) => c.direction), "No direct conflicts detected."),
+    makeCard(
+      "Missing Prerequisites",
+      "warm",
+      data.missing_prerequisites.map((p) => `${p.technique} requires ${p.requires} (${p.requires_name})`),
+      "All listed prerequisites are satisfied.",
+    ),
+    makeCard("Active Synergies", "blue", data.active_synergies.map((s) => `${s.a} ↔ ${s.b}`), "No explicit synergy pairs recorded."),
+    makeCard(
+      "Scale & Epistemic Warnings",
+      "warm",
+      data.scale_warnings.map((w) => `${w.id} [${w.verdict} · ${w.evidence_tier}]`),
+      "All selected techniques are T1–T3 and verified to scale.",
+    ),
+  );
+  if (data.unknown_ids.length) {
+    out.append(makeCard("Unknown IDs", "rust", data.unknown_ids, ""));
+  }
+}
+
+// --- Recipes, Playbooks, Open Problems ---
+async function loadSecondaryCollections() {
+  const [rRes, pRes, opRes] = await Promise.all([
+    fetch("/api/v1/recipes"),
+    fetch("/api/v1/playbooks"),
+    fetch("/api/v1/open-problems"),
+  ]);
+  state.recipes = (await rRes.json()).items;
+  state.playbooks = (await pRes.json()).items;
+  state.problems = (await opRes.json()).items;
+
+  // Populate Recipe Diff selectors & list
+  const selA = $("#diff-a");
+  const selB = $("#diff-b");
+  selA.textContent = "";
+  selB.textContent = "";
+  for (const r of state.recipes) {
+    selA.append(el("option", { value: r.id, text: `${r.name} (${r.year})` }));
+    selB.append(el("option", { value: r.id, text: `${r.name} (${r.year})` }));
+  }
+  if (state.recipes.length >= 2) selB.selectedIndex = 1;
+
+  const rList = $("#recipes-list");
+  rList.textContent = "";
+  for (const r of state.recipes) {
+    rList.append(
+      el("article", { class: "info-card" }, [
+        el("div", { class: "line" }, [
+          el("h3", { text: r.name }),
+          el("span", { class: "mono muted", text: `${r.year} · ${r.params_total} (${r.params_active ?? r.params_total} active) · ${r.tokens}` }),
+        ]),
+        el("p", { class: "muted", text: r.summary }),
+        el(
+          "div",
+          { class: "detail-tags" },
+          r.techniques.map((tid) =>
+            el("button", { type: "button", class: "badge badge-blue", text: tid, onclick: () => openTechnique(tid) }),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  const pList = $("#playbooks-list");
+  pList.textContent = "";
+  for (const p of state.playbooks) {
+    const prose = el("div", { class: "prose-body" });
+    prose.append(renderMarkdownSafe(p.body));
+    pList.append(
+      el("article", { class: "info-card" }, [
+        el("div", { class: "kicker", text: `Target: ${p.target_scale_regimes.join(" · ")}` }),
+        el("h3", { text: p.name }),
+        el("p", { class: "muted", text: p.summary }),
+        prose,
+      ]),
+    );
+  }
+
+  const opList = $("#problems-list");
+  opList.textContent = "";
+  for (const op of state.problems) {
+    const prose = el("div", { class: "prose-body" });
+    prose.append(renderMarkdownSafe(op.body));
+    opList.append(
+      el("article", { class: "info-card" }, [
+        el("div", { class: "kicker warm", text: `${op.status} · ${op.modalities.join(", ")}` }),
+        el("h3", { text: op.name }),
+        el("p", { class: "muted", text: op.summary }),
+        prose,
+      ]),
+    );
+  }
+}
+
+async function runRecipeDiff() {
+  const a = $("#diff-a").value;
+  const b = $("#diff-b").value;
+  if (!a || !b) return;
+  const res = await fetch(`/api/v1/recipes/diff?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`);
+  const d = await res.json();
+  const out = $("#diff-output");
+  out.textContent = "";
+  const chipList = (ids, cls) =>
+    el(
+      "div",
+      { class: "detail-tags" },
+      ids.length
+        ? ids.map((id) => el("button", { type: "button", class: `badge ${cls}`, text: id, onclick: () => openTechnique(id) }))
+        : [el("span", { class: "muted-note", text: "None" })],
+    );
+
+  out.append(
+    el("div", { class: "info-card" }, [
+      el("div", { class: "kicker blue", text: `Shared Techniques (${d.shared.length})` }),
+      chipList(d.shared, "badge-blue"),
+    ]),
+    el("div", { class: "info-card" }, [
+      el("div", { class: "kicker warm", text: `Only in ${d.recipe_a.name} (${d.only_in_a.length})` }),
+      chipList(d.only_in_a, "badge-warm"),
+    ]),
+    el("div", { class: "info-card" }, [
+      el("div", { class: "kicker blue", text: `Only in ${d.recipe_b.name} (${d.only_in_b.length})` }),
+      chipList(d.only_in_b, "badge-blue"),
+    ]),
+  );
+  if (d.direct_evolutions?.length) {
+    out.append(
+      el("div", { class: "info-card" }, [
+        el("div", { class: "kicker blue", text: `Direct Evolutionary Leaps (${d.direct_evolutions.length})` }),
+        el("ul", {}, d.direct_evolutions.map((e) => el("li", { class: "mono", text: `${e.from}  →  ${e.to}` }))),
+      ]),
+    );
+  }
+}
+
+// --- Bootstrap ---
+async function init() {
+  initTheme();
+  initDock();
+  initTabs();
+
+  const manifestRes = await fetch("/api/v1/manifest.json");
+  const manifest = await manifestRes.json();
+  state.manifest = manifest;
+
+  $("#m-rev").textContent = manifest.version;
+  $("#m-tech").textContent = String(manifest.counts.techniques);
+  $("#m-edges").textContent = String(manifest.counts.edges);
+  $("#m-recipes").textContent = String(manifest.counts.recipes);
+
+  const fillSelect = (sel, items, labelFn) => {
+    const node = $(sel);
+    for (const item of items) {
+      node.append(el("option", { value: item.id, text: labelFn(item) }));
+    }
+  };
+
+  fillSelect("#f-modality", manifest.taxonomy.modalities, (x) => x.name);
+  fillSelect("#f-scale", manifest.taxonomy.scale_regimes, (x) => `${x.label} (${x.id})`);
+  fillSelect("#f-axis", manifest.taxonomy.optimization_axes, (x) => x.name);
+  fillSelect("#f-tier", manifest.taxonomy.evidence_tiers, (x) => `${x.short} · ${x.name}`);
+  fillSelect("#f-symptom", manifest.taxonomy.symptoms, (x) => x.label);
+  fillSelect(
+    "#f-category",
+    manifest.taxonomy.categories,
+    (x) => `${x.name} (${manifest.category_counts[x.id] ?? 0})`,
+  );
+
+  let timer;
+  $("#q-input").addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(fetchTechniques, 120);
+  });
+
+  for (const sel of ["#f-modality", "#f-scale", "#f-axis", "#f-tier", "#f-symptom", "#f-category", "#f-sort"]) {
+    $(sel).addEventListener("change", fetchTechniques);
+  }
+
+  $("#reset-filters").addEventListener("click", () => {
+    $("#q-input").value = "";
+    for (const sel of ["#f-modality", "#f-scale", "#f-axis", "#f-tier", "#f-symptom", "#f-category"]) {
+      $(sel).value = "";
+    }
+    $("#f-sort").value = "tier";
+    fetchTechniques();
+  });
+
+  $("#clear-stack").addEventListener("click", () => {
+    state.stackIds.clear();
+    renderStackTray();
+    renderTable(state.techniques);
+  });
+
+  $("#run-stack-btn").addEventListener("click", () => {
+    const joined = [...state.stackIds].join(", ");
+    $("#stack-ids-input").value = joined;
+    switchView("stack");
+    runStackCheck(joined);
+  });
+
+  $("#stack-check-submit").addEventListener("click", () => {
+    runStackCheck($("#stack-ids-input").value);
+  });
+
+  $("#diff-run").addEventListener("click", runRecipeDiff);
+
+  // Keyboard shortcut: "/" focuses search
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "TEXTAREA") {
+      e.preventDefault();
+      $("#q-input").focus();
+    }
+  });
+
+  await Promise.all([fetchTechniques(), loadSecondaryCollections()]);
+}
+
+init();
