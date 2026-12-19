@@ -7,8 +7,16 @@ const store = new MemoryCatalogStore(typedBundle);
 const assets = createBundleAssetProvider(typedBundle);
 const app = createApp(store, assets);
 
+interface WorkerEnv {
+  ASSETS?: { fetch(request: Request): Promise<Response> };
+}
+
 export default {
-  fetch(request: Request): Response | Promise<Response> {
+  async fetch(request: Request, env?: WorkerEnv): Promise<Response> {
+    const url = new URL(request.url);
+    if (url.pathname === "/og.png" && env?.ASSETS) {
+      return env.ASSETS.fetch(request);
+    }
     return app.fetch(request);
   },
 };

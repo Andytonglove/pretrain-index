@@ -1,0 +1,247 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" fill="none">
+  <defs>
+    <!-- Subtle architectural grid -->
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#18181c" stroke-width="1"/>
+    </pattern>
+    <!-- Subtle top-right cool glow -->
+    <radialGradient id="glowBlue" cx="78%" cy="22%" r="55%">
+      <stop offset="0%" stop-color="#5ca8d8" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#0d0d0e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowWarm" cx="18%" cy="88%" r="45%">
+      <stop offset="0%" stop-color="#d6bf9a" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0d0d0e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#151519"/>
+      <stop offset="100%" stop-color="#101013"/>
+    </linearGradient>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#5ca8d8"/>
+    </marker>
+    <marker id="arrowWarm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#d6bf9a"/>
+    </marker>
+    <marker id="arrowRust" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#c28568"/>
+    </marker>
+  </defs>
+
+  <!-- Base Canvas -->
+  <rect width="1280" height="640" fill="#0d0d0e"/>
+  <rect width="1280" height="640" fill="url(#grid)"/>
+  <rect width="1280" height="640" fill="url(#glowBlue)"/>
+  <rect width="1280" height="640" fill="url(#glowWarm)"/>
+
+  <!-- Outer hairline frame -->
+  <rect x="36" y="32" width="1208" height="576" rx="14" fill="none" stroke="#232328" stroke-width="1.25"/>
+
+  <!-- Top Header Strip -->
+  <g transform="translate(72, 66)">
+    <!-- Exact pretrain-index Brand Mark -->
+    <g transform="scale(1.25)">
+      <path fill="#ededec" d="M4 25V7h8c3.6 0 5.8 2 5.8 5.2S15.6 17.4 12 17.4H7.6V25H4zm3.6-10.6h4.1c1.6 0 2.5-.8 2.5-2.2s-.9-2.2-2.5-2.2H7.6v4.4z"/>
+      <rect x="21.5" y="10" width="3.6" height="15" fill="#5ca8d8"/>
+      <rect x="21.5" y="6" width="3.6" height="2.4" fill="#d6bf9a"/>
+    </g>
+    <text x="48" y="29" fill="#ededec" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="25" font-weight="700" letter-spacing="-0.8">pretrain-index</text>
+
+    <!-- Right Metadata Pills -->
+    <g transform="translate(684, 4)" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">
+      <rect x="0" y="0" width="262" height="32" rx="6" fill="#151518" stroke="#27272c" stroke-width="1"/>
+      <circle cx="16" cy="16" r="4" fill="#5ca8d8"/>
+      <text x="30" y="21" fill="#ededec" font-size="13" font-weight="600">pretrain-index.pages.dev</text>
+
+      <rect x="274" y="0" width="178" height="32" rx="6" fill="#151518" stroke="#27272c" stroke-width="1"/>
+      <text x="363" y="21" text-anchor="middle" fill="#8e8e93" font-size="12.5" font-weight="500">v0.1.0 · CC0-1.0</text>
+    </g>
+  </g>
+
+  <!-- Header Divider -->
+  <line x1="72" y1="126" x2="1208" y2="126" stroke="#232328" stroke-width="1"/>
+
+  <!-- LEFT COLUMN: Hero Typography + Metrics -->
+  <g transform="translate(72, 168)">
+    <!-- Kicker -->
+    <text x="0" y="0" fill="#5ca8d8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="600" letter-spacing="1.6">FOUNDATION MODEL PRE-TRAINING KNOWLEDGE &amp; LITE-GRAPH</text>
+
+    <!-- Main Headline -->
+    <text x="0" y="56" fill="#ededec" font-family="-apple-system, BlinkMacSystemFont, Inter, Helvetica Neue, Arial, sans-serif" font-size="48" font-weight="700" letter-spacing="-1.6">Pre-training techniques,</text>
+    <text x="0" y="114" fill="#ededec" font-family="-apple-system, BlinkMacSystemFont, Inter, Helvetica Neue, Arial, sans-serif" font-size="48" font-weight="700" letter-spacing="-1.6">indexed for engineers</text>
+    <text x="0" y="172" fill="#5ca8d8" font-family="-apple-system, BlinkMacSystemFont, Inter, Helvetica Neue, Arial, sans-serif" font-size="48" font-weight="700" letter-spacing="-1.6">&amp; autonomous agents.</text>
+
+    <!-- Lead Copy -->
+    <text x="0" y="216" fill="#9a9aa0" font-family="-apple-system, BlinkMacSystemFont, Inter, Helvetica Neue, Arial, sans-serif" font-size="18.5" font-weight="400">From classic foundations to frontier ablations &amp; practitioner lore —</text>
+    <text x="0" y="244" fill="#9a9aa0" font-family="-apple-system, BlinkMacSystemFont, Inter, Helvetica Neue, Arial, sans-serif" font-size="18.5" font-weight="400">across 8 pillars, 9 modalities, and &lt;500M to 100B+ scale regimes.</text>
+
+    <!-- Modality / Capability Badges -->
+    <g transform="translate(0, 272)" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="500" text-anchor="middle">
+      <rect x="0" y="0" width="102" height="28" rx="5" fill="#151519" stroke="#2c3d4a" stroke-width="1"/>
+      <text x="51" y="18" fill="#5ca8d8">TEXT / CODE</text>
+
+      <rect x="110" y="0" width="108" height="28" rx="5" fill="#151519" stroke="#2c3d4a" stroke-width="1"/>
+      <text x="164" y="18" fill="#5ca8d8">VISION / VLM</text>
+
+      <rect x="226" y="0" width="114" height="28" rx="5" fill="#151519" stroke="#2c3d4a" stroke-width="1"/>
+      <text x="283" y="18" fill="#5ca8d8">AUDIO / VIDEO</text>
+
+      <rect x="348" y="0" width="104" height="28" rx="5" fill="#151519" stroke="#3f3629" stroke-width="1"/>
+      <text x="400" y="18" fill="#d6bf9a">WORLD / VLA</text>
+
+      <rect x="460" y="0" width="112" height="28" rx="5" fill="#151519" stroke="#3f3629" stroke-width="1"/>
+      <text x="516" y="18" fill="#d6bf9a">BIO / GENOMICS</text>
+    </g>
+
+    <!-- Telemetry Metrics Row -->
+    <g transform="translate(0, 336)">
+      <line x1="0" y1="0" x2="572" y2="0" stroke="#232328" stroke-width="1"/>
+
+      <g transform="translate(0, 32)">
+        <text x="0" y="0" fill="#ededec" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="28" font-weight="700">118</text>
+        <text x="0" y="21" fill="#8e8e93" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" letter-spacing="1">TECHNIQUES</text>
+        <!-- Segmented bar -->
+        <g transform="translate(0, 30)">
+          <rect x="0" y="0" width="12" height="5" fill="#5ca8d8"/>
+          <rect x="15" y="0" width="12" height="5" fill="#5ca8d8"/>
+          <rect x="30" y="0" width="12" height="5" fill="#5ca8d8"/>
+          <rect x="45" y="0" width="12" height="5" fill="#5ca8d8"/>
+          <rect x="60" y="0" width="12" height="5" fill="#5ca8d8"/>
+          <rect x="75" y="0" width="12" height="5" fill="#27272c"/>
+        </g>
+      </g>
+
+      <g transform="translate(122, 32)">
+        <text x="0" y="0" fill="#ededec" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="28" font-weight="700">401</text>
+        <text x="0" y="21" fill="#8e8e93" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" letter-spacing="1">GRAPH EDGES</text>
+        <g transform="translate(0, 30)">
+          <rect x="0" y="0" width="12" height="5" fill="#5ca8d8"/>
+          <rect x="15" y="0" width="12" height="5" fill="#5ca8d8"/>
+          <rect x="30" y="0" width="12" height="5" fill="#5ca8d8"/>
+          <rect x="45" y="0" width="12" height="5" fill="#5ca8d8"/>
+          <rect x="60" y="0" width="12" height="5" fill="#d6bf9a"/>
+          <rect x="75" y="0" width="12" height="5" fill="#c28568"/>
+        </g>
+      </g>
+
+      <g transform="translate(248, 32)">
+        <text x="0" y="0" fill="#ededec" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="28" font-weight="700">27/27</text>
+        <text x="0" y="21" fill="#8e8e93" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" letter-spacing="1">CATEGORIES</text>
+        <g transform="translate(0, 30)">
+          <rect x="0" y="0" width="12" height="5" fill="#5ca8d8"/>
+          <rect x="15" y="0" width="12" height="5" fill="#5ca8d8"/>
+          <rect x="30" y="0" width="12" height="5" fill="#5ca8d8"/>
+          <rect x="45" y="0" width="12" height="5" fill="#5ca8d8"/>
+          <rect x="60" y="0" width="12" height="5" fill="#5ca8d8"/>
+          <rect x="75" y="0" width="12" height="5" fill="#5ca8d8"/>
+        </g>
+      </g>
+
+      <g transform="translate(382, 32)">
+        <text x="0" y="0" fill="#ededec" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="28" font-weight="700">14</text>
+        <text x="0" y="21" fill="#8e8e93" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" letter-spacing="1">RECIPES</text>
+        <g transform="translate(0, 30)">
+          <rect x="0" y="0" width="12" height="5" fill="#d6bf9a"/>
+          <rect x="15" y="0" width="12" height="5" fill="#d6bf9a"/>
+          <rect x="30" y="0" width="12" height="5" fill="#d6bf9a"/>
+          <rect x="45" y="0" width="12" height="5" fill="#d6bf9a"/>
+          <rect x="60" y="0" width="12" height="5" fill="#27272c"/>
+        </g>
+      </g>
+
+      <g transform="translate(486, 32)">
+        <text x="0" y="0" fill="#5ca8d8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="28" font-weight="700">11</text>
+        <text x="0" y="21" fill="#8e8e93" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" letter-spacing="1">MCP TOOLS</text>
+        <g transform="translate(0, 30)">
+          <rect x="0" y="0" width="12" height="5" fill="#5ca8d8"/>
+          <rect x="15" y="0" width="12" height="5" fill="#5ca8d8"/>
+          <rect x="30" y="0" width="12" height="5" fill="#5ca8d8"/>
+          <rect x="45" y="0" width="12" height="5" fill="#5ca8d8"/>
+          <rect x="60" y="0" width="12" height="5" fill="#5ca8d8"/>
+        </g>
+      </g>
+    </g>
+  </g>
+
+  <!-- RIGHT COLUMN: Lite-Graph & Agent API Panel -->
+  <g transform="translate(684, 158)">
+    <rect x="0" y="0" width="524" height="414" rx="10" fill="url(#cardGrad)" stroke="#27272d" stroke-width="1.25"/>
+
+    <!-- Card Top Bar -->
+    <rect x="0" y="0" width="524" height="38" rx="10" fill="#18181d"/>
+    <rect x="0" y="24" width="524" height="14" fill="#18181d"/>
+    <line x1="0" y1="38" x2="524" y2="38" stroke="#27272d" stroke-width="1"/>
+    <circle cx="20" cy="19" r="4" fill="#5ca8d8"/>
+    <circle cx="34" cy="19" r="4" fill="#d6bf9a"/>
+    <circle cx="48" cy="19" r="4" fill="#c28568"/>
+    <text x="68" y="23" fill="#8e8e93" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" letter-spacing="0.8">LITE-GRAPH ENGINE · STACK COMPATIBILITY</text>
+
+    <!-- Graph Edges -->
+    <g stroke-width="1.75" fill="none">
+      <!-- muon-optimizer -> qk-norm (synergizes_with) -->
+      <path d="M 168 111 L 274 111" stroke="#5ca8d8" marker-end="url(#arrowBlue)"/>
+      <!-- qk-norm -> rectified-flow (synergizes_with) -->
+      <path d="M 366 134 L 366 196" stroke="#5ca8d8" marker-end="url(#arrowBlue)"/>
+      <!-- vla-flow -> rectified-flow (requires) -->
+      <path d="M 168 223 L 256 223" stroke="#d6bf9a" stroke-dasharray="5 3" marker-end="url(#arrowWarm)"/>
+      <!-- evo2-dna -> bpe-vocab (conflicts_with) -->
+      <path d="M 218 295 L 318 295" stroke="#c28568" stroke-dasharray="3 3" marker-end="url(#arrowRust)"/>
+    </g>
+
+    <!-- Edge Labels -->
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10">
+      <rect x="182" y="88" width="80" height="17" rx="3" fill="#0d0d0e"/>
+      <text x="222" y="100" text-anchor="middle" fill="#5ca8d8">synergizes</text>
+
+      <rect x="374" y="156" width="80" height="17" rx="3" fill="#0d0d0e"/>
+      <text x="414" y="168" text-anchor="middle" fill="#5ca8d8">synergizes</text>
+
+      <rect x="178" y="200" width="66" height="17" rx="3" fill="#0d0d0e"/>
+      <text x="211" y="212" text-anchor="middle" fill="#d6bf9a">requires</text>
+
+      <rect x="234" y="272" width="68" height="17" rx="3" fill="#0d0d0e"/>
+      <text x="268" y="284" text-anchor="middle" fill="#c28568">conflicts</text>
+    </g>
+
+    <!-- Graph Nodes -->
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">
+      <!-- Node 1: muon-optimizer -->
+      <rect x="24" y="88" width="144" height="46" rx="7" fill="#101014" stroke="#5ca8d8" stroke-width="1.25"/>
+      <text x="36" y="109" fill="#ededec" font-size="12" font-weight="600">muon-optimizer</text>
+      <text x="36" y="125" fill="#5ca8d8" font-size="10">T1 · scales-up</text>
+
+      <!-- Node 2: qk-norm -->
+      <rect x="278" y="88" width="176" height="46" rx="7" fill="#101014" stroke="#5ca8d8" stroke-width="1.25"/>
+      <text x="292" y="109" fill="#ededec" font-size="12" font-weight="600">qk-norm</text>
+      <text x="292" y="125" fill="#5ca8d8" font-size="10">T1 · stability</text>
+
+      <!-- Node 3: vla-flow-chunk -->
+      <rect x="24" y="200" width="144" height="46" rx="7" fill="#101014" stroke="#d6bf9a" stroke-width="1.25"/>
+      <text x="36" y="221" fill="#ededec" font-size="12" font-weight="600">vla-flow-chunk</text>
+      <text x="36" y="237" fill="#d6bf9a" font-size="10">T1 · robotics</text>
+
+      <!-- Node 4: rectified-flow -->
+      <rect x="260" y="200" width="212" height="46" rx="7" fill="#101014" stroke="#5ca8d8" stroke-width="1.25"/>
+      <text x="274" y="221" fill="#ededec" font-size="12" font-weight="600">rectified-flow + fp8</text>
+      <text x="274" y="237" fill="#5ca8d8" font-size="10">T1 · diffusion / compute</text>
+
+      <!-- Node 5: genomics-1m-dna -->
+      <rect x="24" y="272" width="194" height="46" rx="7" fill="#101014" stroke="#c28568" stroke-width="1.25"/>
+      <text x="36" y="293" fill="#ededec" font-size="12" font-weight="600">genomics-1m-dna</text>
+      <text x="36" y="309" fill="#c28568" font-size="10">T2 · single-nucleotide</text>
+
+      <!-- Node 6: bpe-vocab -->
+      <rect x="322" y="272" width="178" height="46" rx="7" fill="#101014" stroke="#c28568" stroke-width="1.25"/>
+      <text x="334" y="293" fill="#ededec" font-size="11.5" font-weight="600">bpe-vocab-scaling</text>
+      <text x="334" y="309" fill="#c28568" font-size="10">conflict detected ✕</text>
+    </g>
+
+    <!-- Bottom Agent Fast-Path Strip inside Card -->
+    <g transform="translate(24, 344)">
+      <rect x="0" y="0" width="476" height="48" rx="6" fill="#0d0d0f" stroke="#25252b" stroke-width="1"/>
+      <text x="16" y="20" fill="#5ca8d8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="700">MCP</text>
+      <text x="50" y="20" fill="#ededec" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5">https://pretrain-index.pages.dev/mcp</text>
+      <text x="16" y="38" fill="#8e8e93" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11">/docs/ Scalar OpenAPI · /api/v1/index.jsonl · /AGENTS.md</text>
+    </g>
+  </g>
+</svg>

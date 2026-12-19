@@ -418,6 +418,7 @@ export function createApp(db: CatalogStore, assets: StaticAssetProvider) {
     "/styles.css": "styles.css",
     "/app.js": "app.js",
     "/favicon.svg": "favicon.svg",
+    "/og.png": "og.png",
   };
 
   for (const [routePath, filename] of Object.entries(staticRoutes)) {

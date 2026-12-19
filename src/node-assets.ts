@@ -25,6 +25,11 @@ export function createNodeAssetProvider(): StaticAssetProvider {
     getIndexJsonl: () => readTextIfExists(resolve(STATIC_DIR, "index.jsonl")),
     getGraphJson: () => readTextIfExists(resolve(STATIC_DIR, "graph.json")),
     getWebAsset(filename: string) {
+      if (filename === "og.png") {
+        const ogPath = resolve(ROOT_DIR, "assets/social-preview.png");
+        if (!existsSync(ogPath)) return null;
+        return { content: readFileSync(ogPath), contentType: "image/png" };
+      }
       const contentType = WEB_TYPES[filename];
       if (!contentType) return null;
       const fullPath = resolve(WEB_DIR, filename);
