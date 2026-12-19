@@ -15,7 +15,8 @@ Use progressive disclosure: fetch the manifest or compact index first, then read
 - `npm run cli -- diff-recipes <recipe-a> <recipe-b>`
 - Or grep directly in `techniques/`, `recipes/`, `playbooks/`, `open-problems/`.
 
-### HTTP API & Static Fast-Paths (when server is running)
+### HTTP API, MCP & Static Fast-Paths (when server or Worker is running)
+- `POST /mcp` — Stateless Streamable HTTP Model Context Protocol server (11 tools + 3 resources; also available over local stdio via `npm run mcp`)
 - `GET /AGENTS.md` — this file
 - `GET /llms.txt` — compact routing guide
 - `GET /docs/` — interactive Scalar OpenAPI 3.1 reference
@@ -59,7 +60,7 @@ One file per entry. Never hand-edit generated files or central source indexes (t
 4. Add optional fields where known (`scale_regimes`, `scaling_verdict`, `trades_off`, `blast_radius`, `symptoms_addressed`, `edges`, `observations`, `assumptions`, `sources`). Use honest uncertainty rather than guessing.
 5. Write original clean-room prose and independent pseudocode (CC0). Do not copy-paste paper text or proprietary code.
 6. Every reported number in `observations[]` MUST include a `source_url` and `locator` (e.g., `Table 3`, `Section 4.2`, `PR #412`, or `self-run`). Never invent metrics, dates, or attributions.
-7. Run `npm run check` (`validate` + `build` + `tsc`). Fix every reported error until exit code is `0`.
+7. Run `npm run check && npm test` (`validate` + `build` + `tsc` + test suite). Fix every reported error until exit code is `0`.
 
 ### Append an experimental observation (10-line PR)
 - Open the existing `techniques/<category>/<id>.md` and append a single object to `observations:` (see `templates/observation-patch.yaml`).

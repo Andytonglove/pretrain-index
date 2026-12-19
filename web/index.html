@@ -66,7 +66,8 @@
       </div>
       <div class="dock">
         <div class="dock-tabs" role="group" aria-label="Agent quickstart commands">
-          <button type="button" data-cmd="cli" aria-pressed="true">CLI</button>
+          <button type="button" data-cmd="mcp" aria-pressed="true">MCP</button>
+          <button type="button" data-cmd="cli" aria-pressed="false">CLI</button>
           <button type="button" data-cmd="api" aria-pressed="false">API</button>
           <button type="button" data-cmd="jsonl" aria-pressed="false">Index JSONL</button>
           <button type="button" data-cmd="graph" aria-pressed="false">Graph Check</button>
@@ -74,7 +75,7 @@
         </div>
         <div class="command-bar">
           <span class="prompt" id="cmd-prompt">$</span>
-          <code id="cmd-code">npm run cli -- search "logit explosion" --scale frontier</code>
+          <code id="cmd-code">npm run mcp  # or connect remote MCP at /mcp</code>
           <button type="button" class="copy-btn" id="copy-cmd" aria-label="Copy command">Copy</button>
         </div>
       </div>
@@ -170,7 +171,7 @@
       <section id="panel-techniques" role="tabpanel" aria-labelledby="tab-techniques">
         <div class="toolbar">
           <span id="results-count" class="mono muted">Loading corpus…</span>
-          <span class="mono muted">Fast paths: <a href="/api/v1/manifest.json">manifest.json</a> · <a href="/api/v1/index.jsonl">index.jsonl</a> · <a href="/api/v1/graph.json">graph.json</a> · <a href="/llms.txt">llms.txt</a></span>
+          <span class="mono muted">Fast paths: <a href="/mcp">/mcp</a> · <a href="/api/v1/manifest.json">manifest.json</a> · <a href="/api/v1/index.jsonl">index.jsonl</a> · <a href="/api/v1/graph.json">graph.json</a> · <a href="/llms.txt">llms.txt</a></span>
         </div>
 
         <article id="detail-view" class="detail-panel" hidden></article>

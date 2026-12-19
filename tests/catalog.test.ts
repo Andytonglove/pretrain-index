@@ -1,0 +1,168 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { after, before, describe, it } from "node:test";
+import { createApp } from "../src/api.ts";
+import { buildCatalog, WORKER_BUNDLE_PATH } from "../src/build.ts";
+import { CatalogDB } from "../src/db.ts";
+import { createBundleAssetProvider, MemoryCatalogStore, type WorkerBundle } from "../src/memory-store.ts";
+import { createNodeAssetProvider } from "../src/node-assets.ts";
+import { validateCorpus } from "../src/parser.ts";
+import { loadTaxonomy } from "../src/schema.ts";
+
+describe("pretrain-index corpus & engine", () => {
+  let db: CatalogDB;
+  let memStore: MemoryCatalogStore;
+  let bundle: WorkerBundle;
+
+  before(() => {
+    buildCatalog();
+    db = new CatalogDB();
+    bundle = JSON.parse(readFileSync(WORKER_BUNDLE_PATH, "utf8")) as WorkerBundle;
+    memStore = new MemoryCatalogStore(bundle);
+  });
+
+  after(() => {
+    db.close();
+  });
+
+  it("validates entire corpus with 0 errors, 0 warnings, 27/27 categories, and 0 isolated graph nodes", () => {
+    const taxonomy = loadTaxonomy();
+    const { corpus, errors, warnings } = validateCorpus();
+    assert.equal(errors.length, 0, `validation errors: ${JSON.stringify(errors)}`);
+    assert.equal(warnings.length, 0, `validation warnings: ${JSON.stringify(warnings)}`);
+    assert.ok(corpus.techniques.length >= 118);
+
+    const populatedCats = new Set(corpus.techniques.map((t) => t.meta.category));
+    for (const c of taxonomy.categories) {
+      assert.ok(populatedCats.has(c.id), `category ${c.id} must have at least one technique`);
+    }
+
+    const degree = new Map<string, number>();
+    for (const t of corpus.techniques) degree.set(t.meta.id, 0);
+    for (const e of bundle.edges) {
+      degree.set(e.src, (degree.get(e.src) ?? 0) + 1);
+      degree.set(e.dst, (degree.get(e.dst) ?? 0) + 1);
+    }
+    const isolated = [...degree.entries()].filter(([, d]) => d === 0).map(([id]) => id);
+    assert.deepEqual(isolated, [], "no technique should be isolated in the lite-graph");
+  });
+
+  it("maintains search, stack-check, lineage, diagnose, and recipe-diff parity between SQLite and MemoryCatalogStore", () => {
+    // 1. Multi-modal search
+    const dbVision = db.searchTechniques({ modality: "robotics-action", q: "flow" });
+    const memVision = memStore.searchTechniques({ modality: "robotics-action", q: "flow" });
+    assert.ok(dbVision.total >= 2);
+    assert.ok(memVision.total >= 2);
+    assert.ok(dbVision.items.some((t) => t.id === "vla-action-tokenization-and-chunking"));
+    assert.ok(memVision.items.some((t) => t.id === "vla-action-tokenization-and-chunking"));
+
+    // 2. Stack conflict & prerequisite detection
+    const stackIds = ["genomics-long-context-dna-pretraining", "bpe-and-vocab-scaling"];
+    const dbCheck = db.checkStack(stackIds);
+    const memCheck = memStore.checkStack(stackIds);
+    assert.deepEqual(memCheck.conflicts, dbCheck.conflicts);
+    assert.equal(dbCheck.conflicts.length, 1);
+    assert.equal(dbCheck.missing_prerequisites.length, memCheck.missing_prerequisites.length);
+    assert.ok(dbCheck.missing_prerequisites.length >= 2);
+
+    // 3. Lineage tracing
+    const dbLineage = db.traceLineage("full-duplex-streaming-speech-moshi") as { ancestors: Array<{ id: string }> };
+    const memLineage = memStore.traceLineage("full-duplex-streaming-speech-moshi") as { ancestors: Array<{ id: string }> };
+    assert.deepEqual(
+      memLineage.ancestors.map((a) => a.id),
+      dbLineage.ancestors.map((a) => a.id),
+    );
+    assert.ok(dbLineage.ancestors.some((a) => a.id === "interleaved-text-speech-pretraining"));
+
+    // 4. Symptom diagnosis
+    const dbDiag = db.diagnoseSymptom("logit-explosion", "large");
+    const memDiag = memStore.diagnoseSymptom("logit-explosion", "large");
+    assert.equal(memDiag.interventions.length, dbDiag.interventions.length);
+    assert.equal(memDiag.playbooks.length, dbDiag.playbooks.length);
+    assert.ok(dbDiag.interventions.some((t) => t.id === "qk-norm"));
+
+    // 5. Recipe diff
+    const dbDiff = db.diffRecipes("llama-3-stack", "deepseek-v3-stack") as { shared: string[]; only_in_b: string[] };
+    const memDiff = memStore.diffRecipes("llama-3-stack", "deepseek-v3-stack") as { shared: string[]; only_in_b: string[] };
+    assert.deepEqual(memDiff.shared, dbDiff.shared);
+    assert.deepEqual(memDiff.only_in_b, dbDiff.only_in_b);
+  });
+
+  it("serves all HTTP API, OpenAPI, Scalar, UI, and Streamable HTTP /mcp endpoints cleanly on both stores", async () => {
+    const apps = [
+      { label: "node-sqlite", app: createApp(db, createNodeAssetProvider()) },
+      { label: "worker-memory", app: createApp(memStore, createBundleAssetProvider(bundle)) },
+    ];
+
+    const getRoutes = [
+      "/",
+      "/styles.css",
+      "/app.js",
+      "/favicon.svg",
+      "/AGENTS.md",
+      "/llms.txt",
+      "/docs/",
+      "/api/v1/openapi.json",
+      "/api/v1/manifest.json",
+      "/api/v1/index.jsonl",
+      "/api/v1/graph.json",
+      "/api/v1/techniques?limit=200",
+      "/api/v1/techniques/qk-norm",
+      "/api/v1/graph/check?ids=muon-optimizer,qk-norm,fp8-blockwise-training",
+      "/api/v1/graph/lineage/qk-norm",
+      "/api/v1/diagnose/loss-spike",
+      "/api/v1/recipes",
+      "/api/v1/recipes/deepseek-v3-stack",
+      "/api/v1/recipes/diff?a=sd3-flux-mmdit-stack&b=pi0-vla-robotics-stack",
+      "/api/v1/playbooks",
+      "/api/v1/open-problems",
+      "/api/v1/sources?q=arxiv",
+      "/mcp",
+    ];
+
+    for (const { label, app } of apps) {
+      for (const route of getRoutes) {
+        const res = await app.request(route);
+        assert.equal(res.status, 200, `${label} failed on GET ${route}`);
+      }
+
+      // 404 check
+      const notFound = await app.request("/api/v1/techniques/does-not-exist-xyz");
+      assert.equal(notFound.status, 404, `${label} expected 404 for unknown technique`);
+
+      // Streamable HTTP MCP tools/list + tools/call
+      const listRes = await app.request("/mcp", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json, text/event-stream",
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
+      });
+      assert.equal(listRes.status, 200);
+      const listJson = (await listRes.json()) as { result: { tools: Array<{ name: string }> } };
+      assert.equal(listJson.result.tools.length, 11, `${label} expected 11 MCP tools`);
+
+      const callRes = await app.request("/mcp", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json, text/event-stream",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 2,
+          method: "tools/call",
+          params: {
+            name: "diagnose_symptom",
+            arguments: { symptom: "logit-explosion", scale: "large" },
+          },
+        }),
+      });
+      assert.equal(callRes.status, 200);
+      const callJson = (await callRes.json()) as { result: { content: Array<{ text: string }> } };
+      const diag = JSON.parse(callJson.result.content[0].text) as { interventions: Array<{ id: string }> };
+      assert.ok(diag.interventions.some((t) => t.id === "qk-norm"));
+    }
+  });
+});

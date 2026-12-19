@@ -731,6 +731,38 @@ button, select {
   padding: 0;
 }
 
+.prose-table-wrap {
+  overflow-x: auto;
+  margin-block: 12px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+
+.prose-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.prose-table th, .prose-table td {
+  text-align: left;
+  padding: 7px 10px;
+  border-block-end: 1px solid var(--border-soft);
+  vertical-align: top;
+}
+
+.prose-table th {
+  background: var(--soft);
+  font: 11px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--muted);
+}
+
+.prose-table tbody tr:last-child td {
+  border-block-end: 0;
+}
+
 /* Secondary Panels */
 .panel-inner {
   padding-block: 4px;

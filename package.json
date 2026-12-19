@@ -20,6 +20,7 @@
     "start": "tsx src/server.ts",
     "cli": "tsx src/cli.ts",
     "mcp": "tsx src/mcp.ts",
+    "test": "tsx --test tests/*.test.ts",
     "check": "npm run validate && npm run build && tsc --noEmit"
   },
   "dependencies": {

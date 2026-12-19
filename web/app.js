@@ -11,11 +11,14 @@ const state = {
   selectedId: null,
 };
 
+const ORIGIN = typeof window !== "undefined" ? window.location.origin : "http://127.0.0.1:4174";
+
 const COMMANDS = {
+  mcp: { prompt: "MCP", code: `${ORIGIN}/mcp` },
   cli: { prompt: "$", code: 'npm run cli -- search "logit explosion" --scale frontier' },
-  api: { prompt: "$", code: 'curl -s "http://127.0.0.1:4174/api/v1/techniques?scale=frontier&axis=stability" | jq' },
-  jsonl: { prompt: "$", code: 'curl -s http://127.0.0.1:4174/api/v1/index.jsonl | head -n 5' },
-  graph: { prompt: "$", code: 'curl -s "http://127.0.0.1:4174/api/v1/graph/check?ids=muon-optimizer,qk-norm,fp8-blockwise-training" | jq' },
+  api: { prompt: "$", code: `curl -s "${ORIGIN}/api/v1/techniques?scale=frontier&axis=stability" | jq` },
+  jsonl: { prompt: "$", code: `curl -s ${ORIGIN}/api/v1/index.jsonl | head -n 5` },
+  graph: { prompt: "$", code: `curl -s "${ORIGIN}/api/v1/graph/check?ids=muon-optimizer,qk-norm,fp8-blockwise-training" | jq` },
   contribute: { prompt: "$", code: "cp templates/technique.md techniques/optimizers/my-method.md && npm run check" },
 };
 
@@ -80,6 +83,12 @@ function initDock() {
   const promptEl = $("#cmd-prompt");
   const codeEl = $("#cmd-code");
   const copyBtn = $("#copy-cmd");
+
+  const defaultBtn = buttons[0];
+  if (defaultBtn && COMMANDS[defaultBtn.dataset.cmd]) {
+    promptEl.textContent = COMMANDS[defaultBtn.dataset.cmd].prompt;
+    codeEl.textContent = COMMANDS[defaultBtn.dataset.cmd].code;
+  }
 
   for (const b of buttons) {
     b.addEventListener("click", () => {
@@ -191,6 +200,42 @@ function renderMarkdownSafe(md) {
       frag.append(ol);
       continue;
     }
+    if (line.trim().startsWith("|") && i + 1 < lines.length && /^\|[\s:-]+\|/.test(lines[i + 1].trim())) {
+      const parseCells = (row) =>
+        row
+          .trim()
+          .replace(/^\|/, "")
+          .replace(/\|$/, "")
+          .split("|")
+          .map((c) => c.trim());
+      const headers = parseCells(line);
+      i += 2;
+      const tbl = el("table", { class: "prose-table" });
+      const thead = el("thead");
+      const htr = el("tr");
+      for (const h of headers) {
+        const th = el("th");
+        appendInline(th, h);
+        htr.append(th);
+      }
+      thead.append(htr);
+      tbl.append(thead);
+      const tbody = el("tbody");
+      while (i < lines.length && lines[i].trim().startsWith("|")) {
+        const cells = parseCells(lines[i]);
+        const tr = el("tr");
+        for (const c of cells) {
+          const td = el("td");
+          appendInline(td, c);
+          tr.append(td);
+        }
+        tbody.append(tr);
+        i++;
+      }
+      tbl.append(tbody);
+      frag.append(el("div", { class: "prose-table-wrap" }, tbl));
+      continue;
+    }
     if (line.trim() === "") {
       i++;
       continue;
@@ -283,6 +328,7 @@ async function fetchTechniques() {
     if (val) qs.set(k, val);
   }
 
+  qs.set("limit", "200");
   const res = await fetch(`/api/v1/techniques?${qs.toString()}`);
   const data = await res.json();
   state.techniques = data.items;
