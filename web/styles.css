@@ -554,7 +554,8 @@ button, select {
   overflow-wrap: anywhere;
 }
 
-.badge-nowrap {
+.badge-nowrap,
+.data-table .badge {
   white-space: nowrap;
 }
 

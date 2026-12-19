@@ -1,5 +1,7 @@
 # pretrain-index
 
+**Live:** [https://pretrain-index.pages.dev](https://pretrain-index.pages.dev) · **Scalar API Docs:** [/docs/](https://pretrain-index.pages.dev/docs/) · **Remote MCP:** `https://pretrain-index.pages.dev/mcp` · **Agent Playbook:** [/AGENTS.md](https://pretrain-index.pages.dev/AGENTS.md)
+
 A Markdown-first, agent-optimized index and lite-graph of foundation model pre-training techniques—from classic foundations to bleeding-edge methods and practitioner lore, across all **8 pillars (27 categories)**, **9 modalities** (text, vision, audio, video, native multimodal, world models, robotics/VLA, bio/scientific), and **all scale regimes** (`<500M` speedruns to `100B+` frontier runs).
 
 ## Corpus Snapshot
@@ -56,25 +58,24 @@ Exposes **11 read-only tools** (`get_manifest`, `search_techniques`, `get_techni
     }
   }
   ```
-- **Remote Streamable HTTP:** Connect any MCP client to `<base-url>/mcp` (e.g., `http://127.0.0.1:4174/mcp` locally or your Cloudflare Workers URL).
+- **Remote Streamable HTTP:** Connect any MCP client directly to `https://pretrain-index.pages.dev/mcp` (or `http://127.0.0.1:4174/mcp` locally).
 
 ### HTTP API & Scalar Docs
 
-- Workbench UI: `http://127.0.0.1:4174/`
-- Scalar API Reference: `http://127.0.0.1:4174/docs/`
-- Streamable HTTP MCP: `http://127.0.0.1:4174/mcp`
-- Agent Playbook: `http://127.0.0.1:4174/AGENTS.md`
-- Compact Index (JSONL): `http://127.0.0.1:4174/api/v1/index.jsonl`
-- Lite-Graph JSON: `http://127.0.0.1:4174/api/v1/graph.json`
+- Workbench UI: `https://pretrain-index.pages.dev/`
+- Scalar API Reference: `https://pretrain-index.pages.dev/docs/`
+- Streamable HTTP MCP: `https://pretrain-index.pages.dev/mcp`
+- Agent Playbook: `https://pretrain-index.pages.dev/AGENTS.md`
+- Compact Index (JSONL): `https://pretrain-index.pages.dev/api/v1/index.jsonl`
+- Lite-Graph JSON: `https://pretrain-index.pages.dev/api/v1/graph.json`
 
-### Deploy to Cloudflare Workers
+### Deploy to Cloudflare Pages / Workers
 
-`pretrain-index` compiles into a single self-contained edge Worker bundle (~500 KB gzipped) with zero external database latency:
+`pretrain-index` compiles into a single self-contained edge bundle (~506 KB gzipped) with zero external database latency:
 
 ```sh
-npm run build:worker   # builds corpus + Cloudflare Vite Worker output
-npx cf auth login      # one-time Cloudflare OAuth login
-npm run deploy         # deploys UI, REST API, Scalar /docs/, and /mcp to *.workers.dev
+npm run build:worker   # builds corpus + Cloudflare Vite edge bundle
+npm run deploy:pages   # deploys UI, REST API, Scalar /docs/, and /mcp to pretrain-index.pages.dev
 ```
 
 ## Repository Layout

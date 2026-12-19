@@ -143,12 +143,14 @@ function renderMarkdownSafe(md) {
   let i = 0;
 
   function appendInline(parent, text) {
-    const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
+    const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*|\*[^*\n]+\*)/g);
     for (const part of parts) {
       if (part.startsWith("`") && part.endsWith("`")) {
         parent.append(el("code", { text: part.slice(1, -1) }));
       } else if (part.startsWith("**") && part.endsWith("**")) {
         parent.append(el("strong", { text: part.slice(2, -2) }));
+      } else if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
+        parent.append(el("em", { text: part.slice(1, -1) }));
       } else if (part) {
         parent.append(document.createTextNode(part));
       }
