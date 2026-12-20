@@ -13,10 +13,11 @@ Use progressive disclosure: fetch the manifest or compact index first, then read
 - `npm run cli -- check-stack <id1,id2,id3>` (checks `requires` and `conflicts_with` edges in the lite-graph)
 - `npm run cli -- lineage <id>` (walks `evolved_from` / `evolved_into` history)
 - `npm run cli -- diff-recipes <recipe-a> <recipe-b>`
-- Or grep directly in `techniques/`, `recipes/`, `playbooks/`, `open-problems/`.
+- `npm run cli -- labs [query] --accelerator TPU` and `npm run cli -- lab <lab-id>`
+- Or grep directly in `techniques/`, `recipes/`, `labs/`, `playbooks/`, `open-problems/`.
 
 ### HTTP API, MCP & Static Fast-Paths (when server or Worker is running)
-- `POST /mcp` — Stateless Streamable HTTP Model Context Protocol server (11 tools + 3 resources; also available over local stdio via `npm run mcp`)
+- `POST /mcp` — Stateless Streamable HTTP Model Context Protocol server (13 tools + 3 resources; also available over local stdio via `npm run mcp`)
 - `GET /AGENTS.md` — this file
 - `GET /llms.txt` — compact routing guide
 - `GET /docs/` — interactive Scalar OpenAPI 3.1 reference
@@ -29,6 +30,7 @@ Use progressive disclosure: fetch the manifest or compact index first, then read
 - `GET /api/v1/graph/lineage/:id` — full upstream/downstream evolutionary lineage
 - `GET /api/v1/diagnose/:symptom` — ranked interventions + matching playbooks
 - `GET /api/v1/recipes` and `GET /api/v1/recipes/diff?a=...&b=...`
+- `GET /api/v1/labs?q=...&accelerator=...` and `GET /api/v1/labs/:id` — frontier lab hardware fleets, interconnects, and signature pre-training techniques
 - `GET /api/v1/playbooks` and `GET /api/v1/open-problems`
 
 ## 2. How to Hill-Climb Safely Using This Index
