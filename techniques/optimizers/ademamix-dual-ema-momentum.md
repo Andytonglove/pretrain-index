@@ -82,10 +82,21 @@ Standard AdamW summarizes gradient history with a **single** exponential moving 
 
 For gradient $g_t$ at step $t$:
 
-$$m_{1,t} = \beta_1 m_{1,t-1} + (1 - \beta_1) g_t$$
-$$m_{2,t} = \beta_3 m_{2,t-1} + (1 - \beta_3) g_t$$
-$$v_t = \beta_2 v_{t-1} + (1 - \beta_2) g_t^2$$
-$$\theta_t = \theta_{t-1} - \eta_t \left( \frac{\hat{m}_{1,t} + \alpha_t m_{2,t}}{\sqrt{\hat{v}_t} + \epsilon} + \lambda \theta_{t-1} \right)$$
+$$
+m_{1,t} = \beta_1 m_{1,t-1} + (1 - \beta_1) g_t
+$$
+
+$$
+m_{2,t} = \beta_3 m_{2,t-1} + (1 - \beta_3) g_t
+$$
+
+$$
+v_t = \beta_2 v_{t-1} + (1 - \beta_2) g_t^2
+$$
+
+$$
+\theta_t = \theta_{t-1} - \eta_t \left( \frac{\hat{m}_{1,t} + \alpha_t m_{2,t}}{\sqrt{\hat{v}_t} + \epsilon} + \lambda \theta_{t-1} \right)
+$$
 
 Crucially, `m2` uses **no bias correction** — instead, both `alpha_t` (ramped linearly `0 -> alpha`) and `beta3_t` (scheduled smoothly from `beta1 -> beta3` using a half-life warmup) prevent early random-direction gradients from dominating or creating step-1 overshoot.
 

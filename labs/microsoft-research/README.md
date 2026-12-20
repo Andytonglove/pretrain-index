@@ -132,7 +132,7 @@ Microsoft Research runs Phi and BitNet pre-training on Microsoft Azure GPU infra
 4. **Sharding-Native Orthogonal Optimizers (`Dion` → `Dion2` → `Dion3` / `NorDion2`):**
    - Developed by Microsoft Research NYC (AI Frontiers) with NYU/Princeton/Dao-AILab collaborators (`github.com/microsoft/dion`), the Dion lineage removes Muon's distributed Newton-Schulz bottleneck across FSDP2/DDP/TP clusters.
    - **Dion (`arXiv:2504.05295`):** Uses amortized low-rank power iteration with error feedback for simultaneous DDP/FSDP2/TP sharding.
-   - **Dion3 / `NorDion2` (`arXiv:2608.11612`):** Formally supersedes the unpublished Dion2 draft by combining fractional top-$\ell_1$ row orthogonalization ($f = 1/4$ or $1/8$, LR transfer $\eta \propto 1/\sqrt{f}$), NorMuon per-neuron normalization, stabilized `float16` Gram Newton-Schulz with `t=3` restart, symmetric CuteDSL Hopper/Blackwell kernels, and shape-grouped megabatching — cutting optimizer step time up to **6.5×** while improving 1B–14B ClimbMix validation loss (`-0.027` CE / `+0.7` pp at 14B).
+   - **Dion3 / `NorDion2` (`arXiv:2608.11612`):** Formally supersedes the unpublished Dion2 draft by combining fractional top-ℓ₁ row orthogonalization ($f = 1/4$ or $1/8$, LR transfer $\eta \propto 1/\sqrt{f}$), NorMuon per-neuron normalization, stabilized `float16` Gram Newton-Schulz with `t=3` restart, symmetric CuteDSL Hopper/Blackwell kernels, and shape-grouped megabatching — cutting optimizer step time up to **6.5×** while improving 1B–14B ClimbMix validation loss (`-0.027` CE / `+0.7` pp at 14B).
 
 ## Operational Reliability & Cluster Lessons
 

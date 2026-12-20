@@ -82,9 +82,15 @@ Standard optimizers treat embeddings, hidden 2D weight matrices, and output logi
 
 Given momentum buffer $M_t = (1 - \alpha) M_{t-1} + \alpha G_t$ and step size $\eta_t$:
 
-$$\Delta_t = \text{LMO}_{\|\cdot\|}(M_t) = \arg\min_{\|D\| \le r} \langle M_t, D \rangle$$
-$$W_{t+1} = (1 - \eta_t) W_t + \eta_t \Delta_t \quad \text{(constrained Scion)}$$
-*(Equivalently, setting $W_{t+1} = W_t + \eta_t \Delta_t$ gives unconstrained LMO / Scion-unconstrained, recovering Muon + SignSGD without the implicit weight-decay term.)*
+$$
+\Delta_t = \mathrm{LMO}_{\|\cdot\|}(M_t) = \arg\min_{\|D\| \le r} \langle M_t, D \rangle
+$$
+
+$$
+W_{t+1} = (1 - \eta_t) W_t + \eta_t \Delta_t \quad \text{(constrained Scion)}
+$$
+
+Equivalently, setting $W_{t+1} = W_t + \eta_t \Delta_t$ gives unconstrained LMO / Scion-unconstrained, recovering Muon + SignSGD without the implicit weight-decay term.
 
 Layer-specific Linear Minimization Oracles (LMOs):
 - **Hidden 2D linear layers (`RMS -> RMS` spectral ball):** $\Delta = -r \cdot \sqrt{d_{\text{out}} / d_{\text{in}}} \cdot \text{orth}(M)$ via Newton-Schulz iterations (same core primitive as Muon!).

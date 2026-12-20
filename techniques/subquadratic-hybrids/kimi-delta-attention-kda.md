@@ -132,7 +132,7 @@ def kda_step_ref(
 | --- | --- | --- | --- |
 | Hybrid ratio | `3 KDA : 1 NoPE MLA` | `3:1` | Cuts KV cache ~75% vs pure MLA |
 | `alpha_t` granularity | Per-channel `[H, D_k]` | `[H, D_k]` | Key upgrade over Gated DeltaNet scalar `alpha` |
-| `k_t`, `q_t` normalization | L2 norm (`||k|| = 1`) | Mandatory | Guarantees contractive Householder update |
+| `k_t`, `q_t` normalization | L2 norm (`‖k‖ = 1`) | Mandatory | Guarantees contractive Householder update |
 | State & prefix-sum dtype | `fp32` | `fp32` | Prevents decay underflow and WY drift |
 | Short causal `conv1d` | `kernel_size = 4` | `3` to `4` | Applied to `Q, K, V` before recurrence |
 

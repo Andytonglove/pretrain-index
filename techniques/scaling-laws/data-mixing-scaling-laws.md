@@ -68,7 +68,9 @@ Choosing domain proportions `r = (r_1, ..., r_K)` (`sum r_i = 1`) across web cra
 
 For a mixture weight vector `r` over `K` domains (`r_i >= 0, sum(r_i) = 1`), model each target domain `j`'s validation loss as an exponential-plus-constant function of the linear mixture interactions (reflecting both self-domain data volume and cross-domain transfer):
 
-$$L_j(r) = c_j + k_j \exp\left(\sum_{i=1}^{K} t_{j,i} \, r_i\right)$$
+$$
+L_j(r) = c_j + k_j \exp\left(\sum_{i=1}^{K} t_{j,i} \, r_i\right)
+$$
 
 where:
 - `c_j`: irreducible loss floor for domain `j`.

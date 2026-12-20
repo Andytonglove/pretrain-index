@@ -89,7 +89,7 @@ Unlike text or image pre-training where every training example shares a uniform 
 Furthermore, total public teleoperation data across all labs combined is still tiny (millions of trajectories, orders of magnitude smaller than internet video). Cross-embodiment pre-training solves both the **data scarcity** and **morphological fragmentation** bottlenecks by building a unified representation that absorbs:
 1. **Top of pyramid (real multi-embodiment robot data):** Ground-truth proprioception + real contact dynamics, smallest volume.
 2. **Middle of pyramid (simulation & neural-augmented rollouts):** Diverse object poses, lighting, and synthetic trajectories with exact action labels.
-3. **Base of pyramid (human egocentric & internet videos):** Massive scale of manipulation priors, bridged via **latent action pseudo-labeling** (VQ-VAE inverse dynamics models predicting discrete latent transitions $z_t$ from $(o_t, o_{t+k})$).
+3. **Base of pyramid (human egocentric & internet videos):** Massive scale of manipulation priors, bridged via **latent action pseudo-labeling** (VQ-VAE inverse dynamics models predicting discrete latent transitions $z_t$ from observation pairs $(o_t, o_{t+k})$ ).
 
 ## Mechanism & Clean-Room Architecture
 
@@ -98,12 +98,16 @@ Rather than forcing a 6-DoF arm and a 28-DoF humanoid through identical linear p
 - **Unified visual-language trunk:** All embodiments share the same vision encoder(s) and VLM/transformer backbone, consuming variable numbers of camera streams (missing cameras are dropped/masked rather than zero-filled).
 - **Embodiment-indexed adapters (or padded universal state-action space with masks):**
   - *Adapter approach (GR00T N1):* Maintain an `embodiment_id`-indexed bank of lightweight state-encoder MLPs and action-decoder MLPs. Latent action videos are simply treated as one additional `embodiment_id = "human_latent"`.
-  - *Universal padded space ($\pi_0$):* Pad all state/action vectors to a maximum width (e.g., 32 dims) with an explicit binary mask indicating valid dimensions plus a text/token prompt specifying the embodiment semantics.
+  - *Universal padded space (π₀):* Pad all state/action vectors to a maximum width (e.g., 32 dims) with an explicit binary mask indicating valid dimensions plus a text/token prompt specifying the embodiment semantics.
 - **Frequency harmonization:** Either resample trajectories to a canonical control rate or condition the action chunk on the physical horizon $\Delta t$ (e.g., 1.0 second chunks rather than raw step count) so 5 Hz and 50 Hz robots do not teach conflicting velocity scales.
 
 ### 2. Temperature-Balanced Mixture Sampling (OXE Recipe)
 Because one dataset (e.g., BridgeData or RT-1) can contain 100× more frames than a specialized dexterous dataset, sampling probability $p_i$ over dataset $i$ with size $N_i$ should follow smoothed temperature reweighting (analogous to multilingual LLM sampling) plus manual quality multipliers $w_i$:
-$$p_i \propto w_i \cdot N_i^{\alpha}, \quad \alpha \in [0.25, 0.5]$$
+
+$$
+p_i \propto w_i \cdot N_i^{\alpha}, \quad \alpha \in [0.25, 0.5]
+$$
+
 Downweight repetitive single-scene datasets and upweight multi-task, multi-scene datasets with accurate language annotations.
 
 ```python

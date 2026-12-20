@@ -67,7 +67,9 @@ In vision Transformers (MoCo v3), you can fix this by freezing the patch embeddi
 
 Using the straight-through detachment identity directly on the embedded tensor $x = E(\text{input\_ids})$:
 
-$$\tilde{x} = \alpha \cdot x + (1 - \alpha) \cdot \text{sg}(x)$$
+$$
+\tilde{x} = \alpha \cdot x + (1 - \alpha) \cdot \text{sg}(x)
+$$
 
 - **Forward pass:** $\tilde{x} = x$ (**bit-identical** values and activations!).
 - **Backward pass:** $\frac{\partial \mathcal{L}}{\partial E} = \alpha \cdot \frac{\partial \mathcal{L}}{\partial x}$ (every gradient entering the embedding table is multiplied cleanly by $\alpha$, e.g. `0.1`, while gradients flowing *past* $x$ into deeper layers remain untouched? **Careful:** check the subtle code detail below!).

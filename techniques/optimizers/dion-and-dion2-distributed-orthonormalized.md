@@ -85,10 +85,10 @@ Matrix-orthonormalizing optimizers like `muon-optimizer` replace noisy gradient 
 
 - **Dion (low-rank amortized power iteration + error feedback):**
   1. Maintain momentum buffer $M_t \in \mathbb{R}^{m \times n}$ (which also acts as an error-feedback residual!).
-  2. Perform a single step of **amortized block power iteration** of rank $r \ll \min(m, n)$ (e.g., $r = \text{round}(0.25 \cdot \min(m,n))$):
-     - Project $B_t = M_t^T Q_{t-1}$ (sharded cleanly across GPUs via tiny rank-$r$ `all_reduce`s!).
+  2. Perform a single step of **amortized block power iteration** of rank $r \ll \min(m, n)$ (e.g. `r = round(0.25 * min(m, n))`):
+     - Project $B_t = M_t^T Q_{t-1}$ (sharded cleanly across GPUs via tiny rank $r$ `all_reduce`s!).
      - Orthonormalize small matrix $P_t = \text{orth}(M_t B_t)$ (via Cholesky-QR / QR) and normalize $R_t$.
-  3. Apply the rank-$r$ orthonormalized update $P_t R_t^T$ (scaled for shape matching) and **subtract the applied approximation from momentum** (`error feedback`: $M_t \leftarrow M_t - (1 - \mu) P_t R_t^T$) so unselected spectral directions accumulate and get applied on subsequent steps!
+  3. Apply the rank $r$ orthonormalized update $P_t R_t^T$ (scaled for shape matching) and **subtract the applied approximation from momentum** (`error feedback`: $M_t \leftarrow M_t - (1 - \mu) P_t R_t^T$) so unselected spectral directions accumulate and get applied on subsequent steps!
 
 - **Dion2 (sparse row/column shrinking):**
   Dramatically simplifies Dion: at each step, select only a fraction $\alpha$ (e.g. `0.25`–`0.50`) of rows or columns of the momentum buffer (by largest $\ell_1$ norm or random sampling), run standard Muon Newton-Schulz **only on that shrunken submatrix**, apply the update strictly to the selected indices, and leave unselected indices in the momentum buffer with error feedback so nothing is ever lost.

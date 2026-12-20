@@ -102,13 +102,9 @@ Standard `cosine-lr-schedule` training almost universally sets `min_lr = 0.1 * p
 
 After linear warmup over $W$ steps to peak learning rate $\eta_{\max}$:
 
-- **Linear D2Z (fixed horizon $T$):**
-  $$\eta(t) = \eta_{\max} \cdot \left(1 - \frac{t - W}{T - W}\right)$$
-- **WSD `1-sqrt` cooldown (starts at $T_s = T - D$ for cooldown length $D$):**
-  $$\eta(t) = \eta_{\max} \cdot \left(1 - \sqrt{\frac{t - T_s}{D}}\right)$$
-  Drops faster early in cooldown and lingers longer near low LRs to settle smoothly into the basin minimum.
-- **Inverse-sqrt (`rsqrt`, Zhai et al. 2021) + short linear cooldown:**
-  $$\eta(t) = \eta_{\max} \cdot \frac{\sqrt{W + s_0}}{\sqrt{t + s_0}} \quad (\text{then linearly decay } \to 0 \text{ during final cooldown})$$
+- **Linear D2Z (fixed horizon $T$):** $\eta(t) = \eta_{\max} \cdot \left(1 - \frac{t - W}{T - W}\right)$.
+- **WSD `1-sqrt` cooldown (starts at $T_s = T - D$ for cooldown length $D$):** $\eta(t) = \eta_{\max} \cdot \left(1 - \sqrt{\frac{t - T_s}{D}}\right)$ — drops faster early in cooldown and lingers longer near low LRs to settle smoothly into the basin minimum.
+- **Inverse-sqrt (`rsqrt`, Zhai et al. 2021) + short linear cooldown:** $\eta(t) = \eta_{\max} \cdot \frac{\sqrt{W + s_0}}{\sqrt{t + s_0}}$, then linearly decay $\to 0$ during final cooldown.
 
 ```python
 import math

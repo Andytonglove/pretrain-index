@@ -67,10 +67,8 @@ Because Phase 2 restores standard single-token inputs and causal next-token CE, 
 TST divides training into two phases:
 
 1. **Phase 1 — Superposition Phase:** Partition a raw stream of $k \cdot L$ tokens into $L$ contiguous blocks (bins) $B_1, \dots, B_L$ of size $k$ (e.g., $k = 2, 4$).
-   - **Input superposition:** Sum (with optional power-law / decaying positional weights $w_j$) the embeddings of the tokens inside block $B_t$:
-     $$e_t^{\text{sup}} = \sum_{j=1}^{k} w_j \, E(x_{t,j})$$
-   - **Multi-hot cross-entropy (MCE) target:** Train the model at slot $t$ to predict the distribution over tokens appearing in the **next** block $B_{t+1}$, weighted by normalized target weights $q_{t+1}(v)$ summing to `1`:
-     $$\mathcal{L}_{\text{MCE}} = -\sum_{t=1}^{L-1} \sum_{v \in B_{t+1}} q_{t+1}(v) \log p_\theta(v \mid e_{\le t}^{\text{sup}})$$
+   - **Input superposition:** Sum (with optional power-law / decaying positional weights $w_j$) the embeddings of the tokens inside block $B_t$: $e_t^{\text{sup}} = \sum_{j=1}^{k} w_j \, E(x_{t,j})$.
+   - **Multi-hot cross-entropy (MCE) target:** Train the model at slot $t$ to predict the distribution over tokens appearing in the **next** block $B_{t+1}$, weighted by normalized target weights $q_{t+1}(v)$ summing to `1`: $\mathcal{L}_{\text{MCE}} = -\sum_{t=1}^{L-1} \sum_{v \in B_{t+1}} q_{t+1}(v) \log p_\theta(v \mid e_{\le t}^{\text{sup}})$.
 2. **Phase 2 — Autoregressive Recovery:** Revert to standard $k = 1$ single-token inputs and next-token cross-entropy (`q` reduces to one-hot) using the same weights, tokenizer, and optimizer state, restoring exact sequential syntax and calibration.
 
 ```python

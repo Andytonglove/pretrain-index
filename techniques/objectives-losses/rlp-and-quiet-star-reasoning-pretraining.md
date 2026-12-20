@@ -84,9 +84,11 @@ Given prefix context $x_{\le t}$ and ground-truth next token $x_{t+1}$ (or short
 2. **Exploratory thought rollouts:** Sample $G$ reasoning chains $z_t^{(g)} \sim \pi_\theta(\cdot \mid x_{\le t})$ (using parallel attention masking in Quiet-STaR or group rollouts / GRPO-style advantage normalization in RLP).
 3. **Information-gain reward:** Score each rollout by the likelihood gain on the true continuation:
 
-$$r^{(g)} = \log p_\theta\big(x_{t+1} \mid x_{\le t},\, z_t^{(g)}\big) - \log p_{\text{ref}}\big(x_{t+1} \mid x_{\le t}\big)$$
+$$
+r^{(g)} = \log p_\theta\big(x_{t+1} \mid x_{\le t},\, z_t^{(g)}\big) - \log p_{\text{ref}}\big(x_{t+1} \mid x_{\le t}\big)
+$$
 
-4. **Policy gradient + CE update:** Normalize rewards within the group ($A^{(g)} = (r^{(g)} - \bar{r}) / (\sigma_r + \epsilon)$), update the thought policy via REINFORCE / PPO / GRPO clipped objective (with KL penalty to prevent drift), and optionally retain standard CE loss on the true continuation so base generation stays calibrated.
+4. **Policy gradient + CE update:** Normalize rewards within the group via $A^{(g)} = (r^{(g)} - \bar{r}) / (\sigma_r + \epsilon)$, update the thought policy via REINFORCE / PPO / GRPO clipped objective (with KL penalty to prevent drift), and optionally retain standard CE loss on the true continuation so base generation stays calibrated.
 
 ```python
 import torch

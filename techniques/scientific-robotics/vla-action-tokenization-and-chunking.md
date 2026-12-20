@@ -100,7 +100,7 @@ Adapting a pre-trained Vision-Language Model (VLM) into a Vision-Language-Action
 
 Three failure modes plague naive VLA pre-training:
 1. **High-frequency autoregressive collapse:** Discretizing each DoF at every 50 Hz timestep into 256 bins produces 700 tokens per second for a 14-DoF bimanual robot, where $a_t \approx a_{t-1}$ with tiny noise. Cross-entropy loss drops quickly by memorizing the identity map while failing closed-loop execution.
-2. **Multimodal averaging under MSE regression:** Regressing continuous action chunks with $L_2$/$L_1$ loss averages distinct human demonstration modes (e.g., going left vs. right around an obstacle), driving the gripper straight into the obstacle.
+2. **Multimodal averaging under MSE regression:** Regressing continuous action chunks with $L_2$ / $L_1$ loss averages distinct human demonstration modes (e.g., going left vs. right around an obstacle), driving the gripper straight into the obstacle.
 3. **VLM catastrophic forgetting:** Continuous diffusion/flow losses injected directly into the VLM transformer weights corrupt the pre-trained language/vision representations needed for novel object and instruction generalization.
 
 ## Mechanism & Clean-Room Architecture

@@ -86,8 +86,8 @@ Early discrete-time Consistency Training required fragile step-discretization cu
 Define `t ∈ [0, π/2]` and noise `z ~ N(0, sigma_data^2 I)`:
 - `x_t = cos(t) * x_0 + sin(t) * z`
 - Marginal velocity along trajectory: **`dx_t/dt = cos(t) * z - sin(t) * x_0`**
-- Consistency model parameterized via skip-connection satisfying `f_θ(x_0, 0) = x_0` automatically:
-  $$f_\theta(x_t, t) = \cos(t)\, x_t - \sin(t)\, \sigma_\text{data}\, F_\theta\!\left(\frac{x_t}{\sigma_\text{data}},\, t\right)$$
+- Consistency model parameterized via skip-connection satisfying `f_θ(x_0, 0) = x_0` automatically: $f_\theta(x_t, t) = \cos(t)\, x_t - \sin(t)\, \sigma_\text{data}\, F_\theta\!\left(\frac{x_t}{\sigma_\text{data}},\, t\right)$.
+
 - **Continuous-Time sCM Gradient (Stop-Gradient Tangent):**
   Take the exact forward-mode **JVP** `dF/dt = jvp(F_θ, (x_t/sigma_data, t), (dx_t/dt / sigma_data, 1))`, compute the total trajectory tangent `g = df_θ/dt` (using analytical TrigFlow preconditioning terms), apply **tangent normalization** (`g / (||g|| + c)`) + **warmup**, and regress `F_θ` against `stop_grad(F_θ - g)` with an adaptive weighting head!
 

@@ -97,15 +97,19 @@ sources:
 
 ## Problem & Motivation
 
-Standard `muon-optimizer` and `polar-express-and-normuon` require cubic-time ($O(n^2 m)$) dense Newton-Schulz iterations over full 2D parameter matrices at every step — consuming anywhere from `1%` to `17%` of total training wall time depending on architecture, aspect ratio, and FSDP shard communication. Earlier `dion-and-dion2-distributed-orthonormalized` addressed the algorithmic side (low-rank power iteration in Dion; fractional row selection in the unpublished Dion2 draft), but still left major FLOP, kernel-symmetry, numerical-precision, and distributed all-to-all overheads on the table.
+Standard `muon-optimizer` and `polar-express-and-normuon` require cubic-time (`O(n² m)`) dense Newton-Schulz iterations over full 2D parameter matrices at every step — consuming anywhere from `1%` to `17%` of total training wall time depending on architecture, aspect ratio, and FSDP shard communication. Earlier `dion-and-dion2-distributed-orthonormalized` addressed the algorithmic side (low-rank power iteration in Dion; fractional row selection in the unpublished Dion2 draft), but still left major FLOP, kernel-symmetry, numerical-precision, and distributed all-to-all overheads on the table.
 
 **Dion3** — implemented and aliased in `microsoft/dion` as **`NorDion2`** (`Dion3 is NorDion2`, `algorithm="nordion2"`) — attacks Muon's overhead across **all four layers of the stack**: algorithm, precision/numerics, GPU kernels, and distributed communication.
 
 ## Mechanism & Four Full-Stack Innovations
 
 ### 1. Stabilized Gram Newton-Schulz (`Dao-AILab/gram-newton-schulz`)
-For $X \in \mathbb{R}^{n \times m}$ with $n \le m$, $\operatorname{polar}(X) = (X X^\top)^{-1/2} X$. Any odd Newton-Schulz polynomial $p_t(x) = x\,h_t(x^2)$ (e.g. Polar Express degree-5 polynomials) can be evaluated entirely on the **small symmetric $n \times n$ Gram matrix** $R_0 = X X^\top$ via:
-$$z_t = h_t(R_{t-1}), \qquad R_t = R_{t-1} z_t^2, \qquad Q_t = Q_{t-1} z_t, \qquad X_T = Q_T X$$
+For $X \in \mathbb{R}^{n \times m}$ with $n \le m$, $\mathrm{polar}(X) = (X X^\top)^{-1/2} X$. Any odd Newton-Schulz polynomial $p_t(x) = x\,h_t(x^2)$ (e.g. Polar Express degree-5 polynomials) can be evaluated entirely on the **small symmetric $n \times n$ Gram matrix** $R_0 = X X^\top$ via:
+
+$$
+z_t = h_t(R_{t-1}), \qquad R_t = R_{t-1} z_t^2, \qquad Q_t = Q_{t-1} z_t, \qquad X_T = Q_T X
+$$
+
 This requires only **two rectangular GEMMs** ($X X^\top$ at the start and $Q_T X$ at the end) instead of rectangular multiplies at every step.
 
 - **Critical stability fix (`t = 3` restart + `float16`):** Naive 5-step Gram NS diverges because low-precision rounding in $X X^\top$ introduces **spurious negative eigenvalues** ($\approx -4 \times 10^{-4}$), which blow up under inverse square-root polynomials. Dion3 eliminates this completely by:
@@ -115,7 +119,7 @@ This requires only **two rectangular GEMMs** ($X X^\top$ at the start and $Q_T X
 ### 2. Symmetric GEMM Kernels in CuteDSL (Hopper & Blackwell)
 Because $R_t$, $Z_t$, and $Q_t$ are symmetric $n \times n$ matrices, Dion3 ships custom **CuteDSL** kernels (`nvidia-cutlass-dsl==4.5.2`) for $A B$ and $\alpha A B + \beta C$ that compute only the **lower triangle** and mirror to the upper triangle, cutting symmetric GEMM FLOPs roughly in half. Combined with Gram NS, this yields a **1.5×+ free-lunch speedup** on dense Transformers and **2.0× on high-aspect-ratio ($\alpha=8$) MoEs and Gemma** with zero trajectory change.
 
-### 3. Fractional Top-$\ell_1$ Selection + NorMuon Per-Neuron Normalization + Error Feedback
+### 3. Fractional Top-ℓ₁ Selection + NorMuon Per-Neuron Normalization + Error Feedback
 Formally superseding the unpublished Dion2 report, the Dion3 (`NorDion2`) update rule selects only a fraction $f \in (0, 1]$ (recommended `f = 1/4` or `1/8`) of rows/columns of the momentum buffer $M$ (aligned to the FSDP-sharded dimension) by largest $\ell_1$ norm, runs Gram NS only on the $k \times m$ submatrix, applies **NorMuon's row-wise 2nd-moment normalization** with Frobenius-norm preservation, updates only those selected rows of $W$, and decays only those selected rows of $M$ by $\mu$ (preserving unselected gradients via error feedback).
 
 ### 4. Shape-Grouped Megabatched FSDP2 Communication

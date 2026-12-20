@@ -81,10 +81,15 @@ Momentum buffers help optimizers push through flat valleys and cancel stochastic
 
 ## Mechanism & Clean-Room Architecture
 
-Given base optimizer update direction $u_t$ (e.g., AdamW's $\hat{m}_t / (\sqrt{\hat{v}_t} + \epsilon)$ or Lion's $\text{sign}(c_t)$) and current stochastic gradient $g_t$:
+Given base optimizer update direction $u_t$ (for example, AdamW's $\hat{m}_t / (\sqrt{\hat{v}_t} + \epsilon)$ or Lion's `sign(c_t)`) and current stochastic gradient $g_t$:
 
-$$\phi_t = \mathbb{I}(u_t \odot g_t > 0)$$
-$$\tilde{u}_t = u_t \odot \phi_t \cdot \frac{d}{\max(\|\phi_t\|_1,\; 1)}$$
+$$
+\phi_t = \mathbb{I}(u_t \odot g_t > 0)
+$$
+
+$$
+\tilde{u}_t = u_t \odot \phi_t \cdot \frac{d}{\max(\|\phi_t\|_1,\; 1)}
+$$
 
 Notice the inner product $\langle \tilde{u}_t, g_t \rangle \ge 0$ holds **strictly at every step** — guaranteeing descent direction w.r.t. the current mini-batch loss even when momentum carries stale directions!
 

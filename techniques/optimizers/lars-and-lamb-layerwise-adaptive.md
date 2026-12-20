@@ -82,15 +82,19 @@ When scaling mini-batch size aggressively (e.g., `32K–64K` sequences to satura
 
 For each eligible tensor (layer) $l$ with weights $w_l$ and base optimizer update $u_l$ (including decoupled weight decay $\lambda w_l$):
 
-- **AdamW base direction (LAMB):**
-  $$u_l = \frac{\hat{m}_l}{\sqrt{\hat{v}_l} + \epsilon} + \lambda w_l$$
-- **SGD+momentum base direction (LARS):**
-  $$u_l = v_l + \lambda w_l$$
+- **AdamW base direction (LAMB):** $u_l = \frac{\hat{m}_l}{\sqrt{\hat{v}_l} + \epsilon} + \lambda w_l$
+- **SGD+momentum base direction (LARS):** $u_l = v_l + \lambda w_l$
 - **Trust ratio scaling:**
-  $$\tau_l = \begin{cases} \text{clip}\!\left(\dfrac{\|w_l\|_2}{\|u_l\|_2},\; 0,\; \tau_{\max}\right) & \text{if } \|w_l\|_2 > 0 \text{ and } \|u_l\|_2 > 0 \\ 1 & \text{otherwise} \end{cases}$$
-  $$w_l \leftarrow w_l - \eta_t \cdot \tau_l \cdot u_l$$
 
-*(Notice: every layer moves by a controlled fraction $\approx \eta_t$ of its own Euclidean weight norm per step!)*
+$$
+\tau_l = \begin{cases} \mathrm{clip}\!\left(\dfrac{\|w_l\|_2}{\|u_l\|_2},\; 0,\; \tau_{\max}\right) & \text{if } \|w_l\|_2 > 0 \text{ and } \|u_l\|_2 > 0 \\ 1 & \text{otherwise} \end{cases}
+$$
+
+$$
+w_l \leftarrow w_l - \eta_t \cdot \tau_l \cdot u_l
+$$
+
+Notice: every layer moves by a controlled fraction $\approx \eta_t$ of its own Euclidean weight norm per step.
 
 ```python
 import math

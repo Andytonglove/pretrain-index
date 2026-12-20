@@ -66,11 +66,13 @@ Choosing a learning-rate schedule (`cosine-lr-schedule` vs. `wsd-schedule` vs. `
 ## Mechanism & Clean-Room Architecture
 
 MPL expresses validation loss at step $t$ as the sum of:
-1. **Primary progress term:** A power law in the cumulative learning rate $S_t = \sum_{s=1}^{t} \eta_s$:
-   $$L_0 + A \cdot \big(S_t + S_0\big)^{-\alpha}$$
+1. **Primary progress term:** A power law in the cumulative learning rate $S_t = \sum_{s=1}^{t} \eta_s$, given by $L_0 + A \cdot \big(S_t + S_0\big)^{-\alpha}$.
+
 2. **Decay-triggered drop terms (multi-power law):** Every step $s$ where the learning rate decreases ($\Delta \eta_s = \eta_{s-1} - \eta_s > 0$) kicks off a transient annealing drop governed by how much LR dropped and how much momentum/time elapsed since $s$:
 
-$$L_{\text{MPL}}(t) = L_0 + A \cdot (S_t + S_0)^{-\alpha} - \sum_{s=1}^{t} \Delta \eta_s \cdot \mathcal{K}\big(\text{area}(s, t)\big)$$
+$$
+L_{\text{MPL}}(t) = L_0 + A \cdot (S_t + S_0)^{-\alpha} - \sum_{s=1}^{t} \Delta \eta_s \cdot \mathcal{K}\big(\text{area}(s, t)\big)
+$$
 
 Fitting the compact set of scalar parameters $(L_0, A, S_0, \alpha, \dots)$ via nonlinear least squares on a handful of logged `(lr_curve, loss_curve)` traces allows zero-shot prediction of unseen schedules (including variable warmup, decay start, decay duration, and horizon). Minimizing $L_{\text{MPL}}(T)$ w.r.t. $\{\eta_t\}$ discovers a near-optimal schedule closely resembling WSD with a smooth non-linear decay phase.
 

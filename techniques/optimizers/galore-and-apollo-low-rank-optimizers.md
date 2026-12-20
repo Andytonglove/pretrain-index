@@ -81,11 +81,11 @@ For a 7B parameter model in BF16, AdamW's FP32 master weights + first/second mom
 ## Mechanism & Clean-Room Architecture
 
 - **GaLore (SVD subspace projection of Adam moments):**
-  1. Given gradient $G_t \in \mathbb{R}^{m \times n}$ ($m \le n$), every `T = 200` steps compute the left top-$r$ singular vectors $P_t \in \mathbb{R}^{m \times r}$ via SVD.
+  1. Given gradient $G_t \in \mathbb{R}^{m \times n}$ ($m \le n$), every `T = 200` steps compute the left top-r singular vectors $P_t \in \mathbb{R}^{m \times r}$ via SVD.
   2. Project gradient into the low-rank subspace: $R_t = P_t^T G_t \in \mathbb{R}^{r \times n}$.
   3. Run standard AdamW exclusively on the tiny $[r, n]$ tensors (`m_r, v_r`), producing $\tilde{R}_t$.
   4. Project back to full shape and scale: $\Delta W_t = -\eta_t \cdot \alpha \cdot P_t \tilde{R}_t$.
-  *(Because $P_t$ rotates periodically, weights traverse the full rank of $\mathbb{R}^{m \times n}$!)*
+  (Because $P_t$ rotates periodically, weights traverse the full rank of $\mathbb{R}^{m \times n}$.)
 
 - **APOLLO (SVD-free random projection + structured scaling):**
   Observes that AdamW's update mainly acts as a structured learning-rate scaler (`channel-wise` or `tensor-wise`) rather than needing exact element-wise rotation. It projects $G_t$ via a cheap **random matrix** $P$ (refreshed every `T` steps, **zero SVD!**), runs low-rank Adam to get $\tilde{R}_t$, computes the ratio of norms between $\tilde{R}_t$ and $R_t$ per channel (or scalar tensor-wise in **APOLLO-Mini** at `r = 1`), and scales the **original full-rank gradient $G_t$** directly!

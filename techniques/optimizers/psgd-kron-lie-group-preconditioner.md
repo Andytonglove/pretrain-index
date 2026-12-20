@@ -84,13 +84,17 @@ Matrix preconditioners like `shampoo-and-soap-preconditioning` dramatically impr
 
 PSGD minimizes the whitening/curvature-matching criterion over random Gaussian probe pairs $(v, h)$ (where $v$ is a parameter perturbation and $h = Hv \approx \delta g$ is the corresponding gradient perturbation, or damped noisy gradient $g$ in the stochastic whitening form):
 
-$$\min_{P \succ 0}\; \mathbb{E}\!\left[ \text{tr}(P\, g g^T) + \text{tr}(P^{-1}) \right] \quad \text{parameterized as } P = Q^T Q$$
+$$
+\min_{P \succ 0}\; \mathbb{E}\!\left[ \text{tr}(P\, g g^T) + \text{tr}(P^{-1}) \right] \quad \text{parameterized as } P = Q^T Q
+$$
 
 With the **Lie-group update**, $Q$ is updated multiplicatively via a small tangent step $Q \leftarrow Q - \eta_Q (Q\, \nabla_Q)$ that stays strictly invertible and preserves positive-definiteness without ever computing `inv()` or `eigh()`.
 
 For a 2D weight gradient $G \in \mathbb{R}^{m \times n}$, **PSGD-Kron** stores two small factors $Q_L \in \mathbb{R}^{m \times m}$ and $Q_R \in \mathbb{R}^{n \times n}$ (or triangular/diagonal variants when $m$ or $n$ is huge, e.g., vocabulary embeddings), so the preconditioned update is simply:
 
-$$U = Q_L^T \big(Q_L\, M\, Q_R^T\big) Q_R$$
+$$
+U = Q_L^T \big(Q_L\, M\, Q_R^T\big) Q_R
+$$
 
 ```python
 import torch

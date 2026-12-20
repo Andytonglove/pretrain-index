@@ -79,7 +79,9 @@ To guarantee exact mathematical equivalence between accumulated micro-batches an
 2. In each micro-batch $m$, compute **summed** cross-entropy (`reduction="sum"`).
 3. Divide by $T_{\text{global}}$ (and multiply by `world_size` if DDP/FSDP automatically divides gradients by `world_size` during all-reduce!).
 
-$$\nabla_\theta \mathcal{L}_{\text{exact}} = \frac{1}{T_{\text{global}}} \sum_{r=1}^{W} \sum_{m=1}^{K} \sum_{t=1}^{N_{r,m}} \nabla_\theta \ell_{r,m,t}$$
+$$
+\nabla_\theta \mathcal{L}_{\text{exact}} = \frac{1}{T_{\text{global}}} \sum_{r=1}^{W} \sum_{m=1}^{K} \sum_{t=1}^{N_{r,m}} \nabla_\theta \ell_{r,m,t}
+$$
 
 ```python
 import torch

@@ -111,7 +111,9 @@ Given a token sequence $x = (x_1, \dots, x_L)$ and masking probability $p_m$ (ty
 3. Compute full bidirectional self-attention over the corrupted sequence $\tilde{x}$ (optionally alternating local sliding-window and global layers as in ModernBERT, packed with FlashAttention `cu_seqlens` unpadding).
 4. Project **only the masked hidden states** $h_i$ ($M_i = 1$) through the tied or untied LM head to avoid wasting matmul FLOPs and HBM on unmasked tokens, and minimize mean cross-entropy strictly over masked indices:
 
-$$\mathcal{L}_{\text{MLM}} = -\frac{1}{\sum_i M_i} \sum_{i : M_i = 1} \log p_\theta(x_i \mid \tilde{x})$$
+$$
+\mathcal{L}_{\text{MLM}} = -\frac{1}{\sum_i M_i} \sum_{i : M_i = 1} \log p_\theta(x_i \mid \tilde{x})
+$$
 
 ```python
 import torch

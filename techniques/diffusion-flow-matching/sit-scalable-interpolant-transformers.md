@@ -72,14 +72,22 @@ Original **DiT** (`dit-and-mmdit-adaln-zero`) showed Transformers scale beautifu
 ## Mechanism & Clean-Room Architecture
 
 Define any smooth continuous path between clean latent `x_*` (`t = 0`) and Gaussian noise `eps ~ N(0, I)` (`t = 1`):
-$$x_t = \alpha_t x_* + \sigma_t \varepsilon$$
+
+$$
+x_t = \alpha_t x_* + \sigma_t \varepsilon
+$$
+
 SiT cleanly tests three canonical paths:
 1. **Linear (Rectified Flow):** `alpha_t = 1 - t`, `sigma_t = t` (`dot_alpha = -1`, `dot_sigma = 1`) — straightest paths, lowest transport cost!
 2. **GVP (Generalized Variance-Preserving / Trigonometric):** `alpha_t = cos(pi*t/2)`, `sigma_t = sin(pi*t/2)`.
 3. **VP (Continuous DDPM):** exponential beta integral schedule.
 
 Because **`v(x, t)`** and **`score s(x, t)`** are linked by an **exact closed-form linear identity** for every Gaussian interpolant:
-$$s(x, t) = \frac{\alpha_t v(x, t) - \dot{\alpha}_t x}{\sigma_t \big(\dot{\alpha}_t \sigma_t - \alpha_t \dot{\sigma}_t\big)}$$
+
+$$
+s(x, t) = \frac{\alpha_t v(x, t) - \dot{\alpha}_t x}{\sigma_t \big(\dot{\alpha}_t \sigma_t - \alpha_t \dot{\sigma}_t\big)}
+$$
+
 you train **one velocity network** `v_θ(x_t, t)` with simple MSE (`||v_θ - (dot_alpha * x_* + dot_sigma * eps)||^2`) and then freely swap between **deterministic ODE sampling** (`w(t) = 0`) and **stochastic SDE sampling** (`w(t) > 0`, adding Langevin score-correction noise) **at inference time without retraining**!
 
 ```python

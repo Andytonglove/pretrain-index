@@ -117,10 +117,8 @@ Instead, three landmark papers revealed the real physics:
 
 Given batch size in tokens $B$, peak learning rate $\eta$, decoupled weight decay $\lambda$, total training tokens $D$, and total optimizer steps $T = D / B$:
 
-- **Iteration-space EMA half-life / timescale:**
-  $$\tau_{\text{iter}} = \frac{1}{\eta \lambda} \text{ steps}$$
-- **Normalized horizon timescale (fraction of the run remembered):**
-  $$\tau_{\text{norm}} = \frac{\tau_{\text{iter}}}{T} = \frac{B}{\eta \lambda D}$$
+- **Iteration-space EMA half-life / timescale:** $\tau_{\text{iter}} = \frac{1}{\eta \lambda}$ steps.
+- **Normalized horizon timescale (fraction of the run remembered):** $\tau_{\text{norm}} = \frac{\tau_{\text{iter}}}{T} = \frac{B}{\eta \lambda D}$.
 
 **Actionable scaling rule:** When doubling horizon $D$ (holding $B$ and $\eta$ fixed), **halve $\lambda$** (or follow the fitted Power Lines exponent in $D/N$) so the optimizer doesn't forget early-training structure twice as fast! When doubling batch size $B$ (holding $D$ and $\eta$ fixed), adjust $\lambda$ proportionally so $\tau_{\text{norm}}$ stays matched.
 
@@ -147,7 +145,7 @@ def compute_adamw_timescale_wd(
 
 - **Weight-decay collapse on non-scale-invariant embeddings (OLMo 2):** Input token embeddings (`wte`) are **not** followed by a per-row normalization scale on lookup in the same way as linear projections — applying heavy WD drags rare token embeddings toward zero, causing norm collapse and gradient spikes. Exclude embeddings (and all biases / RMSNorm scales) from WD (`fp32-precision-islands-and-wd-masks`).
 - **PyTorch vs. custom `lr * wd` coupling:** Verify your optimizer actually implements **decoupled** `w <- w * (1 - lr * wd)`. If someone accidentally passes `weight_decay` into L2-regularized Adam (`g + wd * w`), the timescale math above breaks completely!
-- **Under-damped vs. over-damped width transfer (`mup-and-completep`):** Under $\mu$P, hidden-layer peak LR scales as $\propto 1/\text{width}$, which *shrinks* $\eta \lambda$ unless $\lambda$ is scaled **up** proportionally with width (`independent WD` scaling: `lr * wd` held constant instead of `wd` held constant!).
+- **Under-damped vs. over-damped width transfer (`mup-and-completep`):** Under µP, hidden-layer peak LR scales as $\propto 1/\text{width}$, which *shrinks* $\eta \lambda$ unless $\lambda$ is scaled **up** proportionally with width (`independent WD` scaling: `lr * wd` held constant instead of `wd` held constant!).
 - **Long horizon `10T+` token runs:** A fixed `wd = 0.1` that was ideal for a `100B`-token proxy run often over-forgets early progress when stretched `100x` to `10T` tokens — always re-check $\tau_{\text{norm}} = B / (\eta \lambda D)$!
 
 ## Knobs & Hyperparameters

@@ -70,9 +70,7 @@ Standard Exponential Moving Average (EMA) tracks a single fixed decay factor (e.
 
 ## Mechanism & Clean-Room Architecture
 
-1. **Power-function EMA:** Instead of a constant decay rate $\beta$, define the EMA mixing coefficient at step $t$ as a function of sharpness exponent $\gamma > 0$:
-   $$\beta_t = \left(1 - \frac{1}{t}\right)^{\gamma + 1}$$
-   This gives **exact zero weight to initialization** ($\beta_1 = 0 \implies \hat{\theta}_1 = \theta_1$) and produces a smooth bell-shaped averaging window whose **relative width** $\sigma_{\text{rel}}$ stays proportional to total steps $t$! (Roughly $\sigma_{\text{rel}} \approx 1 / \sqrt{\gamma + 2}$, e.g. `std_rel = 0.05` and `0.10`.)
+1. **Power-function EMA:** Instead of a constant decay rate $\beta$, define the EMA mixing coefficient at step $t$ as a function of sharpness exponent $\gamma > 0$: $\beta_t = \left(1 - \frac{1}{t}\right)^{\gamma + 1}$. This gives **exact zero weight to initialization** ($\beta_1 = 0 \implies \hat{\theta}_1 = \theta_1$) and produces a smooth bell-shaped averaging window whose **relative width** $\sigma_{\text{rel}}$ stays proportional to total steps $t$! (Roughly $\sigma_{\text{rel}} \approx 1 / \sqrt{\gamma + 2}$, e.g. `std_rel = 0.05` and `0.10`.)
 2. **Post-Hoc EMA synthesis:** During training, maintain just **two** power-function EMA tracks in parallel (e.g. `p1` with `std_rel = 0.05` and `p2` with `std_rel = 0.10`) and save lightweight snapshots periodically (e.g., every 1–2% of training). After training completes, solve a tiny linear system `w` on CPU to approximate any target power-function EMA profile `p_target(t)` as a weighted sum $\sum_j w_j \hat{\theta}_j$ of the saved snapshots — **zero GPU retraining required!**
 
 ```python

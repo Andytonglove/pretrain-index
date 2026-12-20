@@ -68,8 +68,7 @@ Conventional vision–language models (`LLaVA`, `Qwen2.5-VL`, `InternVL`) feed *
 **DeepStack** extracts a small set of multi-level ViT feature maps `{v^{(1)}, v^{(2)}, ..., v^{(K)}}` (e.g., shallow, middle, and deep ViT stages) and injects each level directly into a corresponding early LLM layer (`l = 0, 1, ..., K-1`, e.g., the first three language-model layers):
 
 - Project each level `k` through its own lightweight MLP/linear merger `P_k: d_vit -> d_llm` (matching any token-merging factor so token count stays identical).
-- Add the projected features **element-wise as a residual** exclusively at the **visual token positions** `pos_vis` inside the LLM's hidden tensor `h_l`:
-  $$h_l[\text{pos\_vis}] \leftarrow h_l[\text{pos\_vis}] + P_k(v^{(k)})$$
+- Add the projected features **element-wise as a residual** exclusively at the **visual token positions** `pos_vis` inside the LLM's hidden tensor `h_l`: $h_l[\text{pos\_vis}] \leftarrow h_l[\text{pos\_vis}] + P_k(v^{(k)})$.
 
 Because injection reuses the **existing** visual token slots rather than appending extra tokens, sequence length, attention FLOPs, and KV-cache footprint are **completely unchanged**. In Qwen3-VL, DeepStack pairs naturally with **Interleaved-MRoPE** (uniform `(T, H, W)` rotary frequency allocation), **text-based timestamp alignment**, and **square-root text–multimodal loss reweighting**.
 

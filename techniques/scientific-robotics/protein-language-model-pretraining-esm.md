@@ -93,7 +93,7 @@ Proteins are 1D chains of 20 amino acids that fold into precise 3D molecular mac
 - ESM-2 uses fixed BERT-style 15% masking (`80% [MASK] / 10% random / 10% unchanged`), which builds strong representations but cannot sample full proteins from scratch.
 - **ESM3** generalizes this to **masked diffusion / absorbing-state generative pre-training** over aligned per-residue tracks:
   - **Sequence track:** Discrete amino-acid tokens.
-  - **Structure track:** A geometric VQ-VAE encodes each residue's local 3D neighborhood (relative N–C$\alpha$–C frames of nearest spatial neighbors, SE(3)-invariant) into a codebook of 4,096 discrete structure tokens.
+  - **Structure track:** A geometric VQ-VAE encodes each residue's local 3D neighborhood (relative N–Cα–C frames of nearest spatial neighbors, SE(3)-invariant) into a codebook of 4,096 discrete structure tokens.
   - **Secondary structure, SASA (solvent accessibility), and Function tracks:** Discretized annotations and InterPro/GO functional keyword tokens.
 - For every training protein, sample an **independent masking rate** $r_m \in [0, 1]$ per modality track $m$ (from a mixture of noise schedules covering 0% to 100% masking) and sum the embeddings of all tracks per residue position before entering a single bidirectional Pre-LN + RoPE + QK-Norm Transformer (with geometric attention in layer 1 for continuous coordinates when provided).
 - Optimize cross-entropy over masked positions across all tracks. At inference, iteratively unmask any subset of tracks conditioned on any other subset.

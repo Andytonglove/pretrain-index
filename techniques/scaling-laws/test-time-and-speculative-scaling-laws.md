@@ -96,14 +96,18 @@ Modern frontier serving breaks that assumption in two directions:
 **1. Joint Train-to-Test (`T²`) Total Compute Model**:
 Minimize task error `Err(N, D, K)` subject to total lifecycle compute:
 
-$$C_{\text{total}} = \underbrace{6 N D}_{\text{pre-training}} + \underbrace{Q \cdot K \cdot (2 N L_{\text{out}} + c_{\text{verify}})}_{\text{test-time inference}}$$
+$$
+C_{\text{total}} = \underbrace{6 N D}_{\text{pre-training}} + \underbrace{Q \cdot K \cdot (2 N L_{\text{out}} + c_{\text{verify}})}_{\text{test-time inference}}
+$$
 
 Even at moderate `Q`, multiplying by the test-time budget factor `K` increases the marginal cost of `N` relative to `D`, driving the optimal `(N*, D*)` steeply further into the **overtrained regime** (`D*/N* >> 20`).
 
 **2. Speculative Decoding Throughput Model (`SDSL`)**:
 Given speculative block length `γ`, per-step draft cost `t_d(N_d)`, target parallel verification cost `t_t(N_t, γ)`, and expected per-token acceptance probability `α(N_d, D_d; N_t, D_t)` (estimated as a monotone decreasing function of draft-target loss/KL gap), expected accepted tokens per cycle is:
 
-$$E[\text{tokens}] = \frac{1 - \alpha^{\gamma + 1}}{1 - \alpha}$$
+$$
+E[\text{tokens}] = \frac{1 - \alpha^{\gamma + 1}}{1 - \alpha}
+$$
 
 Effective tokens per second is therefore `E[tokens] / (γ * t_d + t_t)`. Under SDSL, spending a small slice of FLOPs to **overtrain a tiny aligned draft model** (matching the target tokenizer and data diet) often maximizes overall system throughput far more than scaling a slightly larger under-trained draft model.
 

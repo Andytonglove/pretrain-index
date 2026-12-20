@@ -84,7 +84,9 @@ Next-token cross-entropy forces language models to allocate equal modeling press
 
 - **LLM-JEPA (hybrid token + latent):** Given two semantically paired views $(x, y)$ (such as text and code, or natural language and structured SQL/logic), run both through the shared LLM backbone (or with predictor tokens `[PRED]`) to extract last-layer summary representations $e_x, e_y \in \mathbb{R}^D$. Train jointly with next-token CE plus a cosine/L2 distance loss predicting $e_y$ from $e_x$ (using stop-gradient / predictor tokens to prevent trivial collapse):
 
-$$\mathcal{L}_{\text{LLM-JEPA}} = \mathcal{L}_{\text{CE}}(x, y) + \lambda_{\text{jepa}} \cdot \big(1 - \cos(\text{Pred}(e_x),\; \text{sg}(e_y))\big)$$
+$$
+\mathcal{L}_{\text{LLM-JEPA}} = \mathcal{L}_{\text{CE}}(x, y) + \lambda_{\text{jepa}} \cdot \big(1 - \cos(\text{Pred}(e_x),\; \text{sg}(e_y))\big)
+$$
 
 - **LCM (pure concept space):** Segments a document into sentences $s_1, \dots, s_K$, embeds each sentence via a frozen multilingual **SONAR** encoder $c_k \in \mathbb{R}^{1024}$, and trains a causal Transformer to predict $c_{k+1}$ using MSE regression, conditional diffusion, or RVQ-quantized token prediction — decoding back to text only via the frozen SONAR decoder at inference time.
 

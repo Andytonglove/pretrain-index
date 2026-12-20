@@ -83,7 +83,9 @@ Why **deterministic hashing** instead of random token dropout? With naive i.i.d.
 
 Instead, Goldfish Loss uses a hash function $H$ over the preceding $h$ context tokens `x[t-h : t]` to decide whether position $t$ is dropped from the loss:
 
-$$m_t = \mathbb{I}\!\left[ H\big(x_{t-h}, \dots, x_{t-1}\big) \bmod k \neq 0 \right]$$
+$$
+m_t = \mathbb{I}\!\left[ H\big(x_{t-h}, \dots, x_{t-1}\big) \bmod k \neq 0 \right]
+$$
 
 - When $m_t = 0$ (roughly `1/k` of tokens), token $t$ still sits in the causal attention context so the forward pass stays intact, **but receives zero CE loss gradient**.
 - Whenever the exact same context appears again (multi-epoch or duplicate document), the **exact same token** $t$ is masked again — breaking the verbatim memorization chain permanently.

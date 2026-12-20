@@ -84,7 +84,9 @@ Standard neural scaling laws fit an unbroken power law `y(x) = a + b x^{-c}` aga
 
 Given a scaling resource variable `x` (compute `C`, parameters `N`, or tokens `D`) and metric `y(x)` (error/loss), a BNSL with `n` breaks is:
 
-$$y(x) = a + \left(b x^{-c_0}\right) \prod_{i=1}^{n} \left(1 + \left(\frac{x}{d_i}\right)^{1/f_i}\right)^{-c_i \cdot f_i}$$
+$$
+y(x) = a + \left(b x^{-c_0}\right) \prod_{i=1}^{n} \left(1 + \left(\frac{x}{d_i}\right)^{1/f_i}\right)^{-c_i \cdot f_i}
+$$
 
 - `a`: asymptotic irreducible offset (floor as `x -> ∞`).
 - `b, c_0`: amplitude and initial log-log slope before the first break.

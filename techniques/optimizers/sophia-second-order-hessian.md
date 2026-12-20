@@ -88,7 +88,9 @@ At every step $t$:
    Update EMA: $h_t = \beta_2 h_{t-1} + (1 - \beta_2) \hat{h}_t$.
 3. Apply decoupled weight decay and **clipped diagonal Newton step**:
 
-$$\theta_{t+1} = \theta_t - \eta_t \lambda \theta_t - \eta_t \cdot \text{clip}\!\left(\frac{m_t}{\max(\gamma h_t,\; \epsilon)},\; -1,\; 1\right)$$
+$$
+\theta_{t+1} = \theta_t - \eta_t \lambda \theta_t - \eta_t \cdot \text{clip}\!\left(\frac{m_t}{\max(\gamma h_t,\; \epsilon)},\; -1,\; 1\right)
+$$
 
 (Equivalently clipping `m_t / max(h_t, eps)` to `[-rho, rho]` with step scaled accordingly.)
 

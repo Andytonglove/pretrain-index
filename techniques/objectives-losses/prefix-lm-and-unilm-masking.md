@@ -87,7 +87,9 @@ For a sequence of length $L$ split into a prefix $[0, P)$ and a target continuat
 
 With **document packing**, add a `doc_id` constraint so attention never leaks across packed documents:
 
-$$M(q, k) = (\text{doc}_q = \text{doc}_k) \;\land\; \big((q \ge k) \lor (\text{is\_prefix}_q \land \text{is\_prefix}_k)\big)$$
+$$
+M(q, k) = (\text{doc}_q = \text{doc}_k) \;\land\; \big((q \ge k) \lor (\text{is\_prefix}_q \land \text{is\_prefix}_k)\big)
+$$
 
 ```python
 import torch

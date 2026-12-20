@@ -92,7 +92,7 @@ The two winning paradigms in 2024–2026 occupy opposite corners of the compute-
 ### Paradigm B: Non-Equivariant All-Atom Diffusion with Random $SE(3)$ Augmentation (AlphaFold 3)
 - Encode coarse pairwise chemical/evolutionary relationships in a **Pairformer** (48 blocks of triangular multiplicative updates + pair-biased attention on tokens; no MSA stack bottleneck).
 - Pass single/pair representations to a **non-equivariant Atom-Level Diffusion Transformer** operating directly on raw 3D Cartesian atom coordinates $\mathbf{x} \in \mathbb{R}^{N_{\text{atoms}} \times 3}$.
-- At every training step, sample a random uniform rotation $R \in SO(3)$ and translation $t$, apply it to the ground-truth structure $\mathbf{x}_{\text{gt}}$, add EDM-scaled Gaussian noise $\mathbf{x}_\sigma = R\mathbf{x}_{\text{gt}} + t + \sigma \epsilon$, and predict denoised coordinates $\hat{\mathbf{x}}$.
+- At every training step, sample a random uniform rotation $R \in SO(3)$ and translation $t$, apply it to the ground-truth structure `x_gt`, add EDM-scaled Gaussian noise `x_sigma = R @ x_gt + t + sigma * eps`, and predict denoised coordinates `x_hat`.
 - **Crucial symmetry loss (Aligned Weighted MSE):** Rather than computing raw coordinate MSE directly (or breaking chirality), align the ground truth onto the predicted coordinates using weighted **Kabsch rigid alignment** (with stop-gradient on the alignment matrix `R_align, t_align`) and weight chemically critical atoms (e.g., nucleic acids, ligands) higher—plus an explicit distance-based / bond-length loss (smooth LDDT) to prevent steric clashes.
 
 ```python

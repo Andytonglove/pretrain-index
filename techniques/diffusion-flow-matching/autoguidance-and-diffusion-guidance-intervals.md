@@ -76,7 +76,11 @@ sources:
 ## Problem & Motivation
 
 Standard **Classifier-Free Guidance (CFG)** (`classifier-free-guidance-and-conditioning-dropout`) extrapolates away from the unconditional model across *every* denoising step:
-$$D_w = D_\text{uncond} + w \cdot (D_\text{cond} - D_\text{uncond})$$
+
+$$
+D_w = D_\text{uncond} + w \cdot (D_\text{cond} - D_\text{uncond})
+$$
+
 This produces two classic side effects:
 1. **Diversity collapse & oversaturation near `t = 1` (pure noise) and `t = 0` (near clean):** At high noise (`t ≈ 1`), CFG violently shoves trajectories into a tiny handful of canonical layouts, destroying sample diversity (Recall!). At low noise (`t ≈ 0`), fine texture is already determined, so CFG simply cranks contrast and burns highlights.
 2. **Entangled unconditional objective:** Pushing away from an *unconditional* model confuses *two* different jobs—following the prompt *and* suppressing blurry/outlier generation errors (which even hurts unconditional models where CFG cannot be used at all!).
@@ -90,7 +94,11 @@ Only turn CFG **on** inside an intermediate noise window `[t_lo, t_hi]` (in flow
 
 ### 2. AutoGuidance ("Guide with a Bad Version of Itself")
 Instead of subtracting an *unconditional* prediction `D_θ(x, t, ∅)`, subtract a **systematically degraded *conditional* prediction** `D_{θ_bad}(x, t, c)` produced by a smaller model and/or earlier training checkpoint (`θ_bad` trained on the exact same data & conditioning `c`!):
-$$D_\text{auto}(x, t, c) = D_{\theta_\text{bad}}(x, t, c) + w \cdot \big(D_{\theta_\text{main}}(x, t, c) - D_{\theta_\text{bad}}(x, t, c)\big)$$
+
+$$
+D_\text{auto}(x, t, c) = D_{\theta_\text{bad}}(x, t, c) + w \cdot \big(D_{\theta_\text{main}}(x, t, c) - D_{\theta_\text{bad}}(x, t, c)\big)
+$$
+
 Because `θ_bad` makes the *same types of systematic errors* as `θ_main` (only worse—blurrier silhouettes, weaker coherence), extrapolating from `bad -> main` specifically amplifies **perceptual correctness and manifold adherence** without restricting prompt diversity or requiring unconditional dropout!
 
 ```python

@@ -91,7 +91,11 @@ Raw neural networks hate spanning four orders of magnitude of input noise (`sigm
 
 ### 1. EDM Preconditioning (Variance-Exploding Formulation)
 Given noisy sample `x = y + sigma * n` (where `std(y) = sigma_data`):
-$$D_\theta(x; \sigma) = c_\text{skip}(\sigma)\, x + c_\text{out}(\sigma)\, F_\theta\!\big(c_\text{in}(\sigma)\, x;\; c_\text{noise}(\sigma)\big)$$
+
+$$
+D_\theta(x; \sigma) = c_\text{skip}(\sigma)\, x + c_\text{out}(\sigma)\, F_\theta\!\big(c_\text{in}(\sigma)\, x;\; c_\text{noise}(\sigma)\big)
+$$
+
 with:
 - $c_\text{skip}(\sigma) = \frac{\sigma_\text{data}^2}{\sigma^2 + \sigma_\text{data}^2}$
 - $c_\text{out}(\sigma) = \frac{\sigma \cdot \sigma_\text{data}}{\sqrt{\sigma^2 + \sigma_\text{data}^2}}$

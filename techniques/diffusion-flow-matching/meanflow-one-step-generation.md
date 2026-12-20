@@ -68,15 +68,27 @@ sources:
 Standard Flow Matching models the **instantaneous velocity** `v(z_t, t)`—the tangent direction at a single point `t`. Integrating along curved paths from pure noise (`t = 1`) to clean data (`t = 0`) therefore requires `20–50` small ODE steps. Prior 1-step solutions either relied on multi-stage teacher distillation, adversarial GAN losses, or delicate discrete schedules.
 
 **MeanFlow** introduces a remarkably clean mathematical object: the **average velocity** over an arbitrary finite interval `[r, t]`:
-$$u(z_t, r, t) \triangleq \frac{1}{t - r} \int_r^t v(z_\tau, \tau)\, d\tau$$
+
+$$
+u(z_t, r, t) := \frac{1}{t - r} \int_r^t v(z_\tau, \tau)\, d\tau
+$$
+
 If you know `u(z_1, 0, 1)`, **1-step generation is exact in one subtraction**: `z_0 = z_1 - u(z_1, 0, 1)`!
 
 ## Mechanism & Clean-Room Architecture
 
 Differentiating $(t - r)\, u(z_t, r, t) = \int_r^t v(z_\tau, \tau)\, d\tau$ with respect to `t` yields the exact **MeanFlow Identity**:
-$$u(z_t, r, t) = v(z_t, t) - (t - r)\, \frac{d}{dt} u(z_t, r, t)$$
+
+$$
+u(z_t, r, t) = v(z_t, t) - (t - r)\, \frac{d}{dt} u(z_t, r, t)
+$$
+
 where the total derivative along the flow trajectory `(z_t, r, t)` is a single forward-mode **Jacobian-Vector Product (JVP)**:
-$$\frac{d}{dt} u(z_t, r, t) = v(z_t, t)\, \partial_z u + 0 \cdot \partial_r u + 1 \cdot \partial_t u$$
+
+$$
+\frac{d}{dt} u(z_t, r, t) = v(z_t, t)\, \partial_z u + 0 \cdot \partial_r u + 1 \cdot \partial_t u
+$$
+
 **Training objective (from scratch, zero teacher!):**
 1. Sample `(r, t)` with `r <= t` (using logit-normal sampling, enforcing a configurable fraction `r == t` via `flow_ratio`!).
 2. Construct `z_t = (1 - t) * x_0 + t * eps` and instantaneous conditional velocity `v = eps - x_0` (optionally replacing `v` with CFG-guided velocity `omega * v + (1 - omega) * u_uncond` so **CFG gets baked straight into 1-NFE inference!**).

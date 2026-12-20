@@ -73,7 +73,9 @@ Li et al. (ByteDance, 2025) investigated **checkpoint merging directly during pr
 
 Given `K` checkpoints `{θ_{t_1}, ..., θ_{t_K}}` saved at regular intervals along a pre-training trajectory (typically during a constant-LR stage):
 
-$$\theta_{\text{merge}} = \sum_{i=1}^{K} w_i \, \theta_{t_i}, \qquad \sum_{i=1}^{K} w_i = 1, \quad w_i \ge 0$$
+$$
+\theta_{\text{merge}} = \sum_{i=1}^{K} w_i \, \theta_{t_i}, \qquad \sum_{i=1}^{K} w_i = 1, \quad w_i \ge 0
+$$
 
 - **Uniform / Windowed Average (`WSM`-style)**: Equal weights over the most recent `K` checkpoints (captures variance reduction over a rolling window).
 - **Exponential / Recency-Weighted**: `w_i ∝ exp(λ * i)` or tuned linearly/by power law to favor newer checkpoints (closer to the latest learned features) while still smoothing noise from earlier ones.

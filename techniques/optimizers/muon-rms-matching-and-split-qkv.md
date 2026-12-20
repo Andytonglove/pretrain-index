@@ -89,7 +89,9 @@ Vanilla `muon-optimizer` runs Newton-Schulz iterations directly on each paramete
 
 1. **Moonshot RMS Matching (`0.2 * sqrt(max(A, B))`):** Rescale every orthogonalized update $O \in \mathbb{R}^{A \times B}$ to match AdamW's empirical `0.2` element-wise RMS, and apply decoupled weight decay identically to AdamW:
 
-$$\Delta W = -\eta_t \cdot \left( 0.2 \sqrt{\max(A, B)} \cdot O + \lambda W \right)$$
+$$
+\Delta W = -\eta_t \cdot \left( 0.2 \sqrt{\max(A, B)} \cdot O + \lambda W \right)
+$$
 
 2. **Split / Per-Head-Group Orthogonalization:** Before running Newton-Schulz on a fused QKV tensor `[d_q + d_k + d_v, d]` (or fused SwiGLU `gate_up` `[2 * d_ff, d]`), slice it along the output dimension into logically independent projections (`Q`, `K`, `V`, `gate`, `up` — or even pairs of heads in `K`/`V` as in `modded-nanogpt` PR #253), orthogonalize each slice **independently**, and apply RMS scaling using **each slice's own shape** `(A_slice, B)`!
 

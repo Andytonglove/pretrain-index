@@ -64,7 +64,9 @@ Standard causal language modeling assigns uniform gradient weight to every token
 
 Framed as a Distributionally Robust Optimization (DRO) objective over the token distribution, CVaR at confidence level $\alpha \in (0, 1)$ optimizes the expected loss over the hardest $(1 - \alpha)$ fraction of tokens:
 
-$$\mathcal{L}_{\text{CVaR}}(\theta, \eta; \alpha) = \eta + \frac{1}{1 - \alpha} \cdot \frac{1}{N} \sum_{i=1}^{N} \max\big(\ell_i(\theta) - \eta,\; 0\big)$$
+$$
+\mathcal{L}_{\text{CVaR}}(\theta, \eta; \alpha) = \eta + \frac{1}{1 - \alpha} \cdot \frac{1}{N} \sum_{i=1}^{N} \max\big(\ell_i(\theta) - \eta,\; 0\big)
+$$
 
 where $\eta$ tracks the $\alpha$-quantile (Value-at-Risk threshold) of per-token losses (or predictive entropies). ESLM combines:
 

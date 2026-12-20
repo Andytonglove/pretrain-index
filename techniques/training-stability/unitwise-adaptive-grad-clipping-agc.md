@@ -68,7 +68,9 @@ Global gradient-norm clipping (`torch.nn.utils.clip_grad_norm_(params, 1.0)`) su
 
 For each parameter matrix $W \in \mathbb{R}^{d_{\text{out}} \times d_{\text{in}}}$ and gradient $G$ of matching shape, let $W_i$ and $G_i$ denote the $i$-th output unit (row `dim=1..`):
 
-$$G_i \leftarrow \begin{cases} \lambda \cdot \dfrac{\max(\|W_i\|_2,\; \epsilon)}{\|G_i\|_2} \cdot G_i & \text{if } \dfrac{\|G_i\|_2}{\max(\|W_i\|_2,\; \epsilon)} > \lambda \\ G_i & \text{otherwise} \end{cases}$$
+$$
+G_i \leftarrow \begin{cases} \lambda \cdot \dfrac{\max(\|W_i\|_2,\; \epsilon)}{\|G_i\|_2} \cdot G_i & \text{if } \dfrac{\|G_i\|_2}{\max(\|W_i\|_2,\; \epsilon)} > \lambda \\ G_i & \text{otherwise} \end{cases}
+$$
 
 *(Notice: if a weight row is freshly zero-initialized, `eps` ensures gradients aren't clamped to zero permanently!)*
 

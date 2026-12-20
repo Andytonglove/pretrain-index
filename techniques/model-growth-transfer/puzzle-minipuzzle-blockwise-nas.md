@@ -94,7 +94,7 @@ Uniform pruning treats every Transformer layer as equally compressible, ignoring
 **Puzzle** decomposes compression into three decoupled phases:
 
 1. **Blockwise Local Distillation (BLD) Library Construction:** For every layer `l in [0, L-1]` of a frozen parent model, train a small menu of candidate replacement blocks **independently and in parallel** (e.g., skip/no-op, linearized/reduced-GQA attention, narrowed FFN width `0.5x/0.75x`, or unchanged). Each candidate `c` minimizes local MSE/cosine distance between its output and the parent layer's cached output given the exact same layer input:
-   $$\mathcal{L}_{\text{BLD}}(l, c) = \| f_{l, c}(x_l) - f_l^{\text{parent}}(x_l) \|_2^2$$
+   For each block $l$ and candidate variant $c$, minimize local MSE against the parent block output: $\mathcal{L}_{\text{BLD}}(l, c) = \| f_{l, c}(x_l) - f_l^{\text{parent}}(x_l) \|_2^2$.
 2. **Hardware-Aware Profiling & Combinatorial Search:** Measure each candidate's real target-GPU latency, parameter count, and KV-cache footprint. Solve a constrained integer program (MIP) maximizing total estimated quality (minimizing summed block distortion scores) subject to exact budget constraints (e.g., target throughput, VRAM, or `batch=N` latency).
 3. **End-to-End Recovery Distillation:** Stitch the winning per-layer block assignments into one model and run brief global logit distillation (`pretraining-logit-distillation`) to recover cross-layer interaction fidelity.
 

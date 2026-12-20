@@ -83,7 +83,8 @@ When scaling discriminative self-supervised vision transformers (`dinov2-self-di
 1. Let $X_S \in \mathbb{R}^{P \times D}$ be the $L_2$-normalized dense patch tokens of the student, and $X_G \in \mathbb{R}^{P \times D}$ be the $L_2$-normalized patch tokens of the frozen earlier **Gram teacher** (no gradient).
 2. Compute the $P \times P$ pairwise cosine-similarity Gram matrices $G_S = X_S X_S^\top$ and $G_G = X_G X_G^\top$.
 3. Minimize their squared Frobenius distance:
-   $$\mathcal{L}_{\text{Gram}} = \| X_S X_S^\top - X_G X_G^\top \|_F^2$$
+
+   - Minimizes squared Frobenius distance between student and Gram-teacher patch similarity matrices: $\mathcal{L}_{\text{Gram}} = \| X_S X_S^\top - X_G X_G^\top \|_F^2$.
 
 Because the loss only constrains **relative angles between patches**, the student's latent space remains completely free to rotate, sharpen semantics, and improve `[CLS]` classification while preserving sharp object-boundary similarity maps indefinitely.
 

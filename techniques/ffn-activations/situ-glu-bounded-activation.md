@@ -71,7 +71,9 @@ In standard `SwiGLU(g, u) = (g * sigmoid(g)) * u`, both branches grow linearly f
 
 **SiTU-GLU (Sigmoid Tanh Unit GLU)** applies separate `tanh` soft-caps to both branches while preserving standard SwiGLU behavior near the origin:
 
-$$\text{SiTU-GLU}(g, u) = \left[ \beta_1 \tanh\!\left(\frac{g}{\beta_1}\right) \cdot \sigma(g) \right] \odot \left[ \beta_2 \tanh\!\left(\frac{u}{\beta_2}\right) \right]$$
+$$
+\text{SiTU-GLU}(g, u) = \left[ \beta_1 \tanh\!\left(\frac{g}{\beta_1}\right) \cdot \sigma(g) \right] \odot \left[ \beta_2 \tanh\!\left(\frac{u}{\beta_2}\right) \right]
+$$
 
 - Near zero (`|g| << beta_1`, `|u| << beta_2`), `beta * tanh(z / beta) ≈ z`, recovering standard `SwiGLU` gradient flow and expressivity.
 - In the tails, `|tanh(.)| <= 1` imposes a **hard, smooth magnitude ceiling**: `|SiTU-GLU(g, u)| <= beta_1 * beta_2`. With Kimi K3's settings (`beta_1 = 4.0`, `beta_2 = 25.0`), every intermediate coordinate is strictly bounded within **`[-100, 100]`**.

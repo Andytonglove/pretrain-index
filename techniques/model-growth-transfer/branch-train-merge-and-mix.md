@@ -86,9 +86,7 @@ Large-scale synchronous pre-training (`FSDP`/`TP`/`PP`/`EP`) hits severe cluster
 ## Mechanism & Clean-Room Architecture
 
 In **BTX** (`E` branches initialized from `θ_seed`, trained on domains `D_1 ... D_E`):
-- **Non-FFN parameters** (token embeddings, `lm_head`, RMSNorm/LayerNorm, attention `Q/K/V/O`):
-  $$\theta_{\text{shared}} = \frac{1}{E} \sum_{e=1}^{E} \theta_e^{\text{shared}}$$
-  (Optionally weighted by domain token count or target eval mix.)
+- **Non-FFN parameters** (token embeddings, `lm_head`, RMSNorm/LayerNorm, attention `Q/K/V/O`): $\theta_{\text{shared}} = \frac{1}{E} \sum_{e=1}^{E} \theta_e^{\text{shared}}$ (optionally weighted by domain token count or target eval mix).
 - **FFN parameters**: Placed directly as the `E` distinct experts `{FFN_1, ..., FFN_E}` inside each Transformer layer's MoE block (no cloning loss, no symmetry problem—every expert is already genuinely specialized!).
 - **Router initialization & MiX phase**: Initialize a top-`k` gating router (`Linear(d_model, E)`) per layer with small weights, then run a short synchronous MoE continued pre-training phase (`~5–15%` of branch tokens) over a mixed dataset containing all domains so attention/norms adapt to averaged weights and the router learns to dispatch tokens to the right expert.
 

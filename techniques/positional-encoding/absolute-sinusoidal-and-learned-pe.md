@@ -130,7 +130,7 @@ class LearnedAbsolutePE(nn.Module):
 | Knob | Typical Value | Range | Notes |
 | --- | --- | --- | --- |
 | Sinusoidal `base` | `10000.0` | `10000` (classic) | Fixed geometric wavelengths |
-| `wpe` `init_std` | `0.02` | `0.01` to `0.02` | Match `wte` scale so `||wpe||` doesn't swamp `||wte||` |
+| `wpe` `init_std` | `0.02` | `0.01` to `0.02` | Match `wte` scale so `‖wpe‖` doesn't swamp `‖wte‖` |
 | `max_len` | Task context ceiling | `512` to `4096` | Hard cap for learned `wpe` |
 | Embedding scaling | `sqrt(d)` if sinusoidal | Match `wte` init | Avoid 50× positional dominance at step 0 |
 
