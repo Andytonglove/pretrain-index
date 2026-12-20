@@ -51,6 +51,66 @@ describe("pretrain-index corpus & engine", () => {
     const isolated = [...degree.entries()].filter(([, d]) => d === 0).map(([id]) => id);
     assert.deepEqual(isolated, [], "no technique should be isolated in the lite-graph");
 
+    // Strict lite-graph chronology, conflict symmetry, transitive consistency, and alias uniqueness
+    const techById = new Map(corpus.techniques.map((t) => [t.meta.id, t.meta]));
+    const revEvolved = bundle.edges.filter(
+      (e) => e.rel === "evolved_from" && (techById.get(e.src)?.era ?? 0) < (techById.get(e.dst)?.era ?? 0),
+    );
+    assert.deepEqual(revEvolved, [], "evolved_from edges must not point forward in era");
+
+    const revRequires = bundle.edges.filter(
+      (e) => e.rel === "requires" && (techById.get(e.src)?.era ?? 0) < (techById.get(e.dst)?.era ?? 0),
+    );
+    assert.deepEqual(revRequires, [], "requires edges must not point forward in era");
+
+    const confDirected = new Set(bundle.edges.filter((e) => e.rel === "conflicts_with").map((e) => `${e.src}|${e.dst}`));
+    const asymConflicts = bundle.edges.filter((e) => e.rel === "conflicts_with" && !confDirected.has(`${e.dst}|${e.src}`));
+    assert.deepEqual(asymConflicts, [], "conflicts_with edges must be symmetric");
+
+    const reqMap = new Map<string, string[]>();
+    for (const e of bundle.edges) {
+      if (e.rel === "requires") {
+        const list = reqMap.get(e.src) ?? [];
+        list.push(e.dst);
+        reqMap.set(e.src, list);
+      }
+    }
+    const transitiveContradictions: string[] = [];
+    for (const id of techById.keys()) {
+      const closure = new Set([id]);
+      const queue = [id];
+      while (queue.length > 0) {
+        const cur = queue.shift()!;
+        for (const nxt of reqMap.get(cur) ?? []) {
+          if (!closure.has(nxt)) {
+            closure.add(nxt);
+            queue.push(nxt);
+          }
+        }
+      }
+      const arr = [...closure];
+      for (let i = 0; i < arr.length; i++) {
+        for (let j = i + 1; j < arr.length; j++) {
+          if (confDirected.has(`${arr[i]}|${arr[j]}`)) {
+            transitiveContradictions.push(`${id}: (${arr[i]}, ${arr[j]})`);
+          }
+        }
+      }
+    }
+    assert.deepEqual(transitiveContradictions, [], "transitive requires closure must never self-conflict");
+
+    const aliasOwners = new Map<string, string[]>();
+    for (const t of corpus.techniques) {
+      for (const a of t.meta.aliases ?? []) {
+        const key = a.toLowerCase().trim();
+        const owners = aliasOwners.get(key) ?? [];
+        owners.push(t.meta.id);
+        aliasOwners.set(key, owners);
+      }
+    }
+    const collidingAliases = [...aliasOwners.entries()].filter(([, ids]) => ids.length > 1);
+    assert.deepEqual(collidingAliases, [], "technique aliases must be unique across the corpus");
+
     // 100% source provenance & observation coverage
     for (const t of corpus.techniques) {
       assert.ok(t.meta.sources.length >= 1, `${t.meta.id} must cite at least one primary source`);
@@ -72,7 +132,7 @@ describe("pretrain-index corpus & engine", () => {
     assert.ok(memVision.items.some((t) => t.id === "vla-action-tokenization-and-chunking"));
 
     // 2. Stack conflict & prerequisite detection
-    const stackIds = ["genomics-long-context-dna-pretraining", "bpe-and-vocab-scaling"];
+    const stackIds = ["early-fusion-native-multimodal-chameleon", "janus-decoupled-visual-encoding"];
     const dbCheck = db.checkStack(stackIds);
     const memCheck = memStore.checkStack(stackIds);
     assert.deepEqual(memCheck.conflicts, dbCheck.conflicts);

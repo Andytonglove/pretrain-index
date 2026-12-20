@@ -225,28 +225,34 @@ export class CatalogDB implements CatalogStore {
         .prepare(
           `SELECT e.src_id, e.rel, e.dst_id, t.name as dst_name
            FROM edges e JOIN techniques t ON t.id = e.dst_id
-           WHERE e.src_id IN (${vp})`,
+           WHERE e.src_id IN (${vp})
+           ORDER BY e.src_id, e.rel, e.dst_id`,
         )
         .all(...validIds) as Array<{ src_id: string; rel: string; dst_id: string; dst_name: string }>;
 
       const seenPair = new Set<string>();
       for (const e of edges) {
         if (e.rel === "conflicts_with" && validSet.has(e.dst_id)) {
-          const key = [e.src_id, e.dst_id].sort().join("|");
+          const [a, b] = [e.src_id, e.dst_id].sort();
+          const key = `${a}|${b}`;
           if (!seenPair.has(`c:${key}`)) {
             seenPair.add(`c:${key}`);
-            conflicts.push({ a: e.src_id, b: e.dst_id, direction: `${e.src_id} conflicts_with ${e.dst_id}` });
+            conflicts.push({ a, b, direction: `${a} conflicts_with ${b}` });
           }
         } else if (e.rel === "requires" && !validSet.has(e.dst_id)) {
           missingPrerequisites.push({ technique: e.src_id, requires: e.dst_id, requires_name: e.dst_name });
         } else if (e.rel === "synergizes_with" && validSet.has(e.dst_id)) {
-          const key = [e.src_id, e.dst_id].sort().join("|");
+          const [a, b] = [e.src_id, e.dst_id].sort();
+          const key = `${a}|${b}`;
           if (!seenPair.has(`s:${key}`)) {
             seenPair.add(`s:${key}`);
-            activeSynergies.push({ a: e.src_id, b: e.dst_id });
+            activeSynergies.push({ a, b });
           }
         }
       }
+      conflicts.sort((x, y) => `${x.a}|${x.b}`.localeCompare(`${y.a}|${y.b}`));
+      missingPrerequisites.sort((x, y) => `${x.technique}|${x.requires}`.localeCompare(`${y.technique}|${y.requires}`));
+      activeSynergies.sort((x, y) => `${x.a}|${x.b}`.localeCompare(`${y.a}|${y.b}`));
 
       for (const id of validIds) {
         const row = foundMap.get(id)!;

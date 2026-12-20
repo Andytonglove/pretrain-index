@@ -320,18 +320,20 @@ export class MemoryCatalogStore implements CatalogStore {
         const dst = this.techMap.get(e.dst);
         if (!dst) continue;
         if (e.rel === "conflicts_with" && validSet.has(e.dst)) {
-          const key = [srcId, e.dst].sort().join("|");
+          const [a, b] = [srcId, e.dst].sort();
+          const key = `${a}|${b}`;
           if (!seenPair.has(`c:${key}`)) {
             seenPair.add(`c:${key}`);
-            conflicts.push({ a: srcId, b: e.dst, direction: `${srcId} conflicts_with ${e.dst}` });
+            conflicts.push({ a, b, direction: `${a} conflicts_with ${b}` });
           }
         } else if (e.rel === "requires" && !validSet.has(e.dst)) {
           missingPrerequisites.push({ technique: srcId, requires: e.dst, requires_name: dst.meta.name });
         } else if (e.rel === "synergizes_with" && validSet.has(e.dst)) {
-          const key = [srcId, e.dst].sort().join("|");
+          const [a, b] = [srcId, e.dst].sort();
+          const key = `${a}|${b}`;
           if (!seenPair.has(`s:${key}`)) {
             seenPair.add(`s:${key}`);
-            activeSynergies.push({ a: srcId, b: e.dst });
+            activeSynergies.push({ a, b });
           }
         }
       }
@@ -346,6 +348,10 @@ export class MemoryCatalogStore implements CatalogStore {
         scaleWarnings.push({ id: row.id, verdict: row.scaling_verdict, evidence_tier: row.evidence_tier });
       }
     }
+
+    conflicts.sort((x, y) => `${x.a}|${x.b}`.localeCompare(`${y.a}|${y.b}`));
+    missingPrerequisites.sort((x, y) => `${x.technique}|${x.requires}`.localeCompare(`${y.technique}|${y.requires}`));
+    activeSynergies.sort((x, y) => `${x.a}|${x.b}`.localeCompare(`${y.a}|${y.b}`));
 
     return {
       checked_ids: validIds,
