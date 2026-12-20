@@ -100,7 +100,7 @@ sources:
   - title: "simple diffusion: End-to-end diffusion for high resolution images"
     url: "https://arxiv.org/abs/2301.11093"
     kind: paper
-  - title: "Recurrent Interface Networks for High-Resolution Generative Models (RIN)"
+  - title: "Scalable Adaptive Computation for Iterative Generation (Recurrent Interface Networks / RIN)"
     url: "https://arxiv.org/abs/2212.11972"
     kind: paper
 ---

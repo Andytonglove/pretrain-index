@@ -66,7 +66,7 @@ assumptions:
     - "Separate logging of unmasked raw loss vs canonical-masked loss for fair external benchmarking"
   why_it_stalled: "At frontier vocabulary sizes (V = 128K-256K), a naive dense boolean matrix M of shape [V, V] takes 16-64 GB of memory (requiring compact bitsets, CSR sparsity, or suffix/merge-rule checks), and gains shrink as mature frontier models already push non-canonical probability mass near zero."
 sources:
-  - title: "Canonical BPE Continuation & Non-Canonical Probability Leakage (arXiv:2506.07956)"
+  - title: "Language Models over Canonical Byte-Pair Encodings (arXiv:2506.07956)"
     url: "https://arxiv.org/abs/2506.07956"
     kind: paper
   - title: "modded-nanogpt PR #350 (Canonical BPE Logit Masking)"
