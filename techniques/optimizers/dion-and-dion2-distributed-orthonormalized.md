@@ -64,7 +64,7 @@ assumptions:
   relies_on:
     - "Hidden 2D linear layers are optimized with Dion/Dion2 while embeddings, LM head, norms, and 1D parameters remain on AdamW/Lion."
     - "Distributed error-feedback buffer is persisted cleanly inside checkpoints for exact resumption."
-  why_it_stalled: "Recent 2025 optimizer family with strong systems design; large-scale `100B+` frontier adoption relative to tuned Moonshot-style sharded Muon is still emerging."
+  why_it_stalled: "Dion's power-iteration path remains the only variant in `microsoft/dion` supporting simultaneous FSDP2+TP, while the unpublished Dion2 draft was formally superseded in August 2026 by `dion3-nordion2-full-stack-orthogonal` (`arXiv:2608.11612`), which adds NorMuon row normalization, FP16 restarted Gram Newton-Schulz, CuteDSL symmetric kernels, and megabatching."
 sources:
   - title: "Dion: Distributed Orthonormalized Updates"
     url: "https://arxiv.org/abs/2504.05295"

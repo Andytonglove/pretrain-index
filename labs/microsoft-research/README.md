@@ -53,6 +53,8 @@ signature_techniques:
   - bitnet-158-qat-from-scratch
   - relu-squared-activation
   - rope-and-context-extension
+  - dion-and-dion2-distributed-orthonormalized
+  - dion3-nordion2-full-stack-orthogonal
 recipes: []
 sources:
   - title: "Textbooks Are All You Need (Phi-1)"
@@ -85,6 +87,15 @@ sources:
   - title: "DeepSpeed-Ulysses: System Optimizations for Enabling Training Extreme Long Sequence Transformer Models"
     url: https://arxiv.org/abs/2309.14509
     kind: paper
+  - title: "Dion: Distributed Orthonormalized Updates"
+    url: https://arxiv.org/abs/2504.05295
+    kind: paper
+  - title: "Dion3: Full-Stack Orthogonal Updates"
+    url: https://arxiv.org/abs/2608.11612
+    kind: paper
+  - title: "microsoft/dion Official Repository (Dion, Dion2, Dion3 / NorDion2)"
+    url: https://github.com/microsoft/dion
+    kind: repository
 ---
 
 ## Hardware Fleet & Interconnect Topology
@@ -97,7 +108,7 @@ Microsoft Research runs Phi and BitNet pre-training on Microsoft Azure GPU infra
 - **Interconnect & storage disclosures:** Exact pod topology, RDMA congestion settings, switch fabric counts, and checkpoint storage tier details are **undisclosed** in the Phi-3, Phi-4, and BitNet b1.58 2B4T reports.
 - **DeepSpeed systems lineage:**
   - **ZeRO** (`arXiv:1910.02054`): Stages 1/2/3 partitioning of optimizer states, gradients, and parameters.
-  - **ZeRO++** (`arXiv:2306.10209`): Adds block-quantized weight all-gather (`qwZ`), hierarchical cross-node weight partitioning (`hpZ`), and quantized gradient all-to-all (`qgZ`), cutting collective communication volume by **up to 4×** on bandwidth-constrained clusters. *(Candidate standalone technique entry `zero-plusplus-quantized-collectives` is not yet in the index.)*
+  - **ZeRO++** (`arXiv:2306.10209`): Adds block-quantized weight all-gather (`qwZ`), hierarchical cross-node weight partitioning (`hpZ`), and quantized gradient all-to-all (`qgZ`), cutting collective communication volume by **up to 4×** on bandwidth-constrained clusters (`zero-plusplus-quantized-collectives`).
   - **DeepSpeed-Ulysses** (`arXiv:2309.14509`): Attention-head / sequence parallelism via all-to-all collectives, maintaining constant per-device communication overhead as sequence lengths scale toward million-token contexts.
 
 ## Niche & Signature Pre-Training Techniques
@@ -117,6 +128,11 @@ Microsoft Research runs Phi and BitNet pre-training on Microsoft Azure GPU infra
 
 3. **Communication-Quantized Distributed Primitives (`ZeRO++` & `Ulysses`):**
    - Rather than assuming uniform high-bandwidth InfiniBand fabrics, MSR's systems group optimizes for cross-node bandwidth bottlenecks using quantized collectives (`ZeRO++`) and head-sharded all-to-all attention (`Ulysses`), enabling both long-context pre-training and larger effective batch sizes on commodity or multi-tenant cloud clusters.
+
+4. **Sharding-Native Orthogonal Optimizers (`Dion` → `Dion2` → `Dion3` / `NorDion2`):**
+   - Developed by Microsoft Research NYC (AI Frontiers) with NYU/Princeton/Dao-AILab collaborators (`github.com/microsoft/dion`), the Dion lineage removes Muon's distributed Newton-Schulz bottleneck across FSDP2/DDP/TP clusters.
+   - **Dion (`arXiv:2504.05295`):** Uses amortized low-rank power iteration with error feedback for simultaneous DDP/FSDP2/TP sharding.
+   - **Dion3 / `NorDion2` (`arXiv:2608.11612`):** Formally supersedes the unpublished Dion2 draft by combining fractional top-$\ell_1$ row orthogonalization ($f = 1/4$ or $1/8$, LR transfer $\eta \propto 1/\sqrt{f}$), NorMuon per-neuron normalization, stabilized `float16` Gram Newton-Schulz with `t=3` restart, symmetric CuteDSL Hopper/Blackwell kernels, and shape-grouped megabatching — cutting optimizer step time up to **6.5×** while improving 1B–14B ClimbMix validation loss (`-0.027` CE / `+0.7` pp at 14B).
 
 ## Operational Reliability & Cluster Lessons
 

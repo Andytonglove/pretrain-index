@@ -11,8 +11,8 @@ Every technique and empirical observation in `pretrain-index` is grounded in pub
 
 | Host | Canonical Sources |
 |---|---:|
-| `arxiv.org` | 525 |
-| `github.com` | 91 |
+| `arxiv.org` | 526 |
+| `github.com` | 92 |
 | `doi.org` | 51 |
 | `huggingface.co` | 8 |
 | `usenix.org` | 5 |
@@ -48,9 +48,9 @@ Every technique and empirical observation in `pretrain-index` is grounded in pub
 | `seed.bytedance.com` | 1 |
 | `thinkingmachines.ai` | 1 |
 | `tridao.me` | 1 |
-| **Total** | **729** |
+| **Total** | **731** |
 
-## All 729 Canonical Sources
+## All 731 Canonical Sources
 
 | Source | Kind | Cited In |
 |---|---|---|
@@ -101,6 +101,7 @@ Every technique and empirical observation in `pretrain-index` is grounded in pub
 | [Nemotron-CC: Transforming Common Crawl into a Refined Long-Horizon Pretraining Dataset](https://doi.org/10.18653/v1/2025.acl-long.123) | `paper` | [`model-based-quality-filtering`](techniques/data-curation/model-based-quality-filtering.md), [`synthetic-textbook-rephrasing`](techniques/data-curation/synthetic-textbook-rephrasing.md), [`nemotron-h-stack`](recipes/nemotron-h-stack.md) |
 | [Training Compute-Optimal LLMs / Chinchilla (Hoffmann et al., DeepMind, NeurIPS 2022)](https://doi.org/10.52202/068431-2176) | `paper` | [`chinchilla-isoflop-scaling`](techniques/scaling-laws/chinchilla-isoflop-scaling.md), [`cosine-lr-schedule`](techniques/schedules-batching/cosine-lr-schedule.md), [`chinchilla-stack`](recipes/chinchilla-stack.md) |
 | [Megatron-LM / Megatron-Core Activation CPU Offloading](https://github.com/NVIDIA/Megatron-LM) | `repository` | [`cuda-graphs-and-expandable-segments`](techniques/memory-activation-kernels/cuda-graphs-and-expandable-segments.md), [`zero-offload-infinity-cpu-nvme`](techniques/memory-activation-kernels/zero-offload-infinity-cpu-nvme.md), [`lab:nvidia`](labs/nvidia/README.md) |
+| [microsoft/dion Official Repository (Dion, Dion2, Dion3 / NorDion2)](https://github.com/microsoft/dion) | `repository` | [`dion-and-dion2-distributed-orthonormalized`](techniques/optimizers/dion-and-dion2-distributed-orthonormalized.md), [`dion3-nordion2-full-stack-orthogonal`](techniques/optimizers/dion3-nordion2-full-stack-orthogonal.md), [`lab:microsoft-research`](labs/microsoft-research/README.md) |
 | [NVIDIA TransformerEngine Reference Implementation](https://github.com/NVIDIA/TransformerEngine) | `repository` | [`fp8-delayed-vs-current-scaling-recipes`](techniques/low-precision-training/fp8-delayed-vs-current-scaling-recipes.md), [`mxfp8-microscaling-pretraining`](techniques/low-precision-training/mxfp8-microscaling-pretraining.md), [`lab:nvidia`](labs/nvidia/README.md) |
 | [SmolLM3 Multi-Stage Reasoning Recipe (Hugging Face, 2025)](https://huggingface.co/blog/smollm3) | `blog` | [`reasoning-cot-midtraining-corpora`](techniques/data-mixing-curriculum/reasoning-cot-midtraining-corpora.md), [`smollm-3-stack`](recipes/smollm-3-stack.md), [`lab:huggingface`](labs/huggingface/README.md) |
 | [The Ultra-Scale Playbook: Training LLMs on GPU Clusters](https://huggingface.co/spaces/nanotron/ultrascale-playbook) | `docs` | [`5d-parallelism-topology-mapping`](techniques/parallelism-communication/5d-parallelism-topology-mapping.md), [`stateful-dataloader-resumption-bugs`](techniques/fault-tolerance-ops/stateful-dataloader-resumption-bugs.md), [`lab:huggingface`](labs/huggingface/README.md) |
@@ -123,6 +124,8 @@ Every technique and empirical observation in `pretrain-index` is grounded in pub
 | [DeepSeek LLM: Scaling Open-Source Language Models with Longtermism](https://arxiv.org/abs/2401.02954) | `paper` | [`hyperparameter-scaling-laws-step-law`](techniques/scaling-laws/hyperparameter-scaling-laws-step-law.md), [`lab:deepseek`](labs/deepseek/README.md) |
 | [Demons in the Detail: On Implementing Load Balancing Loss for Training Specialized Mixture-of-Expert Models](https://arxiv.org/abs/2501.11873) | `paper` | [`global-batch-moe-load-balancing`](techniques/moe-routing/global-batch-moe-load-balancing.md), [`lab:alibaba-qwen`](labs/alibaba-qwen/README.md) |
 | [Deriving Activation Functions Using Integration (Huang, 2024)](https://arxiv.org/abs/2411.13010) | `paper` | [`xielu-trainable-activation`](techniques/ffn-activations/xielu-trainable-activation.md), [`lab:swiss-ai-apertus`](labs/swiss-ai-apertus/README.md) |
+| [Dion: Distributed Orthonormalized Updates (Ahn et al., Microsoft Research, 2025)](https://arxiv.org/abs/2504.05295) | `paper` | [`dion-and-dion2-distributed-orthonormalized`](techniques/optimizers/dion-and-dion2-distributed-orthonormalized.md), [`lab:microsoft-research`](labs/microsoft-research/README.md) |
+| [Dion3: Full-Stack Orthogonal Updates (Amsel, Zhang, Ahn, Naeimi, Feng, Chen, Dao & Langford, 2026)](https://arxiv.org/abs/2608.11612) | `paper` | [`dion3-nordion2-full-stack-orthogonal`](techniques/optimizers/dion3-nordion2-full-stack-orthogonal.md), [`lab:microsoft-research`](labs/microsoft-research/README.md) |
 | [Dolma: an Open Corpus of Three Trillion Tokens for Language Model Pretraining Research](https://arxiv.org/abs/2402.00159) | `paper` | [`pii-toxicity-and-opt-out-filtering`](techniques/data-curation/pii-toxicity-and-opt-out-filtering.md), [`lab:allenai-olmo`](labs/allenai-olmo/README.md) |
 | [Falcon Mamba: The First Competitive Attention-free 7B Language Model (TII, arXiv:2410.05355)](https://arxiv.org/abs/2410.05355) | `paper` | [`ssm-internal-rmsnorm-stabilization`](techniques/subquadratic-hybrids/ssm-internal-rmsnorm-stabilization.md), [`lab:tii-falcon`](labs/tii-falcon/README.md) |
 | [FineWeb2: One Pipeline to Scale Them All — Adapting Pre-Training Data Processing to Every Language](https://arxiv.org/abs/2506.20920) | `paper` | [`heuristic-and-url-rule-filtering`](techniques/data-curation/heuristic-and-url-rule-filtering.md), [`multilingual-temperature-sampling-unimax`](techniques/data-mixing-curriculum/multilingual-temperature-sampling-unimax.md) |
@@ -307,7 +310,6 @@ Every technique and empirical observation in `pretrain-index` is grounded in pub
 | [Diffusion Models Are Real-Time Game Engines (GameNGen)](https://arxiv.org/abs/2408.14837) | `paper` | [`camera-pose-and-spatial-memory-world-models`](techniques/video-world-models/camera-pose-and-spatial-memory-world-models.md) |
 | [Diffusion Policy: Visuomotor Policy Learning via Action Diffusion](https://arxiv.org/abs/2303.04137) | `paper` | [`diffusion-policy-and-act-imitation`](techniques/scientific-robotics/diffusion-policy-and-act-imitation.md) |
 | [Diffusion Transformers with Representation Autoencoders / RAE (Zheng et al., NYU, Oct 2025)](https://arxiv.org/abs/2510.11690) | `paper` | [`rae-and-va-vae-semantic-diffusion-latents`](techniques/diffusion-flow-matching/rae-and-va-vae-semantic-diffusion-latents.md) |
-| [Dion: Distributed Orthonormalized Updates (Ahn et al., Microsoft Research, 2025)](https://arxiv.org/abs/2504.05295) | `paper` | [`dion-and-dion2-distributed-orthonormalized`](techniques/optimizers/dion-and-dion2-distributed-orthonormalized.md) |
 | [Dion2: A Simple Method to Shrink Matrix in Muon (Ahn, Amsel & Langford, Microsoft/NYU, 2025)](https://arxiv.org/abs/2512.16928) | `paper` | [`dion-and-dion2-distributed-orthonormalized`](techniques/optimizers/dion-and-dion2-distributed-orthonormalized.md) |
 | [DiTAR: Diffusion Transformer Autoregressive Modeling for Speech Generation](https://arxiv.org/abs/2502.03930) | `paper` | [`continuous-speech-lm-ar-diffusion`](techniques/audio-speech/continuous-speech-lm-ar-diffusion.md) |
 | [DOGE: Domain Reweighting with Generalization Estimation](https://arxiv.org/abs/2310.15393) | `paper` | [`online-dynamic-data-mixing`](techniques/data-mixing-curriculum/online-dynamic-data-mixing.md) |
@@ -691,6 +693,7 @@ Every technique and empirical observation in `pretrain-index` is grounded in pub
 | [BytePS Repository](https://github.com/bytedance/byteps) | `repository` | [`lab:bytedance-seed`](labs/bytedance-seed/README.md) |
 | [cohere-ai/magikarp: Automated Under-Trained Token Detection](https://github.com/cohere-ai/magikarp) | `repository` | [`glitch-token-detection-and-regex-drift`](techniques/tokenization/glitch-token-detection-and-regex-drift.md) |
 | [Cosmos-Tokenizer Repository](https://github.com/NVIDIA/Cosmos-Tokenizer) | `repository` | [`lab:nvidia`](labs/nvidia/README.md) |
+| [Dao-AILab/gram-newton-schulz (CuteDSL Symmetric GEMM & Gram NS Kernels)](https://github.com/Dao-AILab/gram-newton-schulz) | `repository` | [`dion3-nordion2-full-stack-orthogonal`](techniques/optimizers/dion3-nordion2-full-stack-orthogonal.md) |
 | [DeepSeek 3FS Repository](https://github.com/deepseek-ai/3FS) | `repository` | [`lab:deepseek`](labs/deepseek/README.md) |
 | [DeepSeek Engram Repository](https://github.com/deepseek-ai/Engram) | `repository` | [`lab:deepseek`](labs/deepseek/README.md) |
 | [DeepSeek FlashMLA Repository](https://github.com/deepseek-ai/FlashMLA) | `repository` | [`lab:deepseek`](labs/deepseek/README.md) |
@@ -711,7 +714,6 @@ Every technique and empirical observation in `pretrain-index` is grounded in pub
 | [MaxText Open-Source JAX/TPU Training Framework](https://github.com/AI-Hypercomputer/maxtext) | `repository` | [`lab:google-deepmind`](labs/google-deepmind/README.md) |
 | [MegaBlocks GitHub Repository](https://github.com/stanford-futuredata/megablocks) | `repository` | [`lab:databricks-mosaicml`](labs/databricks-mosaicml/README.md) |
 | [Microsoft BitNet / bitnet.cpp Repository](https://github.com/microsoft/BitNet) | `repository` | [`lab:microsoft-research`](labs/microsoft-research/README.md) |
-| [microsoft/dion Official Repository](https://github.com/microsoft/dion) | `repository` | [`dion-and-dion2-distributed-orthonormalized`](techniques/optimizers/dion-and-dion2-distributed-orthonormalized.md) |
 | [mistralai/mistral-common (Tekkenizer & multimodal packing)](https://github.com/mistralai/mistral-common) | `repository` | [`lab:mistral`](labs/mistral/README.md) |
 | [ml-ademamix Official Reference Repository](https://github.com/apple-aiml-research/ml-ademamix) | `repository` | [`ademamix-dual-ema-momentum`](techniques/optimizers/ademamix-dual-ema-momentum.md) |
 | [modded-nanogpt PR #122: Dynamic YaRN during window-size warmup](https://github.com/KellerJordan/modded-nanogpt/pull/122) | `pull_request` | [`dynamic-yarn-window-warmup`](techniques/positional-encoding/dynamic-yarn-window-warmup.md) |
