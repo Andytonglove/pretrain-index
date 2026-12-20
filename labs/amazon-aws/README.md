@@ -9,7 +9,7 @@ primary_accelerators:
   - NVIDIA GPUs (internal split undisclosed)
 interconnects:
   - NeuronLink-v3 (4×4×4 3D Torus)
-  - NeuronLink-v1 (2D Torus / 4D-HyperCube)
+  - NeuronLink-v2 (2D Torus / 4D-HyperCube)
   - EFAv3 (12.8 Tbps per UltraServer)
   - EFAv2 (800–1,600 Gbps)
 flagship_models:
@@ -34,7 +34,7 @@ hardware_fleet:
   - cluster_or_fleet: Amazon EC2 trn1.32xlarge / trn1n.32xlarge
     accelerators: AWS Trainium1 (dual NeuronCores, 512 GB total HBM per instance)
     scale: 16 chips per instance
-    interconnect: NeuronLink-v1 (2D Torus / 4D-HyperCube) + 800 Gbps EFAv2 (1,600 Gbps on trn1n)
+    interconnect: NeuronLink-v2 (2D Torus / 4D-HyperCube) + 800 Gbps EFAv2 (1,600 Gbps on trn1n)
     frameworks:
       - AWS Neuron SDK
       - PyTorch / JAX
@@ -60,7 +60,7 @@ Amazon / AWS stands apart among frontier model providers by designing, manufactu
 
 - **EC2 `trn1.32xlarge` & `trn1n.32xlarge` (Trainium1):**
   - **16 Trainium1 chips** per instance (dual NeuronCores per chip), **512 GB total HBM**.
-  - Intra-node fabric: **NeuronLink-v1** (2D Torus / 4D-HyperCube topology).
+  - Intra-node fabric: **NeuronLink-v2** (2D Torus / 4D-HyperCube topology).
   - Scale-out networking: **800 Gbps EFAv2** on `trn1.32xlarge`, doubled to **1,600 Gbps EFA** on `trn1n.32xlarge` specifically targeting MoE and network-bound collectives.
 - **EC2 `Trn2` instance (Trainium2):**
   - Per chip: **96 GB HBM** at **2.9 TB/s** memory bandwidth.
@@ -97,7 +97,7 @@ Amazon / AWS stands apart among frontier model providers by designing, manufactu
 ## Disclosure Boundaries
 
 - **Primary verified disclosures (`T3`):**
-  - `trn1.32xlarge` (16 chips, 512 GB HBM, NeuronLink-v1, 800 Gbps EFAv2) / `trn1n.32xlarge` (1,600 Gbps EFA).
+  - `trn1.32xlarge` (16 chips, 512 GB HBM, NeuronLink-v2, 800 Gbps EFAv2) / `trn1n.32xlarge` (1,600 Gbps EFA).
   - `Trn2` (16 chips, 1.5 TB HBM, 96 GB / 2.9 TB/s per chip, 20.8 PF dense / 83.2 PF sparse FP8) and `Trn2 UltraServer` (64 chips, 6 TB HBM, 185 TB/s, 83.2 PF dense / 332.8 PF sparse FP8, NeuronLink-v3 3D torus, 12.8 Tbps EFAv3).
   - Amazon Nova model line-up and Premier 1M context from `arXiv:2506.12103`.
 - **Undisclosed details (do NOT extrapolate or fabricate):**

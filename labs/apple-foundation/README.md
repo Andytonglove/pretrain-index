@@ -64,7 +64,6 @@ signature_techniques:
   - late-stage-qat-paretoq-cooldown
   - anyres-dynamic-tiling-vlm
   - sliding-window-and-hybrid-local-global-attention
-  - batch-invariant-deterministic-kernels
   - rope-and-context-extension
   - sequence-length-curriculum
 recipes: []
@@ -106,8 +105,8 @@ A striking fact in Apple's primary technical disclosures is that it trains its f
 | **Private Cloud Compute (PCC)** | 2024–25 | Custom Apple Silicon servers | Undisclosed fleet size | Hardened PCC inference stack | T3/T4 |
 
 ### AXLearn Multi-Vendor Architecture (`arXiv:2507.05411`)
-- **Configuration Encapsulation:** Solves nested subclass explosion ("subtyping hell", reducing variant code complexity from $O(NM)$ to $O(1)$ LoC) via strict child-config injection across **TPU, NVIDIA GPU, and AWS Trainium** targets using JAX/XLA + GSPMD automatic sharding.
-- **Determinism:** Exploits TPU systolic array fixed accumulation order inside JAX/XLA. Apple's downstream RL (`RLAX`) and multimodal pipelines also employ deterministic interleaved modality-sampling schedules (strict alternation between audio and text chunks) to eliminate stochastic batch-order variance.
+- **Configuration Encapsulation:** Solves nested subclass explosion ("subtyping hell", reducing RoPE/MoE variant integration complexity from $O(NM)$ in most frameworks to $O(1)$ LoC) via strict child-config injection across **TPU, NVIDIA GPU, and AWS Trainium** targets using JAX/XLA + GSPMD automatic sharding.
+- **Determinism:** Exploits TPU systolic array fixed accumulation order inside JAX/XLA.
 
 ## Niche & Signature Pre-Training Techniques
 

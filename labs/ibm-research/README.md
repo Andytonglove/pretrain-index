@@ -62,7 +62,7 @@ sources:
 
 IBM Research operates two distinct, complementary training supercomputers documented in public systems literature and Granite releases:
 
-- **Vela (IBM Cloud, `arXiv:2407.05467` / ASPLOS 2025: *"Vela: A Virtualized LLM Training System with GPU Direct and RoCE"*):**
+- **Vela (IBM Cloud; `arXiv:2407.05467`, *"The infrastructure powering IBM's Gen AI model development"*, and companion ASPLOS 2025 paper *"Vela: A Virtualized LLM Training System with GPU Direct and RoCE"*):**
   - Cloud-native cluster of **~1,500 NVIDIA A100 GPUs**.
   - **Virtualized bare-metal-parity design:** Runs full **Linux KVM virtualization** with **SR-IOV NIC passthrough** and **peer-to-peer DMA (GPUDirect RDMA)** directly over standard **RoCEv2 Ethernet** rather than InfiniBand.
   - **Network fabric:** 2-tier spine-leaf CLOS Ethernet with explicitly tuned **ECMP hashing, QoS priority profiles, congestion control, and switch buffer thresholds** to eliminate Ethernet packet drops and hash collisions under collective traffic.
@@ -81,7 +81,7 @@ IBM Research operates two distinct, complementary training supercomputers docume
    - Reported enterprise efficiency gains: **>70% inference RAM reduction** on long-context / multi-session workloads and **~2× faster inference** versus comparable pure-Transformer LLMs.
 
 2. **Maximal Update Parametrization (`µP`) for Hybrid MoE Scaling:**
-   - Public Hugging Face model configs for Granite 4.0 confirm **`init_method: "mup"`**, indicating IBM uses **µP** to transfer optimal learning rates and initialization scaling cleanly from proxy widths up to the hybrid SSM-Transformer-MoE target scale.
+   - Public Hugging Face configs for **`ibm-granite/granite-4.0-h-1b`** and **`granite-4.0-tiny-preview`** specify **`init_method: "mup"`** verbatim, while the production **`h-small`**, **`h-tiny`**, **`h-micro`**, and **`micro`** configs omit `init_method` and instead expose µP scaling multipliers directly (`attention_multiplier`, `embedding_multiplier`, `residual_multiplier`, `logits_scaling`). Together they indicate IBM uses **µP** to transfer optimal learning rates and initialization scaling cleanly from proxy widths up to the hybrid SSM-Transformer-MoE target scale.
 
 3. **Cloud-Native Virtualized RoCEv2 Training (`Vela`):**
    - Challenges the assumption that frontier LLM pre-training strictly requires bare-metal InfiniBand pods. Careful co-tuning of KVM, SR-IOV, GPUDirect RDMA, ECMP, QoS, and switch buffer thresholds keeps Ethernet virtualization tax under **5%** while preserving cloud multi-tenancy and rapid reprovisioning. *(Candidate standalone technique entry `cloud-native-rocev2-virtualized-training` is not yet in the index.)*
@@ -98,8 +98,8 @@ IBM Research operates two distinct, complementary training supercomputers docume
 ## Disclosure Boundaries
 
 - **Primary verified disclosures (`T2`–`T3`):**
-  - Vela architecture (~1,500 A100 GPUs, Linux KVM + SR-IOV + GPUDirect RoCEv2, 2-tier spine-leaf CLOS, ECMP/QoS/buffer tuning, `≤5%` virtualization overhead, ~80% ideal throughput at 50B) from `arXiv:2407.05467` (ASPLOS 2025).
-  - Blue Vela node architecture (H100 SuperPods, 8× H100 SXM5 80GB, dual 48-core CPUs, NDR IB, 100% renewable energy) and Granite 3.0–4.0 lineup (`H-Small` 32B/9B 72e, `H-Tiny` 7B/1B, `9:1` Mamba-2/Transformer ratio, `init_method: "mup"`, >70% RAM reduction / ~2× inference speedup) from IBM official hubs (`ibm.com/granite`, `github.com/ibm-granite`, `huggingface.co/ibm-granite`).
+  - Vela architecture (~1,500 A100 GPUs, Linux KVM + SR-IOV + GPUDirect RoCEv2, 2-tier spine-leaf CLOS, ECMP/QoS/buffer tuning, `≤5%` virtualization overhead, ~80% ideal throughput at 50B) from `arXiv:2407.05467` (July 2024) and its companion ASPLOS 2025 paper.
+  - Blue Vela node architecture (H100 SuperPods, 8× H100 SXM5 80GB, dual 48-core CPUs, NDR IB, 100% renewable energy) and Granite 3.0–4.0 lineup (`H-Small` 32B/9B, 72 experts / 10 active; `H-Tiny` 7B/1B, 64 experts / 6 active; `9:1` Mamba-2/Transformer ratio = 36 Mamba + 4 attention layers; `init_method: "mup"` verbatim in `h-1b`/`tiny-preview` and explicit µP multipliers in `h-small`/`h-tiny`/`h-micro`/`micro`; >70% RAM reduction / ~2× inference speedup) from IBM official hubs (`ibm.com/granite`, `github.com/ibm-granite`, `huggingface.co/ibm-granite`).
 - **Verified citation correction:**
   - `arXiv:2410.21276` is OpenAI's GPT-4o System Card, **not** an IBM Granite 3.0 paper; it is intentionally excluded from `sources`.
 - **Undisclosed details:**

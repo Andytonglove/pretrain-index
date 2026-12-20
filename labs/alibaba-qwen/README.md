@@ -4,7 +4,7 @@ name: Alibaba Qwen (Tongyi Qianwen & Wan)
 region: China
 openness: open-weights
 primary_accelerators:
-  - Alibaba Cloud PAI Lingjun GPU fleet (exact SKUs vary; H20 referenced for video ecosystem)
+  - Alibaba Cloud PAI Lingjun GPU fleet (exact SKUs undisclosed)
 interconnects:
   - HPN 7.0 2-tier dual-plane RoCEv2 Ethernet (51.2 Tbps switches, 400G NICs, 15,000 GPUs/pod)
   - Dual-ToR non-stacked edge switches
@@ -20,7 +20,7 @@ flagship_models:
 summary: Full-spectrum open-weights powerhouse running on Alibaba PAI Lingjun and HPN 7.0 (15K-GPU dual-plane 400G RoCEv2 pods), shipping Qwen3 (36T, Global-Batch LBL, QK-Norm, Strong-to-Weak Distillation), Qwen3-Next/3.5 (3:1 GDN+Gated Attn, 512e, Zero-Centered RMSNorm), Qwen3-VL DeepStack, and Wan 2.2 Timestep-MoE.
 hardware_fleet:
   - cluster_or_fleet: Alibaba Cloud PAI Lingjun (HPN 7.0)
-    accelerators: High-scale training GPU pods (exact LLM SKU counts undisclosed; H20 nodes cited in Wan docs)
+    accelerators: High-scale training GPU pods (exact LLM and video SKU counts undisclosed)
     scale: 15,000 GPUs per HPN 7.0 pod (scaling toward 100,000 GPUs across tiers)
     interconnect: 2-tier dual-plane RoCEv2 Ethernet with 51.2 Tbps single-chip switches, 400 Gbps NICs, non-stacked Dual-ToR + CPFS
     frameworks:
@@ -64,7 +64,7 @@ sources:
   - title: Qwen2.5 Technical Report
     url: https://arxiv.org/abs/2412.15115
     kind: paper
-  - title: Demons in the Detail — On Implementing Load Balancing Loss for Training Specialized MoEs
+  - title: "Demons in the Detail: On Implementing Load Balancing Loss for Training Specialized Mixture-of-Expert Models"
     url: https://arxiv.org/abs/2501.11873
     kind: paper
   - title: Qwen3 Technical Report
@@ -82,13 +82,13 @@ sources:
   - title: Qwen3.5-Omni Technical Report
     url: https://arxiv.org/abs/2604.15804
     kind: paper
-  - title: Wan — Open and Advanced Large-Scale Video Generative Models (Wan 2.1)
+  - title: "Wan: Open and Advanced Large-Scale Video Generative Models"
     url: https://arxiv.org/abs/2503.20314
     kind: paper
   - title: Wan 2.2 Repository
     url: https://github.com/Wan-Video/Wan2.2
     kind: repository
-  - title: Wan-S2V — Audio-Driven Cinematic Video Generation
+  - title: "Wan-S2V: Audio-Driven Cinematic Video Generation"
     url: https://arxiv.org/abs/2508.18621
     kind: paper
   - title: Qwen Official Site
@@ -106,7 +106,7 @@ Alibaba's Qwen and Wan teams train on **Alibaba Cloud PAI Lingjun**, anchored by
 - **HPN 7.0 Dual-Plane RoCEv2 Fabric (SIGCOMM '24, `DOI:10.1145/3651890.3672265`):** Traditional 3-tier Clos ECMP routing suffers severe **hash polarization** under synchronized 400 Gbps LLM collective "elephant flows" (`All-Reduce` / `All-to-All`). **HPN 7.0** replaces 3-tier Clos with a **2-tier, dual-plane RoCEv2 Ethernet** fabric built on **51.2 Tbps single-chip switches** and **400 Gbps NICs**, connecting **15,000 GPUs in a single pod** (scaling across tiers toward **100,000 GPUs**).
 - **Non-Stacked Dual-ToR Edge:** Eliminates single-ToR switch points of failure while avoiding Priority Flow Control (PFC) storms across MLAG/stacked links.
 - **Storage & Software Stack:** Pairs **CPFS** parallel storage with >90% reported cluster utilization. Training runs through **`alibaba/Pai-Megatron-Patch`** (Megatron-LM / Megatron-Core extension supporting `Qwen2`, `Qwen2.5`, `Qwen2.5-VL`, `Qwen3`, `Qwen3-Next`, `Qwen3-VL`, and `Qwen3-Omni-thinker`), complete with `torch_dist <-> HF` converters and GRPO pipelines (`verl` / `ChatLearn`).
-- **Video Compute Context:** **Wan 2.1/2.2** trains on Lingjun clusters (ecosystem docs reference high-memory H20 nodes, though exact GPU counts are not disclosed in `arXiv:2503.20314`).
+- **Video Compute Context:** **Wan 2.1/2.2** trains on Lingjun clusters (exact GPU SKUs and counts are not disclosed in `arXiv:2503.20314` or the `Wan2.2` README).
 
 ## Niche & Signature Pre-Training Techniques
 
@@ -134,4 +134,4 @@ Alibaba's Qwen and Wan teams train on **Alibaba Cloud PAI Lingjun**, anchored by
 ## Disclosure Boundaries
 
 - **Primary verified (`T1`–`T3`):** HPN 7.0 (`DOI:10.1145/3651890.3672265`, 51.2T switches, 400G NICs, 15K GPUs/pod, dual-plane RoCEv2, >90% utilization), Qwen2/2.5 (`DCA` + YaRN, `18T` tokens), Qwen3 (`36T`, 119 langs, `QK-Norm`, `128e top-8`, Global-Batch LBL, Strong-to-Weak Distillation), Qwen3-Next (`80B-A3B`, `15T`, 3:1 GDN+GA, `512e 10+1`, Zero-Centered RMSNorm + norm WD, `MTP`), Qwen3.5 (`397B-A17B`, 201 langs, `262K` native ctx, Apache 2.0), Qwen3-VL (`Interleaved-MRoPE`, `DeepStack`, sqrt loss reweighting), Qwen3.5-Omni (`ARIA`), and Wan 2.1/2.2 (`27B/14B` timestep-MoE, `16x16x4` 5B VAE).
-- **Explicitly undisclosed:** Exact GPU counts, specific GPU SKUs per LLM generation (beyond ecosystem H20 notes for Wan), hardware fault rates, MFU per Qwen run, and checkpointing cadence.
+- **Explicitly undisclosed:** Exact GPU counts, specific GPU SKUs per LLM and video generation run, hardware fault rates, MFU per Qwen run, and checkpointing cadence.

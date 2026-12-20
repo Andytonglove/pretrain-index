@@ -44,6 +44,15 @@ hardware_fleet:
       - GPT-4o
       - o1 / o3 series
       - GPT-4.5
+    evidence_tier: T3_production_adopted
+  - cluster_or_fleet: gpt-oss Open-Weight Training Fleet (cloud/fabric undisclosed)
+    accelerators: NVIDIA H100 GPUs (exact SKU, cloud provider, and interconnect undisclosed in arXiv:2508.10925)
+    scale: 2.1M H100-hours for gpt-oss-120b
+    interconnect: Undisclosed
+    frameworks:
+      - PyTorch
+      - Triton (expert-optimized kernels)
+    models:
       - gpt-oss-120b / 20b
     evidence_tier: T3_production_adopted
   - cluster_or_fleet: Azure ND GB200 v6 & Stargate Initiative
@@ -62,9 +71,6 @@ signature_techniques:
   - sae-monosemanticity-and-circuit-tracing-diagnostics
   - vlm-dense-recaptioning-and-ocr-data-curation
   - attention-sinks-and-quiet-softmax
-  - sliding-window-and-hybrid-local-global-attention
-  - grouped-query-attention
-  - rope-and-context-extension
   - bpe-and-vocab-scaling
 recipes:
   - gpt-2-stack
@@ -128,15 +134,15 @@ OpenAI historically co-designed dedicated InfiniBand GPU supercomputers inside *
 
 ## Niche & Signature Pre-Training Techniques
 
-- **Predictable Scaling at ≤1/1,000× Compute (`GPT-4`, `arXiv:2303.08774`):** Built an internal deep-learning optimization stack capable of forecasting GPT-4's final cross-entropy loss and key benchmark scores (e.g., HumanEval) from experimental runs consuming **$\le 1/1{,}000\text{th}$** of the flagship run's compute — extending earlier power-law scaling (`arXiv:2001.08361`), critical batch-size noise scales (`arXiv:1812.06162`), and **µP zero-shot hyperparameter transfer** (`arXiv:2203.03466`, co-authored with Microsoft).
+- **Predictable Scaling at ≤1/1,000× Compute (`GPT-4`, `arXiv:2303.08774`):** Built an internal deep-learning optimization stack capable of forecasting GPT-4's final cross-entropy loss and key benchmark scores (e.g., HumanEval) from experimental runs consuming **$\le 1/1{,}000\text{th}$** of the flagship run's compute — extending earlier power-law scaling (`arXiv:2001.08361`), critical batch-size noise scales (`arXiv:1812.06162`), and **µP zero-shot hyperparameter transfer** (`arXiv:2203.03466`, **led by Microsoft Research**, co-authored with OpenAI).
 - **Dense Synthetic Recaptioning (`DALL-E 3`):** Showed that noisy web alt-text severely limits text-image adherence; training a bespoke image captioner to re-caption the entire pre-training image corpus with rich, faithful descriptions unlocked dramatic prompt-following gains without changing the base diffusion architecture.
-- **K-Sparse (TopK) Autoencoders at 16M Latents (`arXiv:2406.04093`):** Replaced fragile $L_1$ sparsity penalties with a direct **TopK activation** (`k`-sparse autoencoder) paired with auxiliary dead-latent revival loss and initialization tweaks, mapping clean SAE scaling laws up to a **16-million-latent autoencoder trained on 40B GPT-4 activations**.
+- **K-Sparse (TopK) Autoencoders at 16M Latents (`arXiv:2406.04093`):** Replaced fragile $L_1$ sparsity penalties with a direct **TopK activation** (`k`-sparse autoencoder) paired with auxiliary dead-latent revival loss and initialization tweaks, mapping clean SAE scaling laws up to a **16-million-latent autoencoder trained on 40B tokens of GPT-4 activations**.
 - **Inference-Time Reasoning Scaling (`o1` / `o3` paradigm):** Pivoted frontier scaling beyond pure next-token pre-training FLOPs toward reinforcement learning over internal chain-of-thought reasoning traces, trading test-time compute smoothly for accuracy on math, code, and science.
-- **`gpt-oss-120b` & `gpt-oss-20b` Open-Weight Architecture (`arXiv:2508.10925`, Aug 2025):** OpenAI's first major Apache 2.0 open-weight release since GPT-2 exposed concrete modern OpenAI design choices:
-  - **`gpt-oss-120b`:** ~117B total / **5.1B active** params (Top-4 out of 128 MoE experts across 36 layers), **131K context** via **YaRN RoPE (factor=32)**, tokenizer **`o200k_harmony`** (superset of GPT-4o / o4-mini vocab).
-  - **`gpt-oss-20b`:** ~21B total / **3.6B active** params (Top-4 out of 32 experts across 24 layers), 128K context.
-  - **Attention Tricks:** **Alternating sliding-window attention and full causal GQA**, plus **learned per-head softmax attention sinks** to stabilize long-context attention allocation.
-  - **Native MXFP4 MoE Quantization:** MoE weights quantized to OCP **MXFP4** (`E2M1` + 8-bit shared block exponent) during post-training, allowing `gpt-oss-120b` to serve on a **single 80GB H100/MI300X** and `gpt-oss-20b` inside **~16 GB**.
+- **`gpt-oss-120b` & `gpt-oss-20b` Open-Weight Architecture (`arXiv:2508.10925`, Aug 2025):** OpenAI's first major Apache 2.0 open-weight release since GPT-2 exposed concrete modern OpenAI design choices (trained on H100 GPUs with PyTorch/Triton; cloud/fabric undisclosed):
+  - **`gpt-oss-120b`:** ~117B total / **5.1B active** params (Top-4 out of 128 MoE experts across 36 layers), **131K context (`131,072` tokens)** via **YaRN RoPE** (`factor=32` from released HF `config.json`, i.e., `131,072 / 4,096`), tokenizer **`o200k_harmony`** (superset of GPT-4o / o4-mini vocab).
+  - **`gpt-oss-20b`:** ~21B total / **3.6B active** params (Top-4 out of 32 experts across 24 layers), **131K context (`131,072` tokens)**.
+  - **Attention Tricks:** Adopts **alternating sliding-window attention (128-token window) and full causal GQA**, plus **learned per-head softmax attention sinks** to stabilize long-context attention allocation.
+  - **Native MXFP4 MoE Quantization:** MoE weights quantized to OCP **MXFP4** (`E2M1` + 8-bit shared block exponent) during post-training, allowing `gpt-oss-120b` to serve on a **single 80 GB GPU** (e.g., H100/MI300X class) and `gpt-oss-20b` inside **16 GB**.
 
 ## Operational Reliability & Cluster Lessons
 

@@ -28,7 +28,7 @@ flagship_models:
 summary: Vertical full-stack TPU co-designer running JAX, GSPMD, MegaScale XLA, and Pathways across optically reconfigurable 3D torus pods and multi-datacenter slices, pioneering slice-granularity elasticity, split-phase SDC replay, sandwich RMSNorm, and DiLoCo WAN training.
 hardware_fleet:
   - cluster_or_fleet: TPU v4 Pods (Optical 3D Torus)
-    accelerators: Google TPU v4 (32 GiB HBM2/chip; 128x128 MXU x2 TensorCores + SparseCores)
+    accelerators: Google TPU v4 (275 TFLOPs BF16, 32 GiB HBM2/chip, 1,200 GB/s BW; 128x128 MXU x2 TensorCores x4 MXUs/core + SparseCores)
     scale: 4,096 chips/pod (PaLM 540B used 6,144 via 2x3,072; Gemini 1.5 used multiple 4,096-chip pods; Gemma 3 12B used 6,144)
     interconnect: Optical ICI with 3D-MEMS Optical Circuit Switches (OCS) in reconfigurable 3D torus; Jupiter DCN cross-pod
     frameworks:
@@ -45,9 +45,9 @@ hardware_fleet:
       - AlphaFold 3
     evidence_tier: T3_production_adopted
   - cluster_or_fleet: TPU v5e Pods
-    accelerators: Google TPU v5e (~197 TFLOPs BF16 est., 16 GiB HBM, ~819 GB/s BW, 128x128 MXU)
-    scale: 256 chips/pod (Gemma 2 2B used 512; Gemma 3 4B used 2,048 across slices)
-    interconnect: 2D torus ICI + Jupiter DCN
+    accelerators: Google TPU v5e (197 TFLOPs BF16, 16 GiB HBM, 819 GB/s BW, 128x128 MXU, 1 TensorCore / 4 MXUs, 0 SparseCores)
+    scale: 256 chips/pod (Gemma 2 2B and Gemma 3 1B used 512 across 2 pods; Gemma 3 4B used 2,048 across slices)
+    interconnect: 400 GB/s bidir ICI/chip in 2D torus + Jupiter DCN
     frameworks:
       - JAX / XLA
       - Pathways
@@ -59,8 +59,8 @@ hardware_fleet:
       - Gemma 3 1B / 4B
     evidence_tier: T3_production_adopted
   - cluster_or_fleet: TPU v5p Multi-Pod Frontier Fleet
-    accelerators: Google TPU v5p (459 TFLOPs BF16, 95 GiB usable HBM / 96 GiB physical, 2,765 GB/s BW, 128x128 MXU)
-    scale: 8,960 chips/pod (multiple 8,960-chip pods across datacenters for Gemini 2.5; 6,144 chips for Gemma 2/3 27B)
+    accelerators: Google TPU v5p (459 TFLOPs BF16, 95 GiB usable HBM / 96 GiB physical, 2,765 GB/s BW, 128x128 MXU, 2 TensorCores x 4 MXUs)
+    scale: 8,960 chips/pod (6,144 max single Cloud TPU job; multiple 8,960-chip pods across datacenters for Gemini 2.5; 6,144 chips for Gemma 2/3 27B)
     interconnect: 1,200 GB/s ICI (4,800 Gbps/chip) 3D torus + 3D-MEMS OCS + multi-datacenter Pathways DCN
     frameworks:
       - JAX / XLA
@@ -73,7 +73,7 @@ hardware_fleet:
       - Gemma 3 27B
     evidence_tier: T3_production_adopted
   - cluster_or_fleet: TPU v6e (Trillium) Fleet
-    accelerators: Google TPU v6e (918 TFLOPs BF16, 32 GiB HBM / 31.25 GiB usable, 1,638 GB/s BW, 256x256 MXU)
+    accelerators: Google TPU v6e (918 TFLOPs BF16, 32 GiB HBM / 31.25 GiB usable, 1,638 GB/s BW, 256x256 MXU, 1 TensorCore x 2 MXUs)
     scale: 256 chips/pod
     interconnect: 800 GB/s ICI per chip in 2D torus + Jupiter DCN
     frameworks:
@@ -85,9 +85,9 @@ hardware_fleet:
       - Mainstream training & serving fleet
     evidence_tier: T3_production_adopted
   - cluster_or_fleet: TPU v7 (Ironwood / TPU7x) Pods
-    accelerators: Google TPU v7 (4,614 TFLOPs FP8 / 2,307 TFLOPs BF16, 192 GB HBM3E, 7,380 GB/s BW, 256x256 MXU + native FP8)
-    scale: Up to 9,216 chips/pod (42.5 exaflops FP8, 1.77 PB HBM3E/pod); Gemini 3 exact pod count undisclosed
-    interconnect: High-speed ICI + 3D-MEMS OCS in 3D torus + host-bypass RDMA
+    accelerators: Google TPU v7 (4,614 TFLOPs FP8 / 2,307 TFLOPs BF16, 192 GiB HBM3E, 7,380 GB/s BW, 256x256 MXU + native FP8, 2 TensorCores, 4 SparseCores)
+    scale: Up to 9,216 chips/pod (42.5 exaflops FP8, 1.69 PiB / ~1.90 PB decimal HBM3E/pod); Gemini 3 exact pod count and deployment mapping undisclosed (T4; silicon specs are T3 official docs)
+    interconnect: 1,200 GB/s bidir ICI/chip + 3D-MEMS OCS in 3D torus + 100 Gbps DCN/chip + host-bypass RDMA
     frameworks:
       - JAX / XLA
       - Pathways
@@ -165,15 +165,18 @@ sources:
   - title: Gemma 3 Technical Report
     url: https://arxiv.org/abs/2503.19786
     kind: paper
-  - title: Gemini 2.5 Technical Report
+  - title: "Gemini 2.5: Pushing the Frontier with Advanced Reasoning, Multimodality, Long Context, and Next Generation Agentic Capabilities"
     url: https://arxiv.org/abs/2507.06261
     kind: paper
-  - title: Decoupled DiLoCo — Resilient Distributed Pre-training
+  - title: Decoupled DiLoCo for Resilient Distributed Pre-training
     url: https://arxiv.org/abs/2604.21428
     kind: paper
   - title: MaxText Open-Source JAX/TPU Training Framework
     url: https://github.com/AI-Hypercomputer/maxtext
     kind: repository
+  - title: Google Cloud TPU v5e Documentation
+    url: https://cloud.google.com/tpu/docs/v5e
+    kind: docs
   - title: Google Cloud TPU v5p Documentation
     url: https://cloud.google.com/tpu/docs/v5p
     kind: docs
@@ -191,18 +194,18 @@ Google DeepMind is the only major frontier lab operating end-to-end vertical co-
 
 | TPU Gen | Peak Compute / Chip | HBM / Chip | HBM BW / Chip | MXU Array | ICI Interconnect | Max Pod Size | Topology | Evidence |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **TPU v4** | ~2.1× TPU v3 perf; 2.7× perf/W | 32 GiB HBM2 | High HBM2 BW | 128×128 (×2 TensorCores + SparseCores) | Optical ICI + 3D-MEMS OCS (<5% cost, <3% power) | **4,096 chips** | Reconfigurable 3D Torus | T2/T3 |
-| **TPU v5e** | ~197 TFLOPs BF16 (est.) | 16 GiB | ~819 GB/s | 128×128 | Lower-tier ICI | **256 chips** | 2D Torus | T3/T4 |
-| **TPU v5p** | **459 TFLOPs BF16** | **95 GiB** usable (96 GiB physical) | **2,765 GB/s** | 128×128 (16,384 MACs/cycle) | **1,200 GB/s** (4,800 Gbps/chip) | **8,960 chips** | 3D Torus + OCS | T3 |
-| **TPU v6e (Trillium)** | **918 TFLOPs BF16** | **32 GiB** (31.25 GiB usable) | **1,638 GB/s** | **256×256** (65,536 MACs/cycle) | **800 GB/s** / chip | **256 chips** | 2D Torus | T3 |
-| **TPU v7 (Ironwood)** | **4,614 TFLOPs FP8** / **2,307 TFLOPs BF16** (42.5 EF FP8/pod) | **192 GB HBM3E** (1.77 PB/pod) | **7,380 GB/s** | **256×256** + native **FP8** | High-speed ICI + OCS + host-bypass RDMA | **9,216 chips** | 3D Torus + OCS | T3 |
+| **TPU v4** | 275 TFLOPs BF16 (~2.1× TPU v3 perf; 2.7× perf/W) | 32 GiB HBM2 | 1,200 GB/s | 128×128 (2 TensorCores × 4 MXUs = 8 MXUs + SparseCores) | Optical ICI + 3D-MEMS OCS (<5% cost, <3% power) | **4,096 chips** | Reconfigurable 3D Torus | T2/T3 |
+| **TPU v5e** | **197 TFLOPs BF16** | **16 GiB** | **819 GB/s** | 128×128 (1 TensorCore, 4 MXUs, 0 SparseCores) | **400 GB/s** bidir ICI | **256 chips** | 2D Torus | T3 |
+| **TPU v5p** | **459 TFLOPs BF16** | **95 GiB** usable (96 GiB physical) | **2,765 GB/s** | 128×128 (2 TensorCores × 4 MXUs = 8 MXUs; 16,384 MACs/cycle) | **1,200 GB/s** (4,800 Gbps/chip) | **8,960 chips** (6,144 max public Cloud job) | 3D Torus + OCS | T3 |
+| **TPU v6e (Trillium)** | **918 TFLOPs BF16** | **32 GiB** (31.25 GiB usable) | **1,638 GB/s** | **256×256** (1 TensorCore × 2 MXUs = 2 MXUs; 65,536 MACs/cycle) | **800 GB/s** / chip | **256 chips** | 2D Torus | T3 |
+| **TPU v7 (Ironwood)** | **4,614 TFLOPs FP8** / **2,307 TFLOPs BF16** (42.5 EF FP8/pod) | **192 GiB HBM3E** (1.69 PiB / ~1.90 PB decimal per pod) | **7,380 GB/s** | **256×256** + native **FP8** (2 TensorCores, 4 SparseCores) | **1,200 GB/s** bidir ICI + OCS + 100 Gbps DCN + host-bypass RDMA | **9,216 chips** | 3D Torus + OCS | T3 (silicon) / T4 (Gemini 3 mapping) |
 
 ### Flagship Run-to-Pod Mapping
 - **PaLM 540B (2022):** 6,144 TPU v4 chips across 2 × 3,072-chip pods (12-way TP + in-pod DP + host DP across pods).
 - **Gemini 1.0 (2023):** Multiple TPU v4 and v5e pods across datacenters (exact total chip count undisclosed).
 - **Gemini 1.5 (2024):** Multiple 4,096-chip TPU v4 pods across multiple datacenters.
-- **Gemma 2 (2024):** 2B on 512 TPU v5e (2×16×16); 9B on 4,096 TPU v4 (8×16×32); 27B on 6,144 TPU v5p (8×24×32).
-- **Gemma 3 (2025):** 1B on 512 TPU v5e (16×16×2, 2T tokens); 4B on 2,048 TPU v5e (16×16×8, 4T); 12B on 6,144 TPU v4 (16×16×24, 12T); 27B on 6,144 TPU v5p (24×8×32, 14T).
+- **Gemma 2 (2024):** Physical 3D torus shapes — 2B on 512 TPU v5e (2×16×16, multi-pod over 256-chip max pod); 9B on 4,096 TPU v4 (8×16×32); 27B on 6,144 TPU v5p (8×24×32).
+- **Gemma 3 (2025):** Logical `(Data, Seq, Replica)` sharding axes (Table 2, not physical torus shapes) — 1B on 512 TPU v5e (D=16, S=16, R=2; 2T tokens, multi-pod); 4B on 2,048 TPU v5e (D=16, S=16, R=8; 4T, multi-pod); 12B on 6,144 TPU v4 (D=16, S=16, R=24; 12T); 27B on 6,144 TPU v5p (D=24, S=8, R=32; 14T).
 - **Gemini 2.5 (2025):** Multiple 8,960-chip TPU v5p pods across multiple datacenters.
 - **Gemini 3 (2025–2026):** Deployed across TPU v7 (Ironwood) alongside v5p/v6e fleet (exact pod counts undisclosed).
 
@@ -219,7 +222,7 @@ Google DeepMind is the only major frontier lab operating end-to-end vertical co-
 - **Split-Phase SDC Detection + Deterministic Replay (`arXiv:2507.06261`):** Pathways' central controller triggers parallel "remote python" worker checks; anomalous steps invoke immediate **deterministic replay with per-device intermediate checksum comparisons**, pinning intermittent silent data corruption (SDC) to specific hardware within **minutes** instead of hours.
 - **Gemma 2 → Gemma 3 Architectural Shift:**
   - *Gemma 2:* 1:1 local (4,096) / global (8,192) interleaving, **sandwich RMSNorm** (pre + post norm around attention and FFN), attention logit soft-capping (**50.0**) and final logit soft-capping (**30.0**), and logit distillation for 2B/9B.
-  - *Gemma 3:* Switched to **5:1** local (1,024) / global interleaving with **decoupled RoPE bases (`10K` local, `1M` global)**; replaced attention soft-capping with **QK-Norm** for FlashAttention compatibility; added **Pan & Scan** adaptive cropping over a frozen **400M SigLIP** (`896×896`, 256 soft tokens/crop); trained with **256-logit sampled teacher distillation** and a **5,000-step QAT cooldown** targeting int4 per-channel, int4 per-block, and switched FP8.
+  - *Gemma 3:* Switched to **5:1** local (1,024) / global interleaving with **decoupled RoPE bases (`10K` local, `1M` global)**; replaced attention soft-capping with **QK-Norm** for FlashAttention compatibility; added inference-time **Pan & Scan** adaptive cropping over a frozen **417M SigLIP** (`896×896`, 256 soft tokens/crop); trained with **256-logit sampled teacher distillation** and a **5,000-step QAT cooldown** targeting int4 per-channel, int4 per-block, and switched FP8.
 - **Gemma 3n Efficiency Stack:** Combines **MatFormer** nested FFN-sliced supernets (e.g., E2B nested inside E4B), **Mix'n'Match** per-layer slicing/skipping (extracting intermediate E3B Pareto points without retraining), and **Per-Layer Embeddings (PLE)** — decoupled token-enhancement embedding tables streamed from fast host/storage per layer instead of consuming scarce accelerator VRAM.
 - **Low-Communication WAN Pre-Training (DiLoCo Lineage):** Progresses from **DiLoCo** (`H=500` inner AdamW steps across 8 islands + outer Nesterov momentum, **500× less communication**) → **Streaming DiLoCo** (overlapping sequential parameter-fragment sync with low-bit quantized outer deltas) → **Decoupled DiLoCo** (asynchronous island-to-synchronizer merging with minimum quorum and adaptive grace windows to tolerate stragglers and dead islands).
 - **AlphaFold 3 Training Details:** 4-block MSA embedder + 48-block Pairformer (`c_z=128`, `c_s=384`) + EDM-style all-atom diffusion with random rigid augmentation (dropping hard SE(3) equivariance), **per-example global gradient norm clipping at `0.1`** in mini-batch 128, LeCun variance-scaling init, and **cross-distillation from AlphaFold-Multimer v2.3** to suppress spurious helices in intrinsically disordered regions (IDRs).

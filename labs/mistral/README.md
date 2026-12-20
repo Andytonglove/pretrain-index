@@ -19,7 +19,7 @@ flagship_models:
   - Mistral Large 3 675B/41B (2025)
   - Ministral 3 3B/8B/14B (2025-2026)
   - Devstral 2 24B/123B (2025)
-summary: European frontier lab shifting from multi-cloud H100/H200 clusters (CoreWeave, Azure, Oracle, Scaleway) to sovereign Mistral Compute (18K Grace Blackwell in France), known for SWA+rolling KV, dropless Mixtral MoE, Pixtral RoPE-2D, Tekken 131K, Cascade Distillation, and the 3,000-H200 Mistral Large 3 MoE+MLA pivot.
+summary: European frontier lab shifting from multi-cloud H100/H200 clusters (CoreWeave, Azure, Oracle, Scaleway) to sovereign Mistral Compute (18K Grace Blackwell VivaTech platform announcement; ~13.8K GB300 at Eclairion, France), known for SWA+rolling KV, dropless Mixtral MoE, Pixtral RoPE-2D, Tekken 131K, Cascade Distillation, and the 3,000-H200 Mistral Large 3 MoE+MLA pivot.
 hardware_fleet:
   - cluster_or_fleet: Multi-Cloud Training Fleet (CoreWeave, Microsoft Azure, Oracle, Scaleway)
     accelerators: NVIDIA A100 / H100 / H200
@@ -52,9 +52,9 @@ hardware_fleet:
     models:
       - Mistral Large 3 (675B total / 41B active)
     evidence_tier: T3_production_adopted
-  - cluster_or_fleet: Mistral Compute (Sovereign EU AI Cloud, Essonne / Bruyeres-le-Chatel, France)
-    accelerators: NVIDIA Grace Blackwell
-    scale: 18,000 chips (announced 2025 buildout)
+  - cluster_or_fleet: Mistral Compute (Sovereign EU AI Cloud, France; incl. Eclairion, Bruyeres-le-Chatel / Essonne)
+    accelerators: NVIDIA Grace Blackwell (incl. ~13,800 GB300 GPUs at Eclairion)
+    scale: 18,000 Grace Blackwell chips (VivaTech June 2025 platform announcement); ~13,800 GB300 GPUs financed for Eclairion facility
     interconnect: Blackwell NVLink + InfiniBand
     frameworks:
       - Sovereign EU bare-metal / PaaS stack
@@ -113,7 +113,7 @@ Mistral AI exemplifies a capital-efficient multi-cloud training strategy pivotin
 
 - **Multi-Cloud Training Fleet (2023–2025):** Early open-weight and commercial models (`Mistral 7B`, `Mixtral 8×7B/8×22B`, `Codestral 22B`, `Mistral Large 2`, `Pixtral 12B`, `Mistral Small 3/3.1`, `Magistral`, `Ministral 3`, `Devstral 2`) trained across multi-cloud GPU partners including **CoreWeave**, **Microsoft Azure**, **Oracle**, and **Scaleway** (sovereign French pods). Per-run GPU counts, node topologies, and storage fabrics for most early models remain undisclosed.
 - **Mistral Large 3 Training Cluster (Dec 2025):** Mistral AI disclosed training its flagship `675B` total / `41B` active sparse MoE multimodal model (`~673B` LLM + `~2.5B` vision encoder, `256K` context) from scratch on **3,000 NVIDIA H200 GPUs**, shipping native **FP8** and **NVFP4** (`llm-compressor`) checkpoints under Apache 2.0.
-- **Mistral Compute (Sovereign Buildout, 2025–2026):** Announced in partnership with NVIDIA at **Essonne / Bruyères-le-Châtel, France**, deploying **18,000 NVIDIA Grace Blackwell** chips for sovereign EU AI cloud training and inference alongside ecosystem alignment with Scaleway, CoreWeave, and Azure.
+- **Mistral Compute (Sovereign Buildout, 2025–2026):** At **VivaTech June 2025**, Mistral and NVIDIA announced **18,000 NVIDIA Grace Blackwell** chips under the broader **Mistral Compute** sovereign EU AI cloud platform (alongside ecosystem alignment with Scaleway, CoreWeave, and Azure). Separately, the **\$830M debt-financed Eclairion data center cluster at Bruyères-le-Châtel (Essonne), France** is specifically reported at **`~13,800` NVIDIA GB300 GPUs**.
 - **Training Stack:** Combines a custom PyTorch/FP8 stack, **NVIDIA Megatron-LM / NeMo** (co-developed `Mistral NeMo 12B` with NVIDIA), **MegaBlocks / grouped-GEMM** dropless MoE kernels, and the open **`mistral-common`** repository housing the Tekken tokenizer and multimodal packing rules.
 
 ## Niche & Signature Pre-Training Techniques
@@ -123,7 +123,7 @@ Mistral AI exemplifies a capital-efficient multi-cloud training strategy pivotin
    - Stores KV states modulo `W` (`i mod W`), bounding cache memory to constant `W` (up to **8× smaller KV cache** at `32K` sequence length), paired with `W`-sized chunked pre-fill to prevent quadratic memory spikes.
 2. **Dropless Coarse-to-Granular MoE Evolution (`Mixtral` → `Mistral Large 3`):**
    - **Mixtral 8×7B (`~47B/13B`) & 8×22B (`141B/39B`):** Popularized dropless top-2 sparse MoE via `MegaBlocks`-style block-sparse / grouped GEMM kernels (zero capacity-factor token dropping).
-   - **Mistral Large 3 Architectural Pivot (`675B/41B`, Dec 2025):** Pivoted away from both coarse 8-expert Mixtral FFNs and dense `123B` Mistral Large 2 to a **DeepSeek-V3-style fine-grained MoE** (`128` routed experts + shared expert(s)) paired with **Multi-head Latent Attention (MLA)** and `256K` context — trained on `3,000 H200` GPUs.
+   - **Mistral Large 3 Architectural Pivot (`675B/41B`, Dec 2025):** Pivoted away from both coarse 8-expert Mixtral FFNs and dense `123B` Mistral Large 2 to a **DeepSeek-V3-style fine-grained MoE** (`128` routed experts, **top-4 active + `1` shared expert**, `first_k_dense_replace=3` per `params.json`) paired with **Multi-head Latent Attention (MLA)** (`kv_lora_rank=512`) and `256K` served context (`max_position_embeddings=294912`) — trained on `3,000 H200` GPUs.
 3. **Pixtral-ViT Native Variable-Aspect-Ratio `RoPE-2D` Packing (`Pixtral 12B`):**
    - Trained a **`400M` vision encoder from scratch** (`16×16` patches, up to `1024×1024`+ native resolution with **zero square resizing or tiling distortion**).
    - Replaces fixed learned positional grids with **2D Rotary Position Embeddings (`RoPE-2D`)** across `(x, y)` coordinates, inserts explicit **`[IMAGE BREAK]`** row delimiters and **`[IMAGE END]`** markers into flattened sequences, and applies **block-diagonal attention masks** so packed images never cross-attend.
@@ -142,11 +142,11 @@ Mistral AI exemplifies a capital-efficient multi-cloud training strategy pivotin
 ## Operational Reliability & Cluster Lessons
 
 - **Efficiency at Moderate Scale:** Training `Mistral Large 3` (`675B/41B` MoE + MLA + `2.5B` vision encoder) from scratch on **`3,000` H200 GPUs** — far fewer Hopper chips than 100K-GPU hyperscaler runs — illustrates the throughput leverage of granular MoE + MLA + FP8/NVFP4 co-design.
-- **Sovereign Buildout Economics:** Transitioning from multi-cloud rental bursts (CoreWeave, Azure, Oracle, Scaleway) to dedicated **18,000 Grace Blackwell** capacity in France reflects both European regulatory sovereignty and long-horizon H200/Blackwell cluster supply control.
+- **Sovereign Buildout Economics:** Transitioning from multi-cloud rental bursts (CoreWeave, Azure, Oracle, Scaleway) to dedicated **Mistral Compute** capacity in France (**18,000** Grace Blackwell announced at VivaTech June 2025; **`~13,800`** GB300 GPUs financed for the Eclairion Bruyères-le-Châtel facility) reflects both European regulatory sovereignty and long-horizon H200/Blackwell cluster supply control.
 - **Undisclosed Operational Metrics:** Mistral AI has **not** publicly disclosed hardware failure rates, MTBF, silent-data-corruption (SDC) mitigations, checkpointing cadence, or goodput percentages for any of its training runs.
 
 ## Disclosure Boundaries
 
 - **Primary Verified Disclosures (`T3`):** `Mistral 7B` SWA/rolling buffer (`arXiv:2310.06825`), `Mixtral 8×7B` dropless MoE (`arXiv:2401.04088`), `Pixtral 12B` `400M` RoPE-2D ViT + `[IMAGE BREAK]`/`[IMAGE END]` (`arXiv:2410.07073`), `Tekken` `131K` compression (`mistralai/mistral-common`), `Magistral` pure-RL GRPO (`arXiv:2506.10910`), and `Ministral 3` Cascade Distillation (`arXiv:2601.08584`).
-- **Official Announcements (Titles/Summaries Search-Verified):** `Mistral Large 3` (`675B/41B`, `3,000` H200, FP8/NVFP4, Apache 2.0, Dec 2025), `Mixtral 8×22B` (`141B/39B`, Apr 2024), `Codestral 22B`, `Mistral NeMo 12B` FP8 co-development with NVIDIA, `Mistral Large 2` (`123B`), `Mistral Small 3/3.1` (`24B`), `Devstral 2` (`24B`/`123B`, `65.8%`/`72.2%` SWE-bench Verified), and **Mistral Compute** (`18,000` Grace Blackwell, Essonne, France — `T4` until cluster benchmarks publish).
+- **Official Announcements (Titles/Summaries Search-Verified):** `Mistral Large 3` (`675B/41B`, `3,000` H200, FP8/NVFP4, Apache 2.0, Dec 2025), `Mixtral 8×22B` (`141B/39B`, Apr 2024), `Codestral 22B`, `Mistral NeMo 12B` FP8 co-development with NVIDIA, `Mistral Large 2` (`123B`), `Mistral Small 3/3.1` (`24B`), `Devstral 2` (`24B` `Devstral Small 2` `68.0%` official blog / `65.8%` in some downstream mirrors; `123B` `72.2%` SWE-bench Verified), and **Mistral Compute** (`18,000` Grace Blackwell VivaTech June 2025 platform announcement; `~13,800` GB300 GPUs financed for Eclairion at Bruyères-le-Châtel / Essonne — `T4` until cluster benchmarks publish).
 - **Undisclosed:** Token budgets for `Mistral 7B`, `Mixtral`, `Mistral Large 2/3`, exact expert-routing/load-balance hyperparameters for `Mistral Large 3`, interconnect switch topologies, and cluster reliability/goodput telemetry.

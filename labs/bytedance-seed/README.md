@@ -4,7 +4,7 @@ name: ByteDance Seed (Doubao / Volcengine)
 region: China
 openness: hybrid
 primary_accelerators:
-  - NVIDIA Hopper GPUs (MegaScale-MoE 1,440 GPUs)
+  - NVIDIA H800 (Hopper) GPUs (MegaScale-MoE 1,440 GPUs)
   - Heterogeneous GPU/CPU fleets (12,288-GPU MegaScale & 10,000-GPU COMET clusters)
 interconnects:
   - High-speed RDMA / InfiniBand / NVLink (multi-plane datacenter fabrics)
@@ -30,8 +30,8 @@ hardware_fleet:
       - 175B dense LLM (55.2% MFU, 1.34x vs Megatron-LM)
     evidence_tier: T3_production_adopted
   - cluster_or_fleet: MegaScale-MoE & COMET Hopper Clusters
-    accelerators: NVIDIA Hopper GPUs
-    scale: 1,440 Hopper GPUs (MegaScale-MoE); 10,000-GPU-scale production clusters (COMET/Flux)
+    accelerators: NVIDIA H800 (Hopper) GPUs
+    scale: 1,440 H800 GPUs (MegaScale-MoE); 10,000-GPU-scale production clusters (COMET/Flux)
     interconnect: NVLink + high-speed RDMA fabric
     frameworks:
       - MegaScale-MoE (FP8 E4M3 comm compression)
@@ -65,13 +65,13 @@ sources:
   - title: BytePS Repository
     url: https://github.com/bytedance/byteps
     kind: repository
-  - title: MegaScale — Scaling Large Language Model Training to More Than 10,000 GPUs (NSDI '24)
+  - title: "MegaScale: Scaling Large Language Model Training to More Than 10,000 GPUs"
     url: https://arxiv.org/abs/2402.15627
     kind: paper
   - title: MegaScale USENIX NSDI '24 Presentation
     url: https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng
     kind: talk
-  - title: ByteCheckpoint — A Unified Checkpointing System for Large Foundation Model Development (NSDI '25)
+  - title: "ByteCheckpoint: A Unified Checkpointing System for Large Foundation Model Development"
     url: https://arxiv.org/abs/2407.20143
     kind: paper
   - title: ByteCheckpoint USENIX NSDI '25 Presentation
@@ -80,43 +80,43 @@ sources:
   - title: ByteCheckpoint Repository
     url: https://github.com/ByteDance-Seed/ByteCheckpoint
     kind: repository
-  - title: COMET — Fine-grained Computation-communication Overlapping for Mixture-of-Experts
+  - title: "Comet: Fine-grained Computation-communication Overlapping for Mixture-of-Experts"
     url: https://arxiv.org/abs/2502.19811
     kind: paper
   - title: ByteDance Flux Repository (COMET)
     url: https://github.com/bytedance/flux
     kind: repository
-  - title: MegaScale-MoE — Large-Scale Communication-Efficient Training of Mixture-of-Experts Models
+  - title: "MegaScale-MoE: Large-Scale Communication-Efficient Training of Mixture-of-Experts Models in Production"
     url: https://arxiv.org/abs/2505.11432
     kind: paper
-  - title: veScale — An Eager-Mode SPMD Distributed Framework
+  - title: "veScale: Consistent and Efficient Tensor Programming with Eager-Mode SPMD"
     url: https://arxiv.org/abs/2509.07003
     kind: paper
-  - title: veScale-FSDP — Flexible Sharding with RaggedShard
+  - title: "veScale-FSDP: Flexible and High-Performance FSDP at Scale"
     url: https://arxiv.org/abs/2602.22437
     kind: paper
   - title: Volcengine veScale Repository
     url: https://github.com/volcengine/veScale
     kind: repository
-  - title: UltraMem — Scaling Extreme-Sparsity Memory Networks
+  - title: Ultra-Sparse Memory Network
     url: https://arxiv.org/abs/2411.12364
     kind: paper
-  - title: UltraMemV2 — Memory Networks Scaling to 120B Parameters with Superior Long-Context Learning
+  - title: "UltraMemV2: Memory Networks Scaling to 120B Parameters with Superior Long-Context Learning"
     url: https://arxiv.org/abs/2508.18756
     kind: paper
   - title: Hyper-Connections
     url: https://arxiv.org/abs/2409.19606
     kind: paper
-  - title: Frac-Connections — Fractional Extension of Hyper-Connections
+  - title: "Frac-Connections: Fractional Extension of Hyper-Connections"
     url: https://arxiv.org/abs/2503.14125
     kind: paper
   - title: Doubao-1.5-Pro Official Technical Overview
     url: https://seed.bytedance.com/en/special/doubao_1_5_pro
     kind: blog
-  - title: Seed1.5-Thinking Technical Report
+  - title: "Seed1.5-Thinking: Advancing Superb Reasoning Models with Reinforcement Learning"
     url: https://arxiv.org/abs/2504.13914
     kind: paper
-  - title: Seed-Coder Technical Report
+  - title: "Seed-Coder: Let the Code Model Curate Data for Itself"
     url: https://arxiv.org/abs/2506.03524
     kind: paper
 ---
@@ -128,7 +128,7 @@ ByteDance Seed and Volcengine publish some of the most rigorous systems papers i
 - **BytePS (`OSDI '20`):** Foundational hybrid Parameter Server + All-Reduce engine reclaiming spare host CPU and NIC bandwidth on heterogeneous GPU/CPU clusters.
 - **MegaScale (`arXiv:2402.15627`, USENIX NSDI '24):** Trained a **`175B` dense LLM on `12,288` GPUs** at **`55.2%` MFU** (`1.34x` vs. Megatron-LM), maintaining **`>90%` effective training time rate (ETR)** through algorithmic-system co-design, Redis non-blocking initialization, tree-based shared-memory data loading, and microsecond CUDA Event monitoring.
 - **ByteCheckpoint (`arXiv:2407.20143`, USENIX NSDI '25, `ByteDance-Seed/ByteCheckpoint`):** Production unified checkpointing system using a parallelism-agnostic `.metadata`/`.distcp` layout for **load-time resharding** across TP/PP/FSDP and cluster sizes, plus pinned-RAM D2H copies and async I/O. Achieves an average **`54.20x`** reduction in runtime checkpoint stalls and up to **`9.96x` save / `8.80x` load** speedup. *(Explicit disambiguation: **ByteCheckpoint** is ByteDance's NSDI '25 system; **`FlashCheckpoint`** is a separate feature from **Ant Group / DLRover**, not ByteDance.)*
-- **COMET / `bytedance/flux` (`arXiv:2502.19811`) & MegaScale-MoE (`arXiv:2505.11432`):** Deployed across **10,000-GPU-scale** MoE clusters (`COMET` targets MoE comm consuming up to **47%** of step time, delivering **`1.96x` MoE layer** / **`1.71x` end-to-end** speedup). `MegaScale-MoE` scaled a **`352B` MoE** on **`1,440` NVIDIA Hopper GPUs** to **`1.41M` tokens/s** (`1.88x` vs. Megatron-LM; MFU `32.48% -> 27.89%` scaling down micro-batches).
+- **COMET / `bytedance/flux` (`arXiv:2502.19811`) & MegaScale-MoE (`arXiv:2505.11432`):** Deployed across **10,000-GPU-scale** MoE clusters (`COMET` targets MoE comm consuming up to **47%** of step time, delivering **`1.96x` MoE layer** / **`1.71x` end-to-end** speedup). `MegaScale-MoE` scaled a **`352B` MoE** on **`1,440` NVIDIA H800 (Hopper) GPUs** (abstract says Hopper; Figure 12 explicitly names `NVIDIA H800 GPUs`) to **`1.41M` tokens/s** (`1.88x` vs. Megatron-LM; Table 3 MFU drops `32.48% -> 27.89%` under **strong scaling up the GPU count** at fixed global batch size `720`, leaving fewer micro-batches per pipeline and increasing pipeline bubbles).
 - **`veScale` (`arXiv:2509.07003`) & `veScale-FSDP` (`arXiv:2602.22437`):** Eager-mode SPMD with single-device-equivalent **distributed RNG** (up to **`2.2x`** vs. TorchTitan, **`-78.4%`** code complexity). `veScale-FSDP` introduces **`RaggedShard`** for zero-copy FSDP supporting block-wise quantization and non-element-wise optimizers (Shampoo, Muon), reaching **`+5% to +66%` throughput** and **`-16% to -30%` memory** across tens of thousands of GPUs.
 
 ## Niche & Signature Pre-Training Techniques
@@ -148,5 +148,5 @@ ByteDance Seed and Volcengine publish some of the most rigorous systems papers i
 
 ## Disclosure Boundaries
 
-- **Primary verified (`T1`–`T3`):** `BytePS` (OSDI '20), `MegaScale` (`12,288` GPUs, `175B` dense, `55.2%` MFU, `1.34x` vs. Megatron-LM, `<5s`/`<30s` Redis init, `<10 min` diag, `<15 min` catch-up, `>90%` ETR), `ByteCheckpoint` (`54.20x` avg stall reduction, `9.96x` save / `8.80x` load), `COMET` (`1.96x` layer / `1.71x` e2e on 10K-scale clusters), `MegaScale-MoE` (`1,440` Hopper GPUs, `352B` MoE, `1.41M tok/s`, FP8 E4M3 comm), `veScale` (`2.2x` vs. TorchTitan, `-78.4%` LOC), `veScale-FSDP` (`RaggedShard`, `+5%–66%` throughput, `-16%–30%` memory), `Doubao-1.5-Pro` (`~7x` leverage, 4-quadrant serving, `~60%` Chunk-PP TC util), `UltraMemV2` (`120B/2.5B`, `+1.6/+6.2/+7.9`), `HC`/`Frac-Connections` (`7B` MoE / `3T`), `Seed1.5-Thinking` (`200B/20B`), and `Seed-Coder` (`8B`).
+- **Primary verified (`T1`–`T3`):** `BytePS` (OSDI '20), `MegaScale` (`12,288` GPUs, `175B` dense, `55.2%` MFU, `1.34x` vs. Megatron-LM, `<5s`/`<30s` Redis init, `<10 min` diag, `<15 min` catch-up, `>90%` ETR), `ByteCheckpoint` (`54.20x` avg stall reduction, `9.96x` save / `8.80x` load), `COMET` (`1.96x` layer / `1.71x` e2e on 10K-scale clusters), `MegaScale-MoE` (`1,440` H800/Hopper GPUs, `352B` MoE, `1.41M tok/s`, FP8 E4M3 comm), `veScale` (`2.2x` vs. TorchTitan, `-78.4%` LOC), `veScale-FSDP` (`RaggedShard`, `+5%–66%` throughput, `-16%–30%` memory), `Doubao-1.5-Pro` (`~7x` leverage, 4-quadrant serving, `~60%` Chunk-PP TC util), `UltraMemV2` (`120B/2.5B`, `+1.6/+6.2/+7.9`), `HC`/`Frac-Connections` (`7B` MoE / `3T`), `Seed1.5-Thinking` (`200B/20B`), and `Seed-Coder` (`8B`).
 - **Explicitly undisclosed:** Exact GPU counts, switch/NIC models, total pre-training token counts, and raw hardware fault rates for `Doubao-1.5-Pro` and `Seed1.5-Thinking`. Note also that ByteDance's models are mostly closed-weights API products alongside selective open-source systems/models (`Seed-Coder`, `ByteCheckpoint`, `flux`, `veScale`).

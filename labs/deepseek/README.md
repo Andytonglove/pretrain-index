@@ -52,7 +52,7 @@ hardware_fleet:
     evidence_tier: T3_production_adopted
   - cluster_or_fleet: DeepSeek-V4 / V4.1-Flash Fleet
     accelerators: Undisclosed (V3.1+ UE8M0 aligned for next-gen domestic Chinese chips & DeepGEMM)
-    scale: Undisclosed (>32T pre-training tokens)
+    scale: Undisclosed (32T V4-Flash, 33T V4-Pro, 45T multimodal V4.1-Flash tokens)
     interconnect: Undisclosed
     frameworks:
       - DeepGEMM (UE8M0 microscaling)
@@ -60,7 +60,7 @@ hardware_fleet:
     models:
       - DeepSeek-V4-Pro (1.6T/49B)
       - DeepSeek-V4-Flash (284B/13B)
-      - DeepSeek-V4.1-Flash
+      - DeepSeek-V4.1-Flash (552B / 8B prefill, 16B decode)
     evidence_tier: T3_production_adopted
 signature_techniques:
   - multi-head-latent-attention
@@ -81,52 +81,55 @@ recipes:
   - deepseek-v3-stack
   - deepseek-v3-2-stack
 sources:
-  - title: Fire-Flyer AI-HPC — A Cost-Effective Software-Hardware Co-Design for Deep Learning
+  - title: "Fire-Flyer AI-HPC: A Cost-Effective Software-Hardware Co-Design for Deep Learning"
     url: https://arxiv.org/abs/2408.14158
     kind: paper
-  - title: DeepSeek-LLM Technical Report
+  - title: "DeepSeek LLM: Scaling Open-Source Language Models with Longtermism"
     url: https://arxiv.org/abs/2401.02954
     kind: paper
-  - title: DeepSeek-V2 Technical Report
+  - title: "DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model"
     url: https://arxiv.org/abs/2405.04434
     kind: paper
   - title: DeepSeek-V3 Technical Report
     url: https://arxiv.org/abs/2412.19437
     kind: paper
-  - title: DeepSeek-R1 Technical Report
+  - title: "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning"
     url: https://arxiv.org/abs/2501.12948
     kind: paper
-  - title: Insights into DeepSeek-V3 — Scaling Challenges and Reflections on Hardware for AI Architectures (ISCA '25)
+  - title: "Insights into DeepSeek-V3: Scaling Challenges and Reflections on Hardware for AI Architectures"
     url: https://arxiv.org/abs/2505.09343
     kind: paper
-  - title: Native Sparse Attention (NSA)
+  - title: "Native Sparse Attention: Hardware-Aligned and Natively Trainable Sparse Attention"
     url: https://arxiv.org/abs/2502.11089
     kind: paper
-  - title: DeepSeek-V3.2 Technical Report
+  - title: "DeepSeek-V3.2: Pushing the Frontier of Open Large Language Models"
     url: https://arxiv.org/abs/2512.02556
     kind: paper
-  - title: mHC — Manifold-Constrained Hyper-Connections
+  - title: "mHC: Manifold-Constrained Hyper-Connections"
     url: https://arxiv.org/abs/2512.24880
     kind: paper
-  - title: Engram — Conditional Memory via Scalable O(1) Lookup
+  - title: "Conditional Memory via Scalable Lookup: A New Axis of Sparsity for Large Language Models"
     url: https://arxiv.org/abs/2601.07372
     kind: paper
-  - title: DeepSeek-V4 Technical Report
+  - title: "DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence"
     url: https://arxiv.org/abs/2606.19348
     kind: paper
-  - title: FlashMemory-DeepSeek-V4
+  - title: "DeepSeek-V4.1-Flash: Pushing the Limits of KV Cache Compression"
+    url: https://arxiv.org/abs/2609.19969
+    kind: paper
+  - title: "FlashMemory-DeepSeek-V4: Lightning Index Ultra-Long Context via Lookahead Sparse Attention"
     url: https://arxiv.org/abs/2606.09079
     kind: paper
-  - title: Janus — Decoupling Visual Encoding for Unified Multimodal Understanding and Generation
+  - title: "Janus: Decoupling Visual Encoding for Unified Multimodal Understanding and Generation"
     url: https://arxiv.org/abs/2410.13848
     kind: paper
-  - title: Janus-Pro Technical Report
+  - title: "Janus-Pro: Unified Multimodal Understanding and Generation with Data and Model Scaling"
     url: https://arxiv.org/abs/2501.17811
     kind: paper
-  - title: DeepSeek-OCR Technical Report
+  - title: "DeepSeek-OCR: Contexts Optical Compression"
     url: https://arxiv.org/abs/2510.18234
     kind: paper
-  - title: DeepSeek-OCR 2 Technical Report
+  - title: "DeepSeek-OCR 2: Visual Causal Flow"
     url: https://arxiv.org/abs/2601.20552
     kind: paper
   - title: DeepSeek DeepEP Repository
@@ -177,20 +180,20 @@ DeepSeek's defining engineering trait is squeezing frontier throughput out of co
 - **Fire-Flyer 2 (PCIe A100 Co-Design, `arXiv:2408.14158`):** Built with **10,000 PCIe NVIDIA A100 GPUs** rather than DGX SXM servers. Because PCIe cards lack NVLink, DeepSeek engineered a **CPU-based `HFReduce`** library to accelerate `allreduce` across PCIe and host memory, paired with **HaiScale**, **HAI-Platform**, and **3FS**. The cluster achieved performance close to a DGX-A100 cluster at **50% lower construction cost** and **40% lower energy consumption**.
 - **DeepSeek-V3 / R1 Cluster (ISCA '25, `arXiv:2505.09343` & `arXiv:2412.19437`):** Trained on **2,048 NVIDIA H800 GPUs** (256 x 8-GPU nodes), where export limits cap intra-node NVLink at **400 GB/s** (vs. 900 GB/s on H100). Each node carries **8 x 400 Gbps InfiniBand ConnectX-7 (CX7) NICs** wired into an **8-plane two-layer Multi-Plane Fat-Tree (MPFT)** with strict 1:1 GPU-to-NIC-to-plane mapping, plus a **dedicated 400 Gbps Ethernet RoCE NIC per node** on an isolated storage plane for **3FS**. DeepSeek-V3 (`671B` total / `37B` active) trained on **14.8T tokens** in **2.788M H800 GPU hours** (~`$5.576M` nominal compute; roughly **3.7 days per 1T tokens** on 2,048 H800s).
 - **Storage & Data Plane (`3FS` & `Smallpond`):** **3FS** (Fire-Flyer File System) aggregates hundreds of storage nodes and thousands of NVMe SSDs over RDMA using **CRAQ** (Chain Replication with Apportioned Queries) for strong consistency across training reads, parallel checkpoints, and KV-cache offloading. **Smallpond** layers lightweight PB-scale ETL directly on **DuckDB + 3FS + Ray Core**, avoiding heavy long-running Spark-like cluster daemons.
-- **V3.1 → V4 / V4.1-Flash Evolution:** **DeepSeek-V3.1** adopted power-of-two **`UE8M0` FP8 scale factors** explicitly aligned to microscaling support in **next-generation domestic Chinese chips** as well as `DeepGEMM`. **DeepSeek-V3.2** continued pre-training from V3.1-Terminus (~`946B` tokens) while scaling RL compute to **>10% of pre-training compute**. **DeepSeek-V4** (`1.6T/49B` Pro, `284B/13B` Flash) trained on **>32T tokens** with native `1M` context, though its exact accelerator fleet and count are not publicly disclosed.
+- **V3.1 → V4 / V4.1-Flash Evolution:** **DeepSeek-V3.1** adopted power-of-two **`UE8M0` FP8 scale factors** explicitly aligned to microscaling support in **next-generation domestic Chinese chips** as well as `DeepGEMM`. **DeepSeek-V3.2** continued pre-training from V3.1-Terminus (`2.1B` dense warmup + `943.7B` sparse CPT = **`945.8B`** tokens, `arXiv:2512.02556`) while scaling RL compute to **>10% of pre-training compute**. **DeepSeek-V4** (`arXiv:2606.19348`, Apr 2026) trained **`1.6T/49B` Pro on `33T` tokens** and **`284B/13B` Flash on `32T` tokens** with native `1M` context; §3.1 explicitly validates its fine-grained EP mega-kernel on **both NVIDIA GPUs and Huawei Ascend NPUs**, and §5.2.1 applies **FP4 (`E2M1`, `1x32` sub-blocks) QAT** for post-training MoE weights and the indexer QK path (with lossless FP4-to-FP8 dequantization). **DeepSeek-V4.1-Flash** (`arXiv:2609.19969`, Sep 2026) is a **`552B`-parameter multimodal MoE** with a Causal Encoder-Decoder (CED) architecture (**`8B` active prefill / `16B` active decode**) pre-trained on **`45T` multimodal tokens** (1M context). Exact training accelerator fleets and GPU counts for V4 / V4.1-Flash are not publicly disclosed.
 
 ## Niche & Signature Pre-Training Techniques
 
 1. **Warp-Specialized PTX All-to-All (`DeepEP` — 20 of 132 H800 SMs):** Dedicates **20 SMs** strictly to MoE dispatch/combine communication across **10 communication channels**, leaving **112 SMs** for tensor-core math. Warps are split across three pipelined stages (IB send, IB-to-NVLink forwarding, NVLink receive, reversed on combine) using low-level **PTX** instructions and NVSHMEM to saturate IB and NVLink concurrently with compute.
-2. **All-`E4M3` Fine-Grained FP8 + Two-Level Accumulation Every 4 `WGMMA`s (`DeepGEMM`):** Unlike standard `E4M3` forward / `E5M2` backward recipes, V3 uses **`E4M3` for activations, weights, and gradients**, stabilized by online **`1x128` activation tiles** and **`128x128` weight blocks**. Because Hopper FP8 `WGMMA` accumulates internally with only ~14 mantissa bits after exponent alignment (effective ~22-bit window), long inner dimensions (`K=4096`) accumulate truncation error. Each `WGMMA` spans `K=32`, so DeepSeek interrupts accumulation **every 4 `WGMMA`s (`K=128`)**, promoting partial sums out to **CUDA cores in true FP32 registers** to apply scaling factors. `DeepGEMM` (~300 lines of core `DeepJIT` code, bypassing heavy CUTLASS/CuTe templates) uses Hopper TMA, `stmatrix` PTX, and persistent thread blocks to hit up to **1,358 TFLOPS** on target shapes.
+2. **All-`E4M3` Fine-Grained FP8 + Two-Level Accumulation Every 4 `WGMMA`s (`DeepGEMM`):** Unlike standard `E4M3` forward / `E5M2` backward recipes, V3 uses **`E4M3` for activations, weights, and gradients**, stabilized by online **`1x128` activation tiles** and **`128x128` weight blocks**. Because Hopper FP8 `WGMMA` accumulates internally with only ~14 mantissa bits after exponent alignment (effective ~22-bit window), long inner dimensions (`K=4096`) accumulate truncation error. Each `WGMMA` spans `K=32`, so DeepSeek interrupts accumulation **every 4 `WGMMA`s (`K=128`)**, promoting partial sums out to **CUDA cores in true FP32 registers** to apply scaling factors. `DeepGEMM` (~300 lines of core `DeepJIT` code, bypassing heavy CUTLASS/CuTe templates) uses Hopper TMA, `stmatrix` PTX, and persistent thread blocks, reporting **`1,358 TFLOPS`** at initial Feb 2025 Open Source Week launch and **up to `1,550 TFLOPS` on H800** in the current `DeepGEMM` main README (updated Apr 2025, PRs #74/#78).
 3. **`DualPipe` Bidirectional Pipeline Parallelism:** Feeds micro-batches from both ends of the pipeline to overlap forward/backward math with cross-node MoE All-to-All. Bubble shrinks to `(PP/2 - 1)(F&B + B - 3W)` (vs. `(PP - 1)(F + B)` for `1F1B` and `(PP - 1)(F + B - 2W)` for `ZB1P`), at the cost of **`2x` parameter copies** (cheap relative to EP-dominated MoE state) and `PP + 1` activations.
 4. **Node-Limited Routing (`M=4`) + Aux-Loss-Free Balancing:** Caps each token to experts on at most **`M = 4` nodes** (ranked by summed top expert affinity per node), bounding cross-node IB traffic on 400 GB/s H800 nodes so `DualPipe` can hide it completely. For V3's **256 routed + 1 shared expert** (`8` active), dynamic per-expert **routing bias nudges** (`gamma = 0.001` during main training, frozen to `0.0` at the end) replace heavy Switch-style aux losses, complemented by a small sequence-wise balance loss.
 5. **MTP & `MLA` / `FlashMLA`:** Sequential **Multi-Token Prediction (`MTP`)** heads (`lambda = 0.3 -> 0.1`) densify supervision and double as speculative drafters. **MLA** low-rank KV compression paired with `FlashMLA` hits **3,000 GB/s** memory-bound and **580–660 TFLOPS** compute-bound on Hopper with paged variable-length KV caches (replicated concisely in `TileLang`).
 6. **Sparse Attention Progression (`NSA` → `DSA` → `CSA/HCA` → `CSA2`):**
    - **`NSA` (Feb 2025):** Natively trainable hierarchical sparse attention (coarse compression + fine-grained selection + sliding window).
    - **`DSA` (V3.2, Dec 2025):** Retrofitted onto the 671B dense-MLA model via `2.1B` dense warmup KL-alignment + `943.7B` sparse CPT using a **ReLU-based FP8 lightning indexer** selecting top-`k=2048` KV entries.
-   - **`CSA` + `HCA` (V4, June 2026):** Mixes **Compressed Sparse Attention (`CSA`)** with **Heavily Compressed Attention (`HCA`, ~128x token grouping, dense over global cache)** alongside **`mHC`** and **`Muon`**.
-   - **`CSA2` + `FP4 KV Cache` + `SWA Bounded Replay` (V4.1-Flash, 2026):** Adds static cross-layer KV/Top-K reuse (*Full*, *Reindex*, *Reuse*), **FP4 `E2M1` KV cache** with one `E4M3` scale per 16 channels, and **SWA Bounded Replay** (replaying only the latest `n_win` tokens), slashing HBM KV cache to **890 bytes/token** (~1/4 of V4-Flash; persistent footprint ~1/8).
+   - **`CSA` + `HCA` (V4, April 2026, `arXiv:2606.19348`):** Mixes **Compressed Sparse Attention (`CSA`)** with **Heavily Compressed Attention (`HCA`, ~128x token grouping, dense over global cache)** alongside **`mHC`** and **`Muon`**. Distinct from V4.1-Flash's FP4 KV cache, V4 §5.2.1 uses **FP4 (`E2M1`, `1x32` sub-blocks) QAT** for post-training MoE weights and the indexer QK path.
+   - **`CSA2` + `FP4 KV Cache` + `SWA Bounded Replay` (V4.1-Flash, September 2026, `arXiv:2609.19969`):** Adds static cross-layer KV/Top-K reuse (*Full*, *Reindex*, *Reuse*), **FP4 `E2M1` main KV cache** with one `E4M3` scale per 16 channels (NVFP4-like, omitting second-level global scale), and **SWA Bounded Replay** (replaying only the latest `n_win` tokens), slashing global HBM KV cache to **`890 bytes/token`** (~1/4 of V4-Flash) and persistent SSD/host KV footprint to ~1/8 of V4-Flash.
 7. **`mHC` & `Engram`:** **`mHC`** (`arXiv:2512.24880`, shipped in V4) projects `n=4` multi-stream residual mixing matrices onto the **Birkhoff polytope** via ~20 **Sinkhorn-Knopp** iterations (~6.7% fused kernel overhead), restoring identity-mapping conservation lost in unconstrained Hyper-Connections. **`Engram`** (`arXiv:2601.07372`) adds hashed static N-gram `O(1)` lookup memory alongside MoE conditional compute, revealing a U-shaped sparsity allocation law (`MQ-NIAH 84.2 -> 97.0` at 27B iso-FLOP/iso-param) with deterministic addressing enabling **host/CPU offloading and prefetching**.
 8. **Multimodal & Optical Compression (`Janus-Pro`, `DeepSeek-OCR 2`):** **Janus / Janus-Pro** decouples understanding vs. generation visual encoders over one AR Transformer. **DeepSeek-OCR** compresses document pages ~`<10x` in visual tokens at ~97% decoding accuracy; **OCR 2** (`DeepEncoder V2`) replaces raster-scan CLIP patches with learnable **Visual Causal Flow** queries that reorder 2D tokens by reading semantics.
 
@@ -203,5 +206,5 @@ DeepSeek's defining engineering trait is squeezing frontier throughput out of co
 
 ## Disclosure Boundaries
 
-- **Primary verified (`T1`–`T3`):** Fire-Flyer 2 (`10,000` PCIe A100s, cost/energy savings), V3/R1 cluster (`2,048` H800s, 8-plane MPFT, `2.788M` GPU hours, `14.8T` tokens), `DeepEP` 20-SM PTX design, `DeepGEMM` 4-WGMMA FP32 promotion and `1,358 TFLOPS`, `DualPipe` bubble formulas, `M=4` routing, `FlashMLA` bandwidth/TFLOPS, `V3.1` `UE8M0` alignment, `V3.2` `DSA` (`2.1B + 943.7B` CPT), `mHC` (~6.7% overhead), `Engram` 27B iso-FLOP gains, `V4` (`1.6T/49B` Pro, `284B/13B` Flash, `>32T` tokens), and `V4.1-Flash` (`890 B/token` HBM KV).
+- **Primary verified (`T1`–`T3`):** Fire-Flyer 2 (`10,000` PCIe A100s, cost/energy savings), V3/R1 cluster (`2,048` H800s, 8-plane MPFT, `2.788M` GPU hours, `14.8T` tokens), `DeepEP` 20-SM PTX design, `DeepGEMM` 4-WGMMA FP32 promotion (`1,358 TFLOPS` at launch; up to `1,550 TFLOPS` on H800 in current README), `DualPipe` bubble formulas, `M=4` routing, `FlashMLA` bandwidth/TFLOPS, `V3.1` `UE8M0` alignment, `V3.2` `DSA` (`2.1B` dense warmup + `943.7B` sparse CPT = `945.8B`), `mHC` (~6.7% overhead), `Engram` 27B iso-FLOP gains, `V4` (`arXiv:2606.19348`, Apr 2026: `1.6T/49B` Pro on `33T` tokens, `284B/13B` Flash on `32T` tokens, `CSA`/`HCA`, NVIDIA+Ascend EP validation, post-training FP4 `1x32` QAT), and `V4.1-Flash` (`arXiv:2609.19969`, Sep 2026: `552B` CED `8B`-prefill/`16B`-decode on `45T` multimodal tokens, `CSA2`, FP4 `E2M1` `1x16`+`E4M3` KV cache, `890 B/token` HBM KV, `SWA Bounded Replay`).
 - **Explicitly undisclosed:** Exact GPU counts, accelerator vendor/models, MFU, hardware fault rates, checkpointing cadence, and cluster-level SDC statistics for **DeepSeek-V4 / V4.1-Flash**, as well as exact nominal production profit margins after discounts/free traffic. Note also that `$5.576M` for V3 reflects nominal H800 rental math for the final pre-training run only, excluding prior research runs, ablations, and hardware capex.

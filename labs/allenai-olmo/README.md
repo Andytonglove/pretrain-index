@@ -57,7 +57,7 @@ hardware_fleet:
       - Open Instruct (post-training)
     models:
       - OLMo 2 32B (>1,800 tok/s/GPU, ~38% MFU)
-      - OLMo 3 7B (~7,700 tok/s/GPU, ~43% MFU) & 32B (~1,960 tok/s/GPU, ~41% MFU)
+      - OLMo 3 7B (~7,700 tok/s/GPU, ~43% MFU) & 32B (~1,960 tok/s/GPU, ~41% MFU; 1,024 dedicated H100s reported in arXiv:2512.13961)
     evidence_tier: T3_production_adopted
 signature_techniques:
   - sandwich-ln-and-peri-ln
@@ -135,6 +135,7 @@ AllenAI (AI2) runs one of the most hardware-diverse open-science training fleets
   - `OLMo 2 32B`: **`>1,800 tok/s/GPU` (`~38% MFU`)**.
   - `OLMo 3 7B` (BF16, `seq=8,192`): **`~7,700 tok/s/GPU` (`~43% MFU`)**.
   - `OLMo 3 32B` (BF16, `seq=8,192`): **`~1,960 tok/s/GPU` (`~41% MFU`)**.
+  - Note on OLMo 3 GPU slice: while Augusta totals `1,280` H100 GPUs (`160 × 8`), `arXiv:2512.13961` explicitly reports **`1,024` dedicated H100 GPUs** for the OLMo 3 runs (with the initial `5T` tokens run on `512` H100s; the paper does not name Augusta directly).
 - **OLMoE-1B-7B (Sep 2024):** Open-stack GPU clusters using PyTorch FSDP + **MegaBlocks** dropless MoE kernels across `5.1T` tokens.
 
 ## Niche & Signature Pre-Training Techniques
@@ -143,7 +144,7 @@ AllenAI (AI2) runs one of the most hardware-diverse open-science training fleets
    - Non-parametric `LayerNorm` (no affine gain/bias), AdamW (`β1=0.9`, `β2=0.95`, `ε=1e-5`), global `l2` grad clipping, **FP32 sharded master weights and optimizer states**, BF16 materialized blocks, and **FP32 cross-GPU gradient reductions** for portable AMD MI250X / NVIDIA A100 convergence. `OLMo-0424` subsequently added QKV clipping after early loss spikes.
 2. **OLMo 2 Gold-Standard Open Stability Recipe (`arXiv:2501.00656`):**
    - **Post-Sublayer `RMSNorm` Inside Residual Branch (`x = x + RMSNorm(Sublayer(x))`):** Frequently mislabeled Post-LN; preserves an identity residual highway while bounding sub-layer outputs before addition.
-   - **QK-Norm + Output Z-Loss (`1e-5`):** Eliminates late-run attention and output logit spikes across `4T–6T` tokens.
+   - **QK-Norm + Output Z-Loss (`1e-5`, per `arXiv:2501.00656` Table 1 & official `allenai/OLMo` YAMLs; §3.3.3 prose contains a `1e-4` typo):** Eliminates late-run attention and output logit spikes across `4T–6T` tokens.
    - **AdamW `ε` Tightened (`1e-5 → 1e-8`, §3.4.1):** Improves late-stage adaptive step precision.
    - **Zero Embedding Weight Decay (§3.4.2):** Progressed `Yes → Yes → No` across OLMo iterations to avoid embedding-norm collapse over trillions of tokens.
    - **Micro-Annealing & Dolmino Model Souping:** Forks cheap `~50B`-token cooldown branches off a shared trunk checkpoint (50/50 candidate source vs. baseline web) to test data mixes directly at target scale. `OLMo 2 7B` annealed **`3` independent `50B`-token branches** with randomized data orders and uniformly averaged their weights (**souping**); `13B`/`32B` scaled mid-training mixes to `100B`/`300B` tokens.
@@ -153,11 +154,11 @@ AllenAI (AI2) runs one of the most hardware-diverse open-science training fleets
    - **Aux load-balance loss (`α = 0.01`) + Router Z-loss (`α = 0.001`)** eliminated router collapse; documented **early routing saturation** (`~60%` of top-8 expert assignments already matched final pre-training routes after only `~20B` tokens).
 4. **OLMo 3 Hybrid Attention & 3-Stage Open Data Flow (`arXiv:2512.13961`):**
    - **`3/4` Sliding Window Attention (`w = 4,096`) + `1/4` Full Attention with YaRN RoPE (`θ = 5e5`)**, `QK-Norm`, `SwiGLU`, `RMSNorm`, and **document packing with inter-document masking**.
-   - **3-Stage Open Curriculum:** (1) **Dolma 3 Mix** (`5.9T` tokens, incl. academic PDFs via **`olmOCR`**), (2) **Dolmino Mix** (`100B` tokens boosting code/math/QA), (3) **Longmino Mix** (`50B` tokens extending context to **`65,536`**).
+   - **3-Stage Open Curriculum:** (1) **Dolma 3 Mix** (`5.9T` tokens, incl. academic PDFs via **`olmOCR`**), (2) **Dolmino Mix** (`100B` tokens boosting code/math/QA), (3) **Longmino Mix** (`50B` tokens for OLMo 3 `7B` and `100B` tokens for OLMo 3 `32B`, extending context to **`65,536`**).
    - **Open Data Tooling:** Rust-based `datamap-rs`, `duplodocus` deduplication, and `OlmoTrace` lineage tracking across `Base`, `Instruct`, `Think` (`Olmo 3 Think 32B`), and `RL-Zero`.
 5. **Molmo / Molmo2 / Molmo 3 Multimodal Lineage (Zero Closed-VLM Distillation):**
    - **Molmo / PixMo:** Speech-transcribed dense captions and 2D pointing data without distilling proprietary VLMs.
-   - **Molmo2 (`8B`, Apr 2026):** Adds `7` video + `2` multi-image datasets (video pointing & tracking) using **message-tree encoding/packing**, **bidirectional attention on vision tokens**, and a **novel token-weighting strategy** (`38.4 vs. 20.0 F1` video pointing and `56.2 vs. 41.1 J&F` video tracking vs. Gemini 3 Pro reported in abstract).
+   - **Molmo2 (`8B`, Jan 2026, rev. Apr 2026):** Adds `7` video + `2` multi-image datasets (video pointing & tracking) using **message-tree encoding/packing**, **bidirectional attention on vision tokens**, and a **novel token-weighting strategy** (`38.4 vs. 20.0 F1` video pointing and `56.2 vs. 41.1 J&F` video tracking vs. Gemini 3 Pro reported in abstract).
    - **Molmo 3 (Dec 2026):** Extends `4B`/`8B` to **3D geometric perception** (metric depth, surface normals, 3D boxes, text-free pointing/segmentation heads).
 
 ## Operational Reliability & Cluster Lessons
@@ -168,5 +169,5 @@ AllenAI (AI2) runs one of the most hardware-diverse open-science training fleets
 
 ## Disclosure Boundaries
 
-- **Primary Verified Disclosures (`T1`–`T3`):** Full open weights, intermediate checkpoints, training code, data corpora (`Dolma 1–3`, `PixMo`), and exact cluster/topology specs verified across live HTTP-200 arXiv papers and official AI2 repos/blogs (`LUMI` `256×4` MI250X, `Jupiter` `1,024` H100 400G rail-opt IB, `Augusta` `160×8` H100 GPUDirect-TCPXO, `OLMo 2` `ε=1e-8` / `z_loss=1e-5` / `wd=0` embeddings / `3×50B` souping, `OLMoE` `LB=0.01` / `RZ=0.001`, `OLMo 3` `3/4` SWA + `1/4` YaRN / `5.9T+100B+50B`, `Molmo2` message-tree packing).
+- **Primary Verified Disclosures (`T1`–`T3`):** Full open weights, intermediate checkpoints, training code, data corpora (`Dolma 1–3`, `PixMo`), and exact cluster/topology specs verified across live HTTP-200 arXiv papers and official AI2 repos/blogs (`LUMI` `256×4` MI250X, `Jupiter` `1,024` H100 400G rail-opt IB, `Augusta` `160×8` H100 GPUDirect-TCPXO with `1,024` dedicated H100s reported in `arXiv:2512.13961` for OLMo 3, `OLMo 2` `ε=1e-8` / `z_loss=1e-5` / `wd=0` embeddings / `3×50B` souping, `OLMoE` `LB=0.01` / `RZ=0.001`, `OLMo 3` `3/4` SWA + `1/4` YaRN / `5.9T+100B+50B(7B)/100B(32B)`, `Molmo2` message-tree packing).
 - **Undisclosed / Not Surfaced in Verified Notes:** Exact GPU count for the MosaicML A100-40GB run and `OLMoE-1B-7B` cluster slice, quantitative MTBF / node-replacement counts on LUMI/Jupiter/Augusta, and checkpoint-save cadence timings.
