@@ -227,7 +227,7 @@ export class MemoryCatalogStore implements CatalogStore {
       return a.item.meta.name.localeCompare(b.item.meta.name);
     });
 
-    const limit = Math.min(Math.max(params.limit ?? 50, 1), 200);
+    const limit = Math.min(Math.max(params.limit ?? 50, 1), 1000);
     const offset = Math.max(params.offset ?? 0, 0);
 
     return {
@@ -474,9 +474,9 @@ export class MemoryCatalogStore implements CatalogStore {
             s.technique_ids.some((id) => id.toLowerCase().includes(needle)) ||
             s.recipe_ids.some((id) => id.toLowerCase().includes(needle)),
         )
-        .slice(0, 500);
+        .slice(0, 2000);
     }
-    return this.sources.slice(0, 500);
+    return this.sources.slice(0, 2000);
   }
 }
 

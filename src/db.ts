@@ -134,7 +134,7 @@ export class CatalogDB implements CatalogStore {
       orderSql = "t.name ASC";
     }
 
-    const limit = Math.min(Math.max(params.limit ?? 50, 1), 200);
+    const limit = Math.min(Math.max(params.limit ?? 50, 1), 1000);
     const offset = Math.max(params.offset ?? 0, 0);
 
     const countRow = this.db
@@ -450,7 +450,7 @@ export class CatalogDB implements CatalogStore {
            LEFT JOIN technique_sources ts ON ts.source_id = s.id
            LEFT JOIN recipe_sources rs ON rs.source_id = s.id
            WHERE s.title LIKE ? OR s.id LIKE ? OR s.host LIKE ? OR ts.technique_id LIKE ? OR rs.recipe_id LIKE ?
-           GROUP BY s.id ORDER BY technique_count DESC, s.title ASC LIMIT 500`,
+           GROUP BY s.id ORDER BY technique_count DESC, s.title ASC LIMIT 2000`,
         )
         .all(like, like, like, like, like) as Parameters<typeof mapRow>[0][];
       return rows.map(mapRow);
@@ -464,7 +464,7 @@ export class CatalogDB implements CatalogStore {
          FROM sources s
          LEFT JOIN technique_sources ts ON ts.source_id = s.id
          LEFT JOIN recipe_sources rs ON rs.source_id = s.id
-         GROUP BY s.id ORDER BY technique_count DESC, s.title ASC LIMIT 500`,
+         GROUP BY s.id ORDER BY technique_count DESC, s.title ASC LIMIT 2000`,
       )
       .all() as Parameters<typeof mapRow>[0][];
     return rows.map(mapRow);

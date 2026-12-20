@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.Sudhendra/pretrain-index",
   "title": "pretrain-index",
-  "description": "Pre-training knowledge base & lite-graph: 118 specs, stack checks, lineage & failure triage.",
-  "version": "0.1.0",
+  "description": "Pre-training knowledge base & lite-graph: 307 specs, 1,228 edges, 30 recipes & failure triage.",
+  "version": "0.2.0",
   "websiteUrl": "https://pretrain-index.pages.dev",
   "repository": {
     "url": "https://github.com/Sudhendra/pretrain-index",

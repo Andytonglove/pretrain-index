@@ -71,7 +71,7 @@ export function createApp(db: CatalogStore, assets: StaticAssetProvider) {
         era_min: z.coerce.number().int().optional(),
         era_max: z.coerce.number().int().optional(),
         sort: z.enum(["relevance", "newest", "oldest", "tier", "name"]).optional(),
-        limit: z.coerce.number().int().min(1).max(200).optional(),
+        limit: z.coerce.number().int().min(1).max(1000).optional(),
         offset: z.coerce.number().int().min(0).optional(),
       }),
     },
@@ -333,7 +333,7 @@ export function createApp(db: CatalogStore, assets: StaticAssetProvider) {
     openapi: "3.1.0",
     info: {
       title: "pretrain-index API",
-      version: "0.1.0",
+      version: "0.2.0",
       description:
         "Read-only, sub-10ms full-text + lite-graph API and stateless Streamable HTTP MCP server (/mcp) for foundation model pre-training techniques across all eras, scales, and modalities.",
     },

@@ -342,7 +342,7 @@ async function fetchTechniques() {
     if (val) qs.set(k, val);
   }
 
-  qs.set("limit", "200");
+  qs.set("limit", "1000");
   const res = await fetch(`/api/v1/techniques?${qs.toString()}`);
   const data = await res.json();
   state.techniques = data.items;

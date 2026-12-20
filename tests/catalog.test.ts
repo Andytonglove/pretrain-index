@@ -30,7 +30,10 @@ describe("pretrain-index corpus & engine", () => {
     const { corpus, errors, warnings } = validateCorpus();
     assert.equal(errors.length, 0, `validation errors: ${JSON.stringify(errors)}`);
     assert.equal(warnings.length, 0, `validation warnings: ${JSON.stringify(warnings)}`);
-    assert.ok(corpus.techniques.length >= 118);
+    assert.ok(corpus.techniques.length >= 307);
+    assert.ok(corpus.recipes.length >= 30);
+    assert.ok(corpus.playbooks.length >= 14);
+    assert.ok(corpus.openProblems.length >= 17);
 
     const populatedCats = new Set(corpus.techniques.map((t) => t.meta.category));
     for (const c of taxonomy.categories) {
@@ -116,7 +119,7 @@ describe("pretrain-index corpus & engine", () => {
       "/api/v1/manifest.json",
       "/api/v1/index.jsonl",
       "/api/v1/graph.json",
-      "/api/v1/techniques?limit=200",
+      "/api/v1/techniques?limit=1000",
       "/api/v1/techniques/qk-norm",
       "/api/v1/graph/check?ids=muon-optimizer,qk-norm,fp8-blockwise-training",
       "/api/v1/graph/lineage/qk-norm",

@@ -6,18 +6,18 @@ A Markdown-first, agent-optimized index and lite-graph of foundation model pre-t
 
 ## Corpus Snapshot
 
-- **118** primary-source pre-training technique specs (clean-room prose, code-vs-paper gotchas, knobs, 100-step smoke tests, verified observations)
-- **401** typed lite-graph edges (`requires`, `synergizes_with`, `conflicts_with`, `evolved_from`) — `0` isolated nodes
-- **14** end-to-end composed recipes (GPT-2, Chinchilla, Llama 3, DeepSeek-V3, Qwen 3, Kimi K2, Nemotron-H, OLMo 2, SmolLM 3, modded-nanogpt, SD3/Flux, Moshi, π0 VLA, Evo 2)
-- **7** symptom-driven triage & hill-climbing playbooks
-- **10** active frontier open problems & expired-bottleneck hypotheses
-- **180** canonicalized primary sources (browseable in [SOURCES.md](SOURCES.md) or `/api/v1/sources`)
+- **307** primary-source pre-training technique specs (clean-room prose, code-vs-paper gotchas, knobs, 100-step smoke tests, **618** cited observations)
+- **1,228** typed lite-graph edges (`776 synergizes_with`, `233 evolved_from`, `167 requires`, `52 conflicts_with`) — `0` isolated nodes
+- **30** end-to-end composed milestone recipes (2017 Transformer & BERT through GPT-3, Chinchilla, PaLM, Llama 3/4, DeepSeek-V3/V3.2, Qwen 3, Kimi K2, Gemma 3, MiniMax-01, GLM-4.5, Apertus, Nemotron-H, OLMo 2, SmolLM 3, modded-nanogpt, SD3/Flux, Wan 2.1, HunyuanVideo, V-JEPA 2, DINOv3, Moshi, π0 VLA, ESM3, AlphaFold 3, Evo 2)
+- **14** symptom-driven triage & engineering playbooks
+- **17** active frontier open problems & expired-bottleneck hypotheses
+- **556** canonicalized primary sources (browseable in [SOURCES.md](SOURCES.md) or `/api/v1/sources`)
 
 ## Sources, Methodology & Attribution
 
 Transparency about where information comes from and how reliable each claim is sits at the core of `pretrain-index`:
 
-- **Primary sources only:** Every technique (`118/118`) and composed recipe cites verifiable, publicly accessible literature — peer-reviewed papers (`doi.org`, PMLR, USENIX), arXiv preprints and frontier technical reports (`arxiv.org`), and public open-source training codebases/logs (`github.com`, e.g., `KellerJordan/modded-nanogpt`, `ArcInstitute/evo2`, OLMo, DeepSeek, Meta, NVIDIA, Google DeepMind, Physical Intelligence, Kyutai). See the complete auto-generated bibliography in [SOURCES.md](SOURCES.md) or browse interactively at [pretrain-index.pages.dev/#sources](https://pretrain-index.pages.dev/#sources).
+- **Primary sources only:** Every technique (`307/307`) and composed recipe cites verifiable, publicly accessible literature — peer-reviewed papers (`doi.org`, PMLR, USENIX), arXiv preprints and frontier technical reports (`arxiv.org`), and public open-source training codebases/logs (`github.com`, e.g., `KellerJordan/modded-nanogpt`, `karpathy/nanochat`, `ArcInstitute/evo2`, OLMo, DeepSeek, Meta, NVIDIA, Google DeepMind, Moonshot/Kimi, Physical Intelligence, Kyutai, Thinking Machines). See the complete auto-generated bibliography in [SOURCES.md](SOURCES.md) or browse interactively at [pretrain-index.pages.dev/#sources](https://pretrain-index.pages.dev/#sources).
 - **Schema-enforced provenance:** Every empirical metric in `observations[]` is validated by [src/schema.ts](src/schema.ts) to require a valid `source_url` and a specific `locator` (`Table`, `Section`, `Fig.`, or `PR`).
 - **Honest epistemic tiers (`T1`–`T5`):** Claims are explicitly separated into replicated controlled ablations (`T1`), single controlled ablations (`T2`), unablated frontier production adoption (`T3`), practitioner lore (`T4`), and untested hypotheses (`T5`) so tribal knowledge is never disguised as controlled proof.
 - **How the initial corpus was compiled:** The v0.1 corpus was authored as clean-room original synthesis (CC0 1.0) using AI-assisted literature research grounded in primary sources, with zero copy-pasted paper text, zero NDA/proprietary material, and independent minimal pseudocode. Like any living technical reference, errors or stale verdicts can happen — if you spot a broken link, misattributed metric, or outdated scaling claim, please open a [Citation Audit issue](.github/ISSUE_TEMPLATE/broken-citation.md) or submit a PR.
