@@ -15,8 +15,12 @@ flagship_models:
   - OLMo 1 1B/7B (2024)
   - OLMoE 1B-7B (2024)
   - OLMo 2 7B/13B/32B (2024-2025)
-  - OLMo 3 7B/32B (2025-2026)
-  - Molmo / Molmo2 / Molmo 3 (2024-2026)
+  - OLMo 3 7B/32B & Olmo 3.1 (2025-2026)
+  - Olmo Hybrid 7B (2026, Gated DeltaNet)
+  - Olmo-Research-Preview-72B-A4B-Base (Dec 2026)
+  - FlexOlmo (2025)
+  - OlmoEarth v1 / v1.2 / v1.3 (2025-2026)
+  - Molmo / Molmo2 / Molmo 3 4B/8B (2024-2026)
 summary: Fully open frontier research lab pioneering reproducible, multi-vendor training (AMD MI250X Slingshot-11 on LUMI, NVIDIA A100, H100 rail-opt IB on Jupiter, and H100 GPUDirect-TCPXO on Augusta) plus gold-standard stability recipes (OLMo 2 norm placement, QK-Norm, Z-loss, Dolmino souping) and fully open Dolma 1-3 corpora.
 hardware_fleet:
   - cluster_or_fleet: LUMI Supercomputer (CSC Finland)
@@ -72,6 +76,9 @@ signature_techniques:
   - moe-aux-load-balance-loss
   - moe-router-z-loss
   - sliding-window-and-hybrid-local-global-attention
+  - gated-deltanet-linear-attention
+  - kimi-delta-attention-kda
+  - mup-and-completep
   - rope-and-context-extension
   - document-packing-intra-doc-masking
   - zero-fsdp-sharding
@@ -82,6 +89,7 @@ signature_techniques:
   - minhash-and-exact-deduplication
 recipes:
   - olmo-2-stack
+  - olmo-3-stack
 sources:
   - title: "OLMo: Accelerating the Science of Language Models"
     url: https://arxiv.org/abs/2402.00838
@@ -122,6 +130,42 @@ sources:
   - title: Molmo 3 blog post
     url: https://allenai.org/blog/molmo3
     kind: blog
+  - title: "Olmo Hybrid: From Theory to Practice and Back"
+    url: https://arxiv.org/abs/2604.03444
+    kind: paper
+  - title: Olmo Hybrid blog post
+    url: https://allenai.org/blog/olmo-hybrid
+    kind: blog
+  - title: "allenai/Olmo-Hybrid-7B Model Card"
+    url: https://huggingface.co/allenai/Olmo-Hybrid-7B
+    kind: docs
+  - title: "allenai/Olmo-3.1-32B-Think Model Card"
+    url: https://huggingface.co/allenai/Olmo-3.1-32B-Think
+    kind: docs
+  - title: "allenai/Olmo-Research-Preview-72B-A4B-Base Model Card"
+    url: https://huggingface.co/allenai/Olmo-Research-Preview-72B-A4B-Base
+    kind: docs
+  - title: "allenai/Molmo3-8B Model Card"
+    url: https://huggingface.co/allenai/Molmo3-8B
+    kind: docs
+  - title: "allenai/dolma3.5_pool Dataset"
+    url: https://huggingface.co/datasets/allenai/dolma3.5_pool
+    kind: docs
+  - title: "FlexOlmo: Open Language Models for Flexible Data Use"
+    url: https://arxiv.org/abs/2507.07024
+    kind: paper
+  - title: "OlmoEarth: Stable Latent Image Modeling for Multimodal Earth Observation"
+    url: https://arxiv.org/abs/2511.13655
+    kind: paper
+  - title: "OlmoEarth v1.2: A more efficient family of OlmoEarth models"
+    url: https://arxiv.org/abs/2605.20804
+    kind: paper
+  - title: "OlmoEarth v1.3: Embeddings"
+    url: https://arxiv.org/abs/2610.32294
+    kind: paper
+  - title: OlmoEarth v1.3 blog post
+    url: https://allenai.org/blog/olmoearth-v1-3
+    kind: blog
 ---
 
 ## Hardware Fleet & Interconnect Topology
@@ -158,8 +202,18 @@ AllenAI (AI2) runs one of the most hardware-diverse open-science training fleets
    - **Open Data Tooling:** Rust-based `datamap-rs`, `duplodocus` deduplication, and `OlmoTrace` lineage tracking across `Base`, `Instruct`, `Think` (`Olmo 3 Think 32B`), and `RL-Zero`.
 5. **Molmo / Molmo2 / Molmo 3 Multimodal Lineage (Zero Closed-VLM Distillation):**
    - **Molmo / PixMo:** Speech-transcribed dense captions and 2D pointing data without distilling proprietary VLMs.
-   - **Molmo2 (`8B`, Jan 2026, rev. Apr 2026):** Adds `7` video + `2` multi-image datasets (video pointing & tracking) using **message-tree encoding/packing**, **bidirectional attention on vision tokens**, and a **novel token-weighting strategy** (`38.4 vs. 20.0 F1` video pointing and `56.2 vs. 41.1 J&F` video tracking vs. Gemini 3 Pro reported in abstract).
-   - **Molmo 3 (Dec 2026):** Extends `4B`/`8B` to **3D geometric perception** (metric depth, surface normals, 3D boxes, text-free pointing/segmentation heads).
+   - **Molmo2 (`8B`, Jan 2026, `v4` Apr 2, 2026):** Adds `7` video + `2` multi-image datasets (video pointing & tracking) using **message-tree encoding/packing**, **bidirectional attention on vision tokens**, and a **novel token-weighting strategy** (`38.4 vs. 20.0 F1` video pointing and `56.2 vs. 41.1 J&F` video tracking vs. Gemini 3 Pro reported in abstract).
+   - **Molmo 3 (`4B` / `8B`, Dec 3, 2026):** Verified `Molmo3-8B/config.json`: `model_type: "molmo3"`, `36L`, `hidden_size=4096`, `32Q/8KV`, `max_position_embeddings=16384`, with explicit pointing/segmentation/diffusion-mask heads (`mask_diffusion_steps=2`, `point_loc_id`, `point_patch_id`, `point_subpatch_id`, `seg_mask_id`, `corresponding_patch_id`, `center_patch_id`, `pointer_rope_theta=50000.0`). Also shipped `molmoweb2_4B` / `molmoweb2_9B` (`stage1`/`stage2` checkpoints, Dec 16, 2026).
+6. **Olmo Hybrid (`arXiv:2604.03444`, Blog Mar 5, 2026) — Gated DeltaNet Replacing SWA:**
+   - Verified `allenai/Olmo-Hybrid-7B/config.json`: `model_type: "olmo_hybrid"`, `32L`, `hidden_size=3840`, `intermediate_size=11008`, `30Q/30KV`, `vocab_size=100352`, `max_position_embeddings=65536`. Replaces Olmo 3's sliding-window attention layers with **Gated DeltaNet** linear recurrent layers (`linear_num_key_heads=30`, `linear_num_value_heads=30`, `linear_key_head_dim=96`, `linear_value_head_dim=192`, `linear_conv_kernel_dim=4`, `linear_allow_neg_eigval=true`).
+   - Provides theoretical expressivity proof that hybrid recurrence + attention exceeds both pure Transformers and pure linear RNNs (e.g., code execution), validated at 7B outperforming Olmo 3 7B on pre-training and mid-training evals.
+7. **2026 OLMo Ecosystem Expansion (`Olmo 3.1`, `72B-A4B`, `Dolma 3.5`, `FlexOlmo`, `OlmoEarth`):**
+   - **Olmo 3.1 (Jan–Oct 2026):** Extended RL schedules and post-training on top of Olmo 3 (`Olmo-3.1-32B-Think` updated Oct 13, 2026; `Olmo-3.1-32B-Instruct`/`-DPO` Jan 5, 2026; `Olmo-3.1-7B-RL-Zero-Math`/`-Code` Jun 25, 2026).
+   - **`allenai/Olmo-Research-Preview-72B-A4B-Base` (Dec 19, 2026):** Open-research preview scaling AI2 MoE to **`72B` total / `4B` active** (raw config gated on HF; HF model page public).
+   - **Dolma 3.5 Pool:** `allenai/dolma3.5_pool` (updated Jul 10, 2026, alongside Dec 2026 refreshes to `dolma3_pool` and `dolma3_dolmino_pool`).
+   - **FlexOlmo (`arXiv:2507.07024`, Jul 2025):** Modular MoE enabling independent expert training without pooling closed datasets and runtime expert activation/deactivation.
+   - **OlmoEarth Lineage:** `arXiv:2511.13655` (v1, Nov 2025) → **`arXiv:2605.20804` (v1.2, May–Aug 2026)**: **3.0× fewer GPU training hours** and **2.9× fewer inference MACs** on Sentinel-2 → **`arXiv:2610.32294` (v1.3, Oct 2026)**: 64/128-dim global multimodal EO embeddings.
+   - **`allenai/OLMo-core` Late-2026 Commits (pushed Dec 20, 2026):** Confirms active **`OLMo 3.5` vision alignment training** (`#936`, Dec 16, 2026), **FP32 KDA (Kimi Delta Attention) decay preservation** in OLMoDDP/HF exports (`#967`, Dec 2, 2026), and **NanoChat Init / µP / Complete(d)P** (`#955`, Nov 14, 2026).
 
 ## Operational Reliability & Cluster Lessons
 

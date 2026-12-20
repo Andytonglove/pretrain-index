@@ -62,6 +62,33 @@ observations:
     notes: "Reinforces that pure LR tuning cannot fully substitute for replay when domain gap is large."
     source_url: "https://arxiv.org/abs/2508.01908"
     locator: "Section 3-5"
+  - source_label: "Time-Incremental Continued Pretraining of LLMs (2026)"
+    date: "2026-09"
+    scale:
+      params_total: "1B, 3B, 7B, 8B (OLMo2, Llama-3.1/3.2, Gemma-3-1B)"
+      tokens: "Post-cutoff FineWeb-Edu dumps (curated 6B vs broader 40B)"
+    outcome: positive
+    metric: "knowledge_update_and_forgetting_macro_avg"
+    delta: "Across 6 open-weight models, 13-task macro-average stays within 0.01 of base; 5/6 also improve pre-cutoff recall; curated 6B matches 40B; knowledge-acquisition vs general-capability LR optima differ by ~10x; sufficient-rank LoRA matches full CPT"
+    notes: "Reframes web-snapshot temporal updates as overlapping URL streams rather than disjoint continual-learning distributions; CPT gains transfer through SFT while DPO effect is family-dependent."
+    source_url: "https://arxiv.org/abs/2609.23916"
+    locator: "Abstract, Sections 2-5"
+  - source_label: "Skill Schema Transport / SST (2026)"
+    date: "2026-10"
+    outcome: positive
+    metric: "continual_domain_adaptation_forgetting"
+    delta: "Recasts new-domain examples into reusable procedural skill schemas aligned to the model's existing skill space to mitigate catastrophic forgetting without relying solely on drift penalties or replay"
+    notes: "Complementary data-representation view for post-training and domain adaptation."
+    source_url: "https://arxiv.org/abs/2610.28892"
+    locator: "Abstract"
+  - source_label: "CPR: Critical-Point Routing (2026)"
+    date: "2026-08"
+    outcome: positive
+    metric: "domain_gain_and_general_recovery"
+    delta: "Decouples base model and SFT expert via a lightweight token-level router at critical tokens, surpassing the SFT expert by 1.4-5.5% in domain performance while recovering base general capability"
+    notes: "Model-level alternative to pure loss/replay regularization in domain adaptation."
+    source_url: "https://arxiv.org/abs/2608.30158"
+    locator: "Abstract"
 assumptions:
   relies_on:
     - "Saved access to a clean representative shard/sample of the original pre-training corpus (or a close surrogate distribution when original data is unavailable)"
@@ -73,6 +100,15 @@ sources:
     kind: paper
   - title: "Revisiting Replay and Gradient Alignment for Continual Pre-Training of Large Language Models"
     url: "https://arxiv.org/abs/2508.01908"
+    kind: paper
+  - title: "Time-Incremental Continued Pretraining of LLMs: Knowledge Updates Without Catastrophic Forgetting"
+    url: "https://arxiv.org/abs/2609.23916"
+    kind: paper
+  - title: "Combating Catastrophic Forgetting in Continual Domain Adaptation via Knowledge Recasting"
+    url: "https://arxiv.org/abs/2610.28892"
+    kind: paper
+  - title: "CPR for LLMs: Critical-Point Routing against Catastrophic Forgetting in Domain Adaptation"
+    url: "https://arxiv.org/abs/2608.30158"
     kind: paper
 ---
 
@@ -118,7 +154,7 @@ def sample_cpt_batch_indices(n_total: int, replay_frac: float, rng) -> tuple[int
 
 - **No original data? Use a strong surrogate replay:** Open-weight model adapters rarely have access to the exact original pre-training corpus (e.g., proprietary web mixes). Substitute a broad, clean, diverse public corpus (e.g., FineWeb-Edu + StarCoder + multilingual mix), though expect slightly higher replay ratios (`10–30%`) to fully suppress forgetting.
 - **Hidden optimizer-state reset:** Resuming from a model-only checkpoint (weights without Adam `m, v` buffers) forces fresh moment estimation; **always** use linear LR warmup (`warmup_steps >= 1–2%` of CPT, or `~500–2000` steps) even if `lr_cpt_max` is modest—otherwise early noisy gradients violently rotate pretrained directions!
-- **Shift-severity governs replay ratio:** A light temporal refresh (same distribution, 6 months newer) may work cleanly with `~5%` replay, whereas specializing an English model to a distant language/script or dense clinical text often demands `15–30%+` replay (and potentially `cross-tokenizer-embedding-transfer`).
+- **Shift-severity governs replay ratio:** A light temporal refresh (same distribution, 6 months newer) may work cleanly with `~5%` replay—and `arXiv:2609.23916` shows time-incremental web snapshots with substantial URL overlap often retain 13-task macro-averages within `0.01` with curated `6B` matching `40B` (note that LR optima for *knowledge acquisition* vs. *general capability* differ by `~10×`)—whereas specializing an English model to a distant language/script or dense clinical text often demands `15–30%+` replay (and potentially `cross-tokenizer-embedding-transfer`).
 - **Plasticity ceiling under repeated CPT:** Repeatedly chaining many sequential CPT stages risks progressive loss of plasticity (`plasticity-loss-in-extended-pretraining`). Track gradient norms and effective feature rank across stages.
 - **Evaluation blindness:** Measuring validation loss only on the *new* domain always favors `0%` replay and high LR—guaranteeing catastrophic forgetting goes unnoticed until production! Always log dual validation curves (**old/general BPB** + **new-domain BPB**).
 

@@ -58,12 +58,39 @@ observations:
     notes: "Introduced TMRoPE (Time-aligned Multimodal RoPE) to synchronize interleaved audio frames and video frames on a unified wall-clock time axis!"
     source_url: "https://arxiv.org/abs/2503.20215"
     locator: "Section 2-3, Figure 2-3"
+  - source_label: "Qwen3-Omni Technical Report (Alibaba Qwen, 2025)"
+    date: "2025-09"
+    scale:
+      params_total: "Thinker-Talker MoE (text, image, audio, video)"
+      precision: "bf16"
+    outcome: positive
+    metric: "audio_av_sota_and_first_packet_latency"
+    delta: "Achieves open-source SOTA on 32 and overall SOTA on 22 of 36 audio/audiovisual benchmarks without degrading single-modal text performance; supports 119 text languages, 19 speech-understanding, and 10 speech-generation languages using multi-codebook AR Talker + lightweight causal ConvNet"
+    notes: "Replaces block-wise diffusion in streaming synthesis with a lightweight causal ConvNet to cut first-packet latency."
+    source_url: "https://arxiv.org/abs/2509.17765"
+    locator: "Abstract, Sections 2-4"
+  - source_label: "Step-Audio 2 Technical Report (2025)"
+    date: "2025-07"
+    scale:
+      tokens: "Millions of hours of speech and audio data"
+    outcome: positive
+    metric: "audio_understanding_and_conversational_expressiveness"
+    delta: "Pairs a latent audio encoder and reasoning-centric RL with discrete audio-token generation, RAG, and tool calling (web/audio search) for expressive paralinguistic conversational speech"
+    notes: "Demonstrates end-to-end tool-augmented speech conversation."
+    source_url: "https://arxiv.org/abs/2507.16632"
+    locator: "Abstract"
 sources:
   - title: "Spirit LM: Interleaved Spoken and Written Language Model"
     url: "https://arxiv.org/abs/2402.05755"
     kind: paper
   - title: "Qwen2.5-Omni Technical Report"
     url: "https://arxiv.org/abs/2503.20215"
+    kind: report
+  - title: "Qwen3-Omni Technical Report"
+    url: "https://arxiv.org/abs/2509.17765"
+    kind: report
+  - title: "Step-Audio 2 Technical Report"
+    url: "https://arxiv.org/abs/2507.16632"
     kind: report
 ---
 

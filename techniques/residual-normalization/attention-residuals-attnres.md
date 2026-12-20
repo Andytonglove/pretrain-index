@@ -34,6 +34,7 @@ edges:
   synergizes_with:
     - hyper-connections-mhc
     - qk-norm
+    - multi-head-attention-residuals-mhar
   conflicts_with: []
   evolved_from:
     - denseformer-depth-weighted-average
@@ -61,6 +62,19 @@ observations:
     notes: "Supports caching completed block summaries across pipeline-parallel stages."
     source_url: "https://github.com/MoonshotAI/Attention-Residuals"
     locator: "README / reference code"
+  - source_label: "Kimi K3: Open Frontier Intelligence (Moonshot AI, 2026)"
+    date: "2026-08"
+    scale:
+      params_total: "2.8T MoE"
+      params_active: "104B"
+      seq_len: 1048576
+      precision: "bf16"
+    outcome: positive
+    metric: "frontier_scaling_efficiency"
+    delta: "Production-adopted Attention Residuals at 2.8T/104B frontier scale alongside Kimi Delta Attention and Stable LatentMoE (16/896 routed experts), contributing to ~2.5x overall scaling efficiency over Kimi K2"
+    notes: "Extends validation well beyond the original 48B-class AttnRes ablations; see multi-head-attention-residuals-mhar for H=4/8 multi-head depth routing."
+    source_url: "https://arxiv.org/abs/2607.24653"
+    locator: "Abstract, v2 (submitted 2026-07-27, revised 2026-08-07)"
 assumptions:
   relies_on:
     - "Layers benefit from dynamically querying *specific* earlier layer representations via softmax rather than receiving an unweighted sum of every prior layer."
@@ -73,6 +87,9 @@ sources:
   - title: "MoonshotAI/Attention-Residuals"
     url: "https://github.com/MoonshotAI/Attention-Residuals"
     kind: repository
+  - title: "Kimi K3: Open Frontier Intelligence"
+    url: "https://arxiv.org/abs/2607.24653"
+    kind: report
 ---
 
 ## Problem & Motivation

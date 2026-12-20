@@ -16,8 +16,11 @@ flagship_models:
   - Command R / R+ (2024)
   - Aya 23 (2024)
   - Aya Expanse 8B/32B (2024)
-  - Command A 111B (2025)
-summary: Enterprise- and multilingual-first lab combining Google Cloud TPU v4/v5p training (FAX/JAX for Aya 23 / Command R lineage) with NVIDIA A100/H100 inference co-design, highlighted by Command A (111B, 64L, 256K ctx, 3:1 SWA-RoPE + Global NoPE, parallel blocks) engineered to serve on just 2x A100/H100 GPUs.
+  - Command A 111B (2025) & Vision / Reasoning / Translate (2025)
+  - Aya Vision (2025)
+  - Command A+ 218B/25B MoE (May 2026, Apache 2.0)
+  - tiny-aya, North-Mini-Code-1.0-dspark & cohere-transcribe-2.0 (2026)
+summary: Enterprise- and multilingual-first lab combining Google Cloud TPU v4/v5p training (FAX/JAX) with NVIDIA A100/H100 inference co-design, evolving from dense Command A (111B, 256K ctx, 3:1 SWA-RoPE + Global NoPE, parallel blocks) to Apache 2.0 Command A+ (218B/25B sparse MoE, 3:1 SWA + sigmoid routing, 48 languages, 2× H100 quantized serving).
 hardware_fleet:
   - cluster_or_fleet: Google Cloud TPU Pods (TPU v4 documented for Aya 23 / Command R base; TPU v5p reported across Cohere fleet)
     accelerators: Google Cloud TPU v4 / v5p
@@ -45,6 +48,8 @@ signature_techniques:
   - grouped-query-attention
   - swiglu-and-gated-ffns
   - rope-and-context-extension
+  - aux-loss-free-moe-balancing
+  - fine-grained-and-shared-experts-moe
 recipes: []
 sources:
   - title: "Command A: An Enterprise-Ready Large Language Model"
@@ -59,6 +64,33 @@ sources:
   - title: "Aya Expanse: Combining Research Breakthroughs for a New Multilingual Frontier"
     url: https://arxiv.org/abs/2412.04261
     kind: paper
+  - title: "Command A+ Announcement (May 20, 2026)"
+    url: https://cohere.com/blog/command-a-plus
+    kind: blog
+  - title: "CohereLabs/command-a-plus-05-2026-bf16 Model Card"
+    url: https://huggingface.co/CohereLabs/command-a-plus-05-2026-bf16
+    kind: docs
+  - title: "Command A Vision Announcement"
+    url: https://cohere.com/blog/command-a-vision
+    kind: blog
+  - title: "Command A Reasoning Announcement"
+    url: https://cohere.com/blog/command-a-reasoning
+    kind: blog
+  - title: "Command A Translate Announcement"
+    url: https://cohere.com/blog/command-a-translate
+    kind: blog
+  - title: "Aya Vision: Advancing the Frontier of Multilingual Multimodality"
+    url: https://arxiv.org/abs/2505.08751
+    kind: paper
+  - title: "CohereLabs/cohere-transcribe-2.0 Model Card"
+    url: https://huggingface.co/CohereLabs/cohere-transcribe-2.0
+    kind: docs
+  - title: "CohereLabs/North-Mini-Code-1.0-dspark Model Card"
+    url: https://huggingface.co/CohereLabs/North-Mini-Code-1.0-dspark
+    kind: docs
+  - title: "CohereLabs/tiny-aya-global Model Card"
+    url: https://huggingface.co/CohereLabs/tiny-aya-global
+    kind: docs
 ---
 
 ## Hardware Fleet & Interconnect Topology
@@ -82,6 +114,13 @@ Cohere pairs a **multi-accelerator training heritage (Google Cloud TPUs + NVIDIA
    - **`Aya Expanse` (`8B`/`32B`, `arXiv:2412.04261`):** Combines **multilingual data arbitrage**, preference optimization, and model merging across languages.
 4. **Decentralized Post-Training Note:**
    - `Command A` pairs its pre-trained base with decentralized post-training using **Self-Improving Robust Preference Optimization (SRPO)** and model merging (post-training alignment, distinct from core pre-training losses).
+5. **Command A+ (`218B` Total / `25B` Active MoE, May 20, 2026, Apache 2.0):**
+   - Unifies Command A, Vision, Reasoning, and Translate into a sparse multimodal MoE (`CohereLabs/command-a-plus-05-2026-bf16`, `-fp8`, `-w4a4`) covering **48 languages** with `128K` input context documented on the model card, engineered to run quantized on **as little as 2× H100 GPUs**.
+   - **Verified `config.json` (`text_config`):** `32L`, `hidden_size=4096`, `intermediate_size=4096`, `128Q / 8KV`, `head_dim=128`, **`128` routed experts**, **`top-8` active**, **`4` shared experts**, **`expert_selection_fn="sigmoid"`**, **`sliding_window=4096`**, **`_sliding_window_pattern=4`** (3:1 SWA+global), `vocab_size=262144`, `max_position_embeddings=200000`, `rope_theta=50000`. Vision adapter: `alignment_activation_fn="swiglu"`, `downsample_factor=2`, `max_splits_per_img=12`.
+6. **Command A 2025 Expansions & Late-2026 `CohereLabs` Open Releases:**
+   - **2025 Command A family:** `Command A Vision` (Jul 2025), `Command A Reasoning` (Aug 2025), and `Command A Translate` (Aug 2025, difficulty filtering + DPO).
+   - **Aya Vision (`arXiv:2505.08751`, May 2025):** Synthetic annotations + cross-modal model merging for 23+ languages.
+   - **Late-2026 open releases:** `CohereLabs/cohere-transcribe-2.0` & `-nano` (Dec 2026), **`CohereLabs/North-Mini-Code-1.0-dspark`** (Dec 10, 2026 — embedded DSpark speculative draft head), and **`CohereLabs/tiny-aya-global`** (`-earth`/`-fire`/`-water`, Nov 2026; `tiny-aya-l2-thinker`, Oct 2026).
 
 ## Operational Reliability & Cluster Lessons
 
@@ -90,5 +129,5 @@ Cohere pairs a **multi-accelerator training heritage (Google Cloud TPUs + NVIDIA
 
 ## Disclosure Boundaries
 
-- **Primary Verified Disclosures (`T3`):** `Command A` architectural specs (`111B`, `64` layers, `256K` ctx, `23` languages, `3:1` SWA-RoPE + Global NoPE, parallel block + GQA + SwiGLU, `2× A100/H100` serving target, `arXiv:2504.00698`), `Aya 101` (`arXiv:2402.07827`), `Aya 23` TPU v4 / `FAX` heritage (`arXiv:2405.15032`), and `Aya Expanse` `8B`/`32B` (`arXiv:2412.04261`).
-- **Undisclosed:** Exact `Command A` pre-training token budget, batch size, optimizer/LR schedule, training cluster size, exact TPU v4 vs. TPU v5p vs. H100 split, internal data mixture, and operational fault/goodput telemetry.
+- **Primary Verified Disclosures (`T3`):** `Command A` architectural specs (`111B`, `64` layers, `256K` ctx, `23` languages, `3:1` SWA-RoPE + Global NoPE, parallel block + GQA + SwiGLU, `2× A100/H100` serving target, `arXiv:2504.00698`), **`Command A+`** (`218B/25B` sparse MoE, Apache 2.0, May 20, 2026, 3:1 `SWA-4096` + `sigmoid` routing + `4` shared experts, 48 langs), `Command A Vision`/`Reasoning`/`Translate` blogs, `Aya 101` (`arXiv:2402.07827`), `Aya 23` TPU v4 / `FAX` heritage (`arXiv:2405.15032`), `Aya Expanse` `8B`/`32B` (`arXiv:2412.04261`), `Aya Vision` (`arXiv:2505.08751`), and late-2026 `CohereLabs` releases (`cohere-transcribe-2.0`, `North-Mini-Code-1.0-dspark`, `tiny-aya-global`).
+- **Undisclosed:** Exact `Command A` / `Command A+` pre-training token budgets, batch sizes, optimizer/LR schedules, training cluster sizes, exact TPU v4 vs. TPU v5p vs. H100 split, internal data mixtures, and operational fault/goodput telemetry.

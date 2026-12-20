@@ -51,6 +51,16 @@ observations:
     notes: "Also natively supports CFG inside the training target (by mixing conditional and unconditional instantaneous velocity v_cfg) so 1-NFE inference executes CFG in a single forward pass!"
     source_url: "https://arxiv.org/abs/2505.13447"
     locator: "Section 3-5, Table 1-6"
+  - source_label: "Pixel MeanFlow / pMF (Lu et al., 2026)"
+    date: "2026-01"
+    scale:
+      params_total: "ImageNet-256 and ImageNet-512 (1-NFE latent-free)"
+    outcome: positive
+    metric: "one_step_pixel_space_fid"
+    delta: "Extends MeanFlow directly to raw pixel space by predicting clean image x on the low-dimensional manifold and bridging to MeanFlow average velocity in loss space (2.22 FID at 256px, 2.48 FID at 512px)"
+    notes: "See pixel-meanflow-one-step-generation."
+    source_url: "https://arxiv.org/abs/2601.22158"
+    locator: "Abstract, Sections 2-5"
 assumptions:
   relies_on:
     - "A standard flow-matching / linear interpolant backbone conditioned on BOTH interval endpoints (t and r, or t and t - r)."
@@ -60,6 +70,9 @@ assumptions:
 sources:
   - title: "Mean Flows for One-step Generative Modeling (MeanFlow)"
     url: "https://arxiv.org/abs/2505.13447"
+    kind: paper
+  - title: "One-step Latent-free Image Generation with Pixel Mean Flows"
+    url: "https://arxiv.org/abs/2601.22158"
     kind: paper
 ---
 

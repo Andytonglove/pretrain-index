@@ -49,6 +49,28 @@ observations:
     notes: "Introduces exponential-trapezoidal discretization (reducing need for a separate conv1d stem), complex-valued rotary state evolution, and MIMO matrix-matrix updates."
     source_url: "https://arxiv.org/abs/2603.15569"
     locator: "Section 2-5, Table 1-4"
+  - source_label: "Non-Commutative State Tracking with Input-Dependent Low-Rank Updates in Mamba-3 (Fujii & Yamakita, 2026)"
+    date: "2026-12"
+    scale:
+      params_total: "Single-block state-tracking & shell-game evaluations"
+      precision: "fp32/bf16"
+    outcome: positive
+    metric: "non_commutative_state_tracking"
+    delta: "Extending Mamba-3's diagonal transition with an input-dependent rank-1 reflection enabled perfect final-position accuracy on cyclic and adjacent-transposition words and solved the fixed-timing five-cup shell game within a single chunkwise-parallel block"
+    notes: "Retains Mamba-3's trapezoidal input injection, RoPE, readout, and chunkwise parallelization; ablations confirm input-dependent decay aids longest jittered sequences."
+    source_url: "https://arxiv.org/abs/2609.28273"
+    locator: "Abstract, v3 (submitted 2026-09-23, revised 2026-12-17)"
+  - source_label: "Understanding Mamba-3 Through Oscillatory Dynamics (Liang & Song, 2026)"
+    date: "2026-10"
+    scale:
+      params_total: "Controlled state-tracking & LM pretraining comparisons"
+      precision: "bf16"
+    outcome: positive
+    metric: "state_tracking_and_long_context_generalization"
+    delta: "Interpreting Mamba-3's input-dependent rotations as underdamped second-order oscillatory dynamics outperformed non-oscillatory damping on state tracking and improved long-context prediction and length generalization"
+    notes: "Interventions in pretrained models establish the importance of learned phase in regulating how retained state combines with incoming updates."
+    source_url: "https://arxiv.org/abs/2610.13341"
+    locator: "Abstract, submitted 2026-10-09"
 assumptions:
   relies_on:
     - "Custom SSD-v3 / Triton/CUDA kernels supporting complex (rotary) state pairs and MIMO rank-R matmuls"
@@ -57,6 +79,12 @@ assumptions:
 sources:
   - title: "Mamba-3: Improved Sequence Modeling using State Space Principles"
     url: "https://arxiv.org/abs/2603.15569"
+    kind: paper
+  - title: "Non-Commutative State Tracking with Input-Dependent Low-Rank Updates in Mamba-3"
+    url: "https://arxiv.org/abs/2609.28273"
+    kind: paper
+  - title: "Understanding Mamba-3 Through Oscillatory Dynamics"
+    url: "https://arxiv.org/abs/2610.13341"
     kind: paper
 ---
 

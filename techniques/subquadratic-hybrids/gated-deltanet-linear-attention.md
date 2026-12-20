@@ -33,6 +33,7 @@ edges:
     - hybrid-ssm-transformer-interleaving
     - gated-attention
     - qk-norm
+    - kda-plus-symmetric-delta-gates
   conflicts_with: []
   evolved_from:
     - mamba-2-structured-state-space
@@ -62,6 +63,18 @@ observations:
     delta: "Adopted Gated DeltaNet in a 3:1 hybrid with gated full attention across an 80B-A3B MoE trained on 15T tokens with native 256K context"
     source_url: "https://huggingface.co/collections/Qwen/qwen3-next"
     locator: "Qwen3-Next collection and architecture overview"
+  - source_label: "Minima: Why Gated DeltaNet Survives 4-Bit Quantization (Kozyrev & Maiboroda, 2026)"
+    date: "2026-09"
+    scale:
+      params_total: "27B hybrid (Qwen3.8-27B: 48 GDN + 16 attention layers)"
+      seq_len: 65536
+      precision: "nvfp4 (W4A4 on all 496 linear layers)"
+    outcome: positive
+    metric: "quantization_resilience_and_prefill"
+    delta: "Matched BF16 within seed noise across 4K/32K ppl, MMLU-Pro, GSM8K, AIME'25, GPQA-Diamond, LiveCodeBench, and 64K RULER (5-task avg -0.52) at 17.5 GiB and +14-19% prefill speedup"
+    notes: "Delta-rule overwrites keep injected noise at a flat plateau over 32K tokens and forget state impulses within hundreds of steps; softplus/exp and sigmoid compress ~11% gate GEMM error to ~2% output error. Also see kda-plus-symmetric-delta-gates for the GDN-2 long-context instability fix."
+    source_url: "https://arxiv.org/abs/2609.04098"
+    locator: "Abstract, submitted 2026-09-03"
 sources:
   - title: "Gated Delta Networks: Improving Mamba2 with Delta Rule"
     url: "https://arxiv.org/abs/2412.06464"
@@ -72,6 +85,12 @@ sources:
   - title: "Qwen3-Next Hugging Face Collection"
     url: "https://huggingface.co/collections/Qwen/qwen3-next"
     kind: repository
+  - title: "Why Gated DeltaNet Survives 4-Bit Quantization: NVFP4 W4A4 for the Recurrent Half of a Hybrid 27B LLM"
+    url: "https://arxiv.org/abs/2609.04098"
+    kind: paper
+  - title: "KDA+: Understanding and Mitigating Recurrent State Instability"
+    url: "https://arxiv.org/abs/2611.34051"
+    kind: paper
 ---
 
 ## Mechanism

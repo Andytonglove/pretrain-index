@@ -59,6 +59,24 @@ observations:
     notes: "Showed rigorous optical-flow/physics curation + unified 3D causal tokenization unlocked strong zero-shot physical transfer to autonomous driving and manipulation."
     source_url: "https://arxiv.org/abs/2501.03575"
     locator: "Section 3-6, Table 3-6"
+  - source_label: "Genie 4D: Semantic-Prior-Guided 4D Dynamic Scene Reconstruction (2026)"
+    date: "2026-04"
+    scale:
+      params_total: "Single consumer GPU (RTX 5090) interactive pipeline"
+    outcome: positive
+    metric: "tracking_apd_and_feedforward_complexity"
+    delta: "Combines visual-inertial Gaussian splatting, frozen DINOv3 semantic priors, a conditional diffusion refiner, and a latent-action head with JEPA-style next-embedding rollout while retaining O(T) time complexity"
+    notes: "See long-horizon-memory-world-models."
+    source_url: "https://arxiv.org/abs/2604.09877"
+    locator: "Abstract, Sections 2-4"
+  - source_label: "Genie 4 Official Announcement (Google DeepMind, 2026)"
+    date: "2026"
+    outcome: positive
+    metric: "native_multimodal_world_simulation"
+    delta: "Adds native multimodal audio (music, ambient sound, interactive dialogue) and Gemini-backed continuity reasoning to real-time interactive world simulation"
+    notes: "Closed-weight blog announcement; training budget and internals are not publicly disclosed."
+    source_url: "https://deepmind.google/blog/genie-4-a-new-generation-of-world-simulation/"
+    locator: "Announcement blog"
 sources:
   - title: "Genie: Generative Interactive Environments"
     url: "https://arxiv.org/abs/2402.15391"
@@ -66,6 +84,12 @@ sources:
   - title: "Cosmos World Foundation Model Platform for Physical AI"
     url: "https://arxiv.org/abs/2501.03575"
     kind: report
+  - title: "Genie 4D: Semantic-Prior-Guided 4D Dynamic Scene Reconstruction"
+    url: "https://arxiv.org/abs/2604.09877"
+    kind: paper
+  - title: "Genie 4: A new generation of world simulation — Google DeepMind"
+    url: "https://deepmind.google/blog/genie-4-a-new-generation-of-world-simulation/"
+    kind: blog
 ---
 
 ## Mechanism

@@ -46,6 +46,18 @@ sources:
   - title: "MosaicML StreamingDataset Repository"
     url: https://github.com/mosaicml/streaming
     kind: repository
+  - title: "MosaicML Composer Repository"
+    url: https://github.com/mosaicml/composer
+    kind: repository
+  - title: "MosaicML LLM Foundry Repository"
+    url: https://github.com/mosaicml/llm-foundry
+    kind: repository
+  - title: "TAO: Using test-time compute to train efficient LLMs without labeled data"
+    url: https://www.databricks.com/blog/tao-using-test-time-compute-train-efficient-llms-without-labeled-data
+    kind: blog
+  - title: "KARL: Knowledge Agents via Reinforcement Learning"
+    url: https://arxiv.org/abs/2603.05218
+    kind: paper
 ---
 
 ## Hardware Fleet & Interconnect Topology
@@ -88,5 +100,9 @@ Databricks / MosaicML is known for transparent systems engineering aimed at repr
   - DBRX scale (`3,072` H100 GPUs, `3.2 Tbps` IB, `132B` total / `36B` active, `16` experts / top-`4`, `12T` tokens, curriculum learning, MegaBlocks) from `databricks.com/blog/introducing-dbrx`.
   - MegaBlocks block-sparse dropless MoE design from `arXiv:2211.15841` and `github.com/stanford-futuredata/megablocks`.
   - StreamingDataset / MDS elastic determinism from `github.com/mosaicml/streaming`.
+- **2026 Research & Maintenance Status (as of Dec 20, 2026):**
+  - **No `DBRX 2` pre-training technical report** surfaced through Dec 20, 2026. Public Databricks AI Research shifted toward post-training and RL agent optimization — notably **TAO** (*Test-time Adaptive Optimization*, test-time compute + RL on unlabeled enterprise data) and **KARL** (*Knowledge Agents via Reinforcement Learning*, `arXiv:2603.05218`, March 2026: `KARLBench` + agentic synthesis + large-batch off-policy RL for enterprise grounded search/RAG).
+  - **Open-source maintenance:** `mosaicml/composer` last pushed `2026-04-29`; `mosaicml/llm-foundry` last pushed `2026-03-25`.
+  - **Excluded false positives:** Unrelated 2026 data-constrained scaling papers by external academic groups and Apple are **not** Databricks/MosaicML research and are intentionally excluded.
 - **Undisclosed details:**
   - Exact DBRX wall-clock training duration, MFU, loss curves, GPU failure/MTBF rates, checkpoint cadence, and exact token-mix percentages across each curriculum stage (Databricks discloses total `12T` tokens and qualitative curriculum shifts, not the exact dataset manifest).

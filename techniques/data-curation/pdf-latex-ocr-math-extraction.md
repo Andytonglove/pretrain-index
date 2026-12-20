@@ -77,6 +77,26 @@ observations:
     notes: "Substantially reduces hallucinated loops compared to end-to-end unguided page OCR."
     source_url: "https://arxiv.org/abs/2409.18839"
     locator: "Section 2-4"
+  - source_label: "Nemotron-CC-Math (NVIDIA, 2025)"
+    date: "2025-08"
+    scale:
+      tokens: "133B (3+) and 52B (4+) math tokens from Common Crawl"
+    outcome: positive
+    metric: "latex_math_corpus_scale_and_quality"
+    delta: "Recovers MathJax, KaTeX, and MathML equations via layout-aware lynx rendering plus targeted LLM-based cleaning to produce Nemotron-CC-Math-3+ (133B tokens) and Nemotron-CC-Math-4+ (52B tokens)"
+    notes: "Standardizes notation into LaTeX while stripping boilerplate and repairing inconsistent formatting across Common Crawl math pages."
+    source_url: "https://arxiv.org/abs/2508.15096"
+    locator: "Abstract, Sections 2-4"
+  - source_label: "FinePDFs (HuggingFaceFW, 2025/2026)"
+    date: "2025"
+    scale:
+      tokens: "~3T tokens across 475M PDF documents (1,733 language-script pairs, ~3.65 TB)"
+    outcome: positive
+    metric: "multilingual_pdf_corpus_yield"
+    delta: "Extracts ~3T tokens from 475M documents across 105 Common Crawl snapshots (summer 2013 - Feb 2025) using datatrove (978 language-script pairs >1M tokens, 66 >1B tokens, ODC-By 1.0)"
+    notes: "Unlocks large-scale multilingual PDF corpora beyond saturated HTML web text."
+    source_url: "https://huggingface.co/datasets/HuggingFaceFW/finepdfs"
+    locator: "Dataset card README"
 assumptions:
   relies_on:
     - "Raw HTML (preserving MathJax/KaTeX/MathML/SVG alt-text) for web math, or rendered PDF page images for scientific OCR"
@@ -95,6 +115,15 @@ sources:
   - title: "MinerU: An Open-Source Solution for Precise Document Content Extraction"
     url: "https://arxiv.org/abs/2409.18839"
     kind: paper
+  - title: "Nemotron-CC-Math: A 133 Billion-Token-Scale High Quality Math Pretraining Dataset"
+    url: "https://arxiv.org/abs/2508.15096"
+    kind: paper
+  - title: "HuggingFaceFW/finepdfs Dataset"
+    url: "https://huggingface.co/datasets/HuggingFaceFW/finepdfs"
+    kind: repository
+  - title: "FinePDFs: Liberating 3T of the finest tokens from PDFs"
+    url: "https://huggingface.co/spaces/HuggingFaceFW/FinePDFsBlog"
+    kind: blog
 ---
 
 ## Problem & Motivation
@@ -108,6 +137,7 @@ Modern STEM curation combines three complementary pipelines:
 1. **LaTeX-Preserving Web Extraction (`OpenWebMath`):** Parse raw HTML/DOM trees to intercept `<script type="math/tex">`, MathML `<math>`, KaTeX annotations, and equation-image `alt` attributes, converting them deterministically into unified `$...$` / `$$...$$` LaTeX before boilerplate removal runs.
 2. **Iterative Seed-to-fastText Mining (`DeepSeekMath`):** Start with a clean seed corpus (`OpenWebMath`) as positives and random Common Crawl docs as negatives. Train a fastText classifier, score Common Crawl (plus deduplicated URL domains), promote high-recall domains/pages using human-verified labeling of borderline domains, append verified math domains to the positive pool, and repeat for 3–4 rounds (expanding ~15B seeds → 120B tokens while stripping boilerplate).
 3. **Layout-Aware PDF OCR (`MinerU` / `Nougat`):** For scanned or formula-heavy PDFs, prefer modular layout detection → reading-order sorting → dedicated formula/table OCR + native text layer alignment (`MinerU`) over single-pass end-to-end page-image OCR (`Nougat`), stripping running headers, footers, page numbers, and citation blocks.
+4. **2025–2026 Web-Scale PDF & Math Pipelines (`FinePDFs`, `Nemotron-CC-Math`):** Modern corpora extend this pattern to full Common Crawl PDF snapshots (`FinePDFs`: ~3T tokens / 475M docs / 1,733 language-script pairs via `datatrove`) and layout-aware `lynx` rendering + targeted LLM LaTeX cleaning (`Nemotron-CC-Math`: 133B `3+` and 52B `4+` tokens).
 
 ```python
 def iterative_math_mining_round(

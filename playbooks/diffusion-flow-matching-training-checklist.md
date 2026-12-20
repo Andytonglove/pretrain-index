@@ -18,6 +18,8 @@ techniques:
   - rectified-flow-and-logit-normal-sampling
   - classifier-free-guidance-and-conditioning-dropout
   - repa-representation-alignment-diffusion
+  - raev2-multi-layer-representation-diffusion
+  - pixel-meanflow-one-step-generation
   - qk-norm
   - checkpoint-averaging-wsm
   - progressive-resolution-fps-video-curriculum
@@ -47,9 +49,12 @@ Unlike autoregressive language models where a broken causal mask or shifted targ
    - When stepping up resolution or video frame count ($256\text{px} \to 512\text{px} \to 1024\text{px}$ or $1\text{s} \to 5\text{s}$), shift the noise schedule toward higher noise via $t' = \frac{s \cdot t}{1 + (s - 1) t}$ with $s \approx \sqrt{\text{tokens}_{\text{new}} / \text{tokens}_{\text{base}}}$ (typically `s = 3.0` for 1024px images and `s = 5.0–7.0` for 720p video). Without shifting, higher-resolution images have excessive pixel redundancy and become trivially easy to denoise, collapsing global composition.
 5. **Confirm Classifier-Free Guidance (CFG) null-conditioning dropout (`config-only`):**
    - Drop text/class conditioning with probability `10%–15%` during training, replacing it with a true empty string `""` (or dedicated learned null token)—**verify** the null embedding used during CFG inference is bit-for-bit identical to the one dropped during training!
-6. **Accelerate early/mid convergence with REPA (`local-module`):**
+6. **Accelerate early/mid convergence with REPA & RAEv2 (`local-module`):**
    - Add a **REPA** cosine-similarity projection loss aligning hidden states at roughly `1/3` network depth (`layer 8` of a 24-layer DiT) against a frozen DINOv2 (for images) or V-JEPA / VideoMAE (for video) feature map. Typically cuts steps-to-target-FID dramatically (e.g., **3×–10×** conservatively, and **>17.5×** on SiT-XL/2 per `arxiv:2410.06940`) with near-zero inference overhead (the MLP projector is discarded after training).
-7. **Always evaluate EMA weights, never raw online weights (`optimizer-loop`):**
+   - **If using Representation Autoencoders (`rae-and-va-vae-semantic-diffusion-latents`), apply `RAEv2` checks (`raev2-multi-layer-representation-diffusion`, [Singh et al., 2026](https://arxiv.org/abs/2605.18324)):** (a) pool/sum the **last `k` encoder layers** rather than only the final layer to recover fine texture/text fidelity without encoder fine-tuning; (b) keep **REPA enabled alongside RAE**—they are complementary even when sharing the same pretrained representation; and (c) test **`x`-prediction in RAE latent space** for guidance-free sampling (cutting `EPFID@2` from `177` to `35` epochs vs. original RAE and reaching `gFID 1.06` in `80` epochs on ImageNet-256).
+7. **For 1-NFE latent-free pixel-space runs (`pixel-meanflow-one-step-generation`), decouple output & loss spaces (`local-module`):**
+   - When targeting direct pixel generation without a frozen VAE (`pixel-space-diffusion-transformers-jit-pixnerd`, `meanflow-one-step-generation`), follow [Pixel MeanFlow (`pMF`, arXiv:2601.22158)](https://arxiv.org/abs/2601.22158): assert the network predicts on the low-dimensional **image manifold (`x`-prediction)** while transforming predictions into **average-velocity loss space** via the bridge transform before computing the MeanFlow objective. Verify 1-NFE sample sharpness (`FID 2.22` @ 256×256, `2.48` @ 512×512 ImageNet reference) early—accidental coupling of output and loss spaces washes out high-frequency pixels.
+8. **Always evaluate EMA weights, never raw online weights (`optimizer-loop`):**
    - Maintain a decoupled FP32 **EMA** copy of weights (`decay = 0.999` early, `0.9999` late, or Karras Power-EMA). Raw AdamW weights oscillate step-to-step and consistently score 2–5× worse FID than EMA weights.
 
 ## Diagnostic Signals to Log
@@ -57,3 +62,5 @@ Unlike autoregressive language models where a broken causal mask or shifted targ
 - **Per-timestep-bin loss (`t ∈ [0, 0.2], [0.2, 0.4], ..., [0.8, 1.0]`):** Overall mean MSE is noisy because high-noise bins have inherently different variance. Track loss in 5–10 fixed stratified timestep bins on a fixed validation batch!
 - **One-step clean-latent prediction sanity (`x0_hat = x_t - t * v_pred`):** Visually render `VAE.decode(x0_hat)` at `t = 0.5` every 1,000 steps; recognizable global shapes should appear far earlier than full 30-step ODE generations.
 - **Velocity norm check:** Verify `std(v_pred)` approaches `sqrt(2) ≈ 1.414` (since `std(eps - x0) = sqrt(1 + 1)` for unit-variance independent `x0` and `eps`). Persistent drift away from `1.41` signals a VAE scaling bug.
+- **Epoch-to-threshold convergence (`EPFID@k`):** Alongside fixed-epoch FID, log `EPFID@2` (epochs to reach target FID threshold) to compare convergence efficiency cleanly across `RAEv2`/REPA/flow parameterizations ([arXiv:2605.18324](https://arxiv.org/abs/2605.18324)).
+- **1-NFE manifold-vs-velocity bridge sanity check (pixel-space runs):** For `pMF`-style models, log both raw `x`-prediction PSNR/range (`[-1, 1]` clipping fraction) and transformed average-velocity norm across sampled `(r, t)` pairs to catch bridge-sign or `t - r → 0` division bugs.

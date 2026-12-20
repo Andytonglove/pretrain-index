@@ -59,12 +59,38 @@ observations:
     notes: "Uses a cosine-similarity boundary router + straight-through smoothing + load-balancing ratio loss."
     source_url: "https://arxiv.org/abs/2507.07955"
     locator: "Section 3-5, Table 1-3"
+  - source_label: "Fast Byte Latent Transformer / Fast BLT (2026)"
+    date: "2026-05"
+    scale:
+      params_total: "BLT-D, BLT-S, and BLT-DV byte-level variants"
+    outcome: positive
+    metric: "generation_memory_bandwidth_cost"
+    delta: "Adds auxiliary block-wise diffusion (BLT-D), local-decoder self-speculation past patch boundaries (BLT-S), and diffusion+AR verification (BLT-DV), cutting estimated generation memory-bandwidth cost by >50% vs. vanilla BLT"
+    notes: "Directly targets slow byte-by-byte autoregressive decoding in patch-based byte LMs."
+    source_url: "https://arxiv.org/abs/2605.08044"
+    locator: "Abstract"
+  - source_label: "Byte Language Models: Scaling, Emergent Abstractions, and Information Allocation (Wang et al., 2026)"
+    date: "2026-10"
+    scale:
+      params_total: "Standard byte Transformers (no specialized patch architecture)"
+    outcome: positive
+    metric: "scaling_vs_subword_and_speculative_decoding"
+    delta: "With token-superposition training and hash embeddings, plain byte Transformers consistently outperform subword Transformers as scale increases; up to 25% of intermediate layers can be restricted to emergent local segmentation positions; speculative decoding achieves 3.4x more accepted tokens than subword Transformers"
+    notes: "Shows Transformers learn subword-like local abstractions emergently without explicit dynamic patchers."
+    source_url: "https://arxiv.org/abs/2610.05978"
+    locator: "Abstract"
 sources:
   - title: "Byte Latent Transformer: Patches Scale Better Than Tokens"
     url: "https://doi.org/10.18653/v1/2025.acl-long.453"
     kind: paper
   - title: "Dynamic Chunking for End-to-End Hierarchical Sequence Modeling"
     url: "https://arxiv.org/abs/2507.07955"
+    kind: paper
+  - title: "Fast Byte Latent Transformer"
+    url: "https://arxiv.org/abs/2605.08044"
+    kind: paper
+  - title: "Byte Language Models: Scaling, Emergent Abstractions, and Information Allocation"
+    url: "https://arxiv.org/abs/2610.05978"
     kind: paper
 ---
 

@@ -37,6 +37,7 @@ edges:
     - muon-optimizer
     - nvfp4-fp4-pretraining
     - cross-layer-kv-sharing-yoco-cla
+    - indexcache-cross-layer-sparse-index-reuse
   conflicts_with: []
   evolved_from:
     - deepseek-sparse-attention-dsa
@@ -57,18 +58,20 @@ observations:
     notes: "Shipped alongside mHC and Muon in DeepSeek-V4 Pro and Flash; companion FlashMemory paper analyzes efficient inference memory."
     source_url: "https://arxiv.org/abs/2606.19348"
     locator: "Technical Report Overview"
-  - source_label: "DeepSeek-V4.1-Flash (Hugging Face Collection)"
-    date: "2026"
+  - source_label: "DeepSeek-V4.1-Flash: Pushing the Limits of KV Cache Compression"
+    date: "2026-09"
     scale:
-      params_total: "Flash-tier V4.1"
+      params_total: "552B multimodal MoE (CED)"
+      params_active: "8B prefill / 16B decode"
+      tokens: "45T"
       seq_len: 1048576
       precision: "fp4"
     outcome: positive
     metric: "hbm_kv_cache_bytes_per_token"
-    delta: "890 bytes/token HBM KV cache (~1/4 of V4-Flash baseline; persistent footprint ~1/8)"
-    notes: "CSA2 adds static cross-layer KV & top-k index reuse modes (Full, Reindex, Reuse), FP4 E2M1 KV cache (one E4M3 scale per 16 channels), and SWA Bounded Replay."
-    source_url: "https://huggingface.co/collections/deepseek-ai/deepseek-v4"
-    locator: "DeepSeek-V4.1-Flash Model Release Notes"
+    delta: "890 bytes/token global HBM KV cache (~1/4 of V4-Flash); persistent SSD/host KV ~1/8 of V4-Flash via SWA Bounded Replay"
+    notes: "CSA2 combines static cross-layer KV & top-k index reuse (Full, Reindex, Reuse) with FP4 E2M1 KV caching (one E4M3 scale per 16 channels) and Causal Encoder-Decoder (CED) prefill/decode asymmetry (8B/16B active)."
+    source_url: "https://arxiv.org/abs/2609.19969"
+    locator: "Abstract, submitted 2026-09-17"
 assumptions:
   relies_on:
     - "Custom sparse block-gather attention kernels and quantized KV cache kernels (FP4 E2M1 with block-16 E4M3 scales)."
@@ -77,6 +80,9 @@ assumptions:
 sources:
   - title: "DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence"
     url: "https://arxiv.org/abs/2606.19348"
+    kind: report
+  - title: "DeepSeek-V4.1-Flash: Pushing the Limits of KV Cache Compression"
+    url: "https://arxiv.org/abs/2609.19969"
     kind: report
   - title: "FlashMemory-DeepSeek-V4: Lightning Index Ultra-Long Context via Lookahead Sparse Attention"
     url: "https://arxiv.org/abs/2606.09079"

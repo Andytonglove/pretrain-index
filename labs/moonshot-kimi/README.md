@@ -12,12 +12,12 @@ interconnects:
 flagship_models:
   - Kimi k1.5 (2025)
   - Moonlight-16B-A3B (2025)
-  - Kimi-VL (2025)
+  - Kimi-VL / Kimi-Audio (2025)
   - Kimi K2 (2025)
   - Kimi Linear (2025)
-  - Kimi K2.5 (2026)
-  - Kimi K3 (2026)
-summary: Optimizer- and hybrid-architecture frontier lab known for Mooncake disaggregated serving, Checkpoint Engine live 1T P2P sync, ZeRO-1 Distributed Muon with RMS matching and QK-Clip (0 spikes over 15.5T), MoBA, Kimi Delta Attention (KDA), Block AttnRes, and Kimi K3 (2.78T/104.2B Table 1 LatentMoE; abstract 2.8T/104B).
+  - Kimi K2.5 / K2.6 / K2.7-Code (2026)
+  - Kimi K3 / K3.1 Pro (2026)
+summary: Optimizer- and hybrid-architecture frontier lab known for Mooncake disaggregated serving, Checkpoint Engine live 1T P2P sync, ZeRO-1 Distributed Muon with RMS matching and QK-Clip (0 spikes over 15.5T), MoBA, Kimi Delta Attention (KDA), Block AttnRes, Kimi K3 (2.78T/104.2B Table 1 LatentMoE), and Kimi K3.1 Pro (69 KDA + 24 Gated DSA).
 hardware_fleet:
   - cluster_or_fleet: Moonshot H800 Pre-Training & RL Clusters
     accelerators: NVIDIA H800 80GB SXM5
@@ -33,8 +33,8 @@ hardware_fleet:
       - Moonlight-16B-A3B (5.7T tokens)
       - Kimi K2 (1T/32B, 15.5T tokens)
       - Kimi Linear (48B/3B)
-      - Kimi K2.5 (+~15T mixed text-vision tokens)
-      - Kimi K3 (2.78T/104.2B Table 1, 1M native ctx; training GPU SKU undisclosed in arXiv:2607.24653)
+      - Kimi K2.5 (+~15T mixed text-vision tokens) / K2.6 / K2.7-Code
+      - Kimi K3 & K3.1 Pro (2.78T/104.2B Table 1, 1M native ctx; training GPU SKU undisclosed in arXiv:2607.24653)
     evidence_tier: T3_production_adopted
 signature_techniques:
   - muon-optimizer
@@ -46,10 +46,12 @@ signature_techniques:
   - attention-residuals-attnres
   - latent-moe-projected-experts
   - situ-glu-bounded-activation
+  - deepseek-sparse-attention-dsa
   - synthetic-textbook-rephrasing
   - gated-attention
 recipes:
   - kimi-k2-stack
+  - kimi-k3-stack
 sources:
   - title: "Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving"
     url: https://arxiv.org/abs/2407.00079
@@ -65,6 +67,9 @@ sources:
     kind: paper
   - title: Kimi-VL Technical Report
     url: https://arxiv.org/abs/2504.07491
+    kind: paper
+  - title: Kimi-Audio Technical Report
+    url: https://arxiv.org/abs/2504.18425
     kind: paper
   - title: "Kimi K2: Open Agentic Intelligence"
     url: https://arxiv.org/abs/2507.20534
@@ -111,6 +116,18 @@ sources:
   - title: Kimi K3 Model Weights (Hugging Face)
     url: https://huggingface.co/moonshotai/Kimi-K3
     kind: docs
+  - title: Kimi K3.1 Pro Model Weights & Config (Hugging Face)
+    url: https://huggingface.co/moonshotai/Kimi-K3.1-Pro
+    kind: docs
+  - title: Kimi K2.6 Model Weights (Hugging Face)
+    url: https://huggingface.co/moonshotai/Kimi-K2.6
+    kind: docs
+  - title: Kimi K2.7-Code Model Weights (Hugging Face)
+    url: https://huggingface.co/moonshotai/Kimi-K2.7-Code
+    kind: docs
+  - title: Kimi-Audio-7B-Instruct Weights (Hugging Face)
+    url: https://huggingface.co/moonshotai/Kimi-Audio-7B-Instruct
+    kind: docs
 ---
 
 ## Hardware Fleet & Interconnect Topology
@@ -120,7 +137,7 @@ Moonshot AI trains on **large-scale NVIDIA H800 GPU clusters**, but deliberately
 - **H800 Distributed Training + ZeRO-1 Distributed Muon:** For **Kimi K2** (`1T` total / `32B` active MoE, 384 routed + 1 shared expert, 8 active, **64 MLA heads** vs. 128 in DeepSeek-V3), Moonshot implemented a memory- and communication-optimal **ZeRO-1 distributed Muon** that shards optimizer states across DP ranks and `all-gather`s each full 2D matrix for Newton-Schulz orthogonalization.
 - **Mooncake (`arXiv:2407.00079`, USENIX FAST):** KV-cache-centric **disaggregated serving architecture** separating prefill and decode pools while pooling idle CPU, DRAM, SSD, and NIC bandwidth across the cluster. Its underlying **`mooncake-transfer-engine`** also powers Moonshot's large-scale RL weight movement.
 - **Checkpoint Engine (`MoonshotAI/checkpoint-engine`):** Open-source lightweight middleware that hot-swaps LLM weights into live inference engines (e.g., vLLM) with **zero downtime** during RL training. Supports two transfer modes: **broadcast** (co-located CPU/GPU memory) and **P2P/RDMA** via `mooncake-transfer-engine`, synchronizing **1T-parameter model weights in seconds**.
-- **`FlashKDA` (`MoonshotAI/FlashKDA`):** Custom high-performance **CUTLASS/CUDA kernels** for **Kimi Delta Attention (`KDA`)**, extending `flash-linear-attention` (`FLA`) chunkwise training and decode paths. Drives **Kimi Linear** (`48B/3B`) up to **6.3x faster decoding TPOT** and **75% KV-cache reduction** at `1M` context.
+- **`FlashKDA` (`MoonshotAI/FlashKDA`):** Custom high-performance **CUTLASS/CUDA kernels** for **Kimi Delta Attention (`KDA`)**, extending `flash-linear-attention` (`FLA`) chunkwise training and decode paths (actively maintained with a **Nov 16, 2026** push). Drives **Kimi Linear** (`48B/3B`) up to **6.3x faster decoding TPOT** and **75% KV-cache reduction** at `1M` context.
 
 ## Niche & Signature Pre-Training Techniques
 
@@ -135,7 +152,9 @@ Moonshot AI trains on **large-scale NVIDIA H800 GPU clusters**, but deliberately
    - **`RMSNorm` before up-projections + `SiTU-GLU`:** Uses **Sigmoid Tanh Unit GLU** bounded activations to soft-cap internal activations against low-precision and extreme-sparsity overflow.
    - **`Quantile Balancing`:** Replaces heuristic aux losses and fixed-step bias nudges with **dynamic expert routing biases computed from router-score quantiles over the global batch**.
    - **Per-Head Muon:** Partitions the full `Q`, `K`, and `V` projection momentum matrices **along the head dimension** and runs Newton-Schulz orthogonalization **separately per head block** rather than on the full matrices.
-8. **Reasoning & Multimodal Lineage:** **Kimi k1.5** scaled 128K-context RL without MCTS/PRMs plus `long2short` distillation; **Kimi-VL** paired a `16B/2.8B` MoE with the native-resolution **`MoonViT`** encoder; **Kimi K2.5** pre-trained on ~`15T` mixed text-vision tokens atop Kimi-K2-Base and introduced **Agent Swarm** parallel sub-agent decomposition.
+   - **HF `config.json` Quantization (`Kimi-K3` & `Kimi-K3.1-Pro`):** Released checkpoints use **`mxfp4-pack-quantized`** (`group_size: 32`, `scale_dtype: torch.uint8`), leaving `self_attn` and `shared_experts` unquantized.
+   - **`Kimi K3.1 Pro` Upgrade (`moonshotai/Kimi-K3.1-Pro`, Nov 2, 2026, custom `kimi-k3.1-pro` license):** Verified `config.json` diff shows **exactly one** architectural key added to `text_config` vs. K3: **`dsa_config`**, upgrading K3's **24 full-attention Gated MLA layers** (`[4, 8, 12, ..., 92, 93]`) to **Gated DeepSeek Sparse Attention (`Gated DSA`)** (`index_topk: 2048`, `index_head_dim: 128`, `index_num_heads: 32`, `index_rope_dim: 0`, `index_k_norm_type: "layernorm"`). Post-trained from Kimi K3 with large-scale joint RL across coding, 3D creation, financial research, and factual accuracy.
+8. **Reasoning, Agentic & Multimodal Lineage:** **Kimi k1.5** scaled 128K-context RL without MCTS/PRMs plus `long2short` distillation; **Kimi-VL** paired a `16B/2.8B` MoE with the native-resolution **`MoonViT`** encoder; **Kimi-Audio** (`arXiv:2504.18425`, Apr 2025; `Kimi-Audio-7B` / `-Instruct`) combines a `12.5 Hz` audio tokenizer with a flow-matching detokenizer; **Kimi K2.5** pre-trained on ~`15T` mixed text-vision tokens atop Kimi-K2-Base and introduced **Agent Swarm**; **`Kimi-K2.6`** (Apr 14, 2026, `modified-mit`, `compressed-tensors` INT4 `group_size: 32`) keeps the `61`-layer / `384+1`-expert `262K` backbone while scaling Agent Swarm to **300 sub-agents / 4,000 coordinated steps**; **`Kimi-K2.7-Code`** (Jun 11, 2026, `modified-mit`) is a coding post-train cutting thinking-token usage by **~30%** vs. K2.6.
 
 ## Operational Reliability & Cluster Lessons
 
@@ -145,5 +164,5 @@ Moonshot AI trains on **large-scale NVIDIA H800 GPU clusters**, but deliberately
 
 ## Disclosure Boundaries
 
-- **Primary verified (`T1`–`T3`):** Moonlight (`~2x` FLOP efficiency on `16B-A3B` / `5.7T`), Kimi K2 (`1T/32B`, 384+1 experts, 64 MLA heads, `15.5T` tokens, `tau=100`, 0 spikes), `Checkpoint Engine` (`1T` sync in seconds), `Kimi Linear` (`48B/3B`, `6.3x` TPOT, `75%` KV reduction at `1M`), `Block AttnRes` (`<4%` train / `<2%` infer overhead, `~1.25x` compute equivalence), Kimi K2.5 (`~15T` mixed tokens), and Kimi K3 (`2.78T/104.2B` exact Table 1 / `2.8T/104B` abstract, `69 KDA + 24 Gated MLA`, `896+2` experts, `16` active, `SiTU-GLU`, `Quantile Balancing`, `Per-Head Muon`, open weights on HF under Kimi K3 License — license name verified on HF, not in arXiv text).
-- **Explicitly undisclosed:** Exact H800 GPU counts, cluster/pod network topology, MFU, hardware failure rates, checkpoint-to-disk cadence, and Kimi K3's pre-training GPU SKU (not disclosed in `arXiv:2607.24653`, where `H20`/`H100` appear only for evaluation calibration), total pre-training token count, and GPU-hours.
+- **Primary verified (`T1`–`T3`):** Moonlight (`~2x` FLOP efficiency on `16B-A3B` / `5.7T`), Kimi K2 (`1T/32B`, 384+1 experts, 64 MLA heads, `15.5T` tokens, `tau=100`, 0 spikes), `Checkpoint Engine` (`1T` sync in seconds), `Kimi Linear` (`48B/3B`, `6.3x` TPOT, `75%` KV reduction at `1M`), `FlashKDA` (Nov 2026 push), `Block AttnRes` (`<4%` train / `<2%` infer overhead, `~1.25x` compute equivalence), `Kimi-Audio` (`arXiv:2504.18425`), Kimi K2.5 (`~15T` mixed tokens), `Kimi-K2.6` (300 sub-agents / 4,000 steps, INT4 `group_size: 32`), `Kimi-K2.7-Code` (~30% fewer thinking tokens), Kimi K3 (`2.78T/104.2B` exact Table 1 / `2.8T/104B` abstract, `69 KDA + 24 Gated MLA`, `896+2` experts, `16` active, `SiTU-GLU`, `Quantile Balancing`, `Per-Head Muon`, `mxfp4-pack-quantized` HF config), and **`Kimi K3.1 Pro`** (`moonshotai/Kimi-K3.1-Pro`, Nov 2, 2026: `dsa_config` upgrading the 24 Gated MLA layers to **Gated DSA**, `index_topk: 2048`, `32` heads, `index_rope_dim: 0`).
+- **Explicitly undisclosed / absent:** Exact H800 GPU counts, cluster/pod network topology, MFU, hardware failure rates, checkpoint-to-disk cadence, and Kimi K3's pre-training GPU SKU (not disclosed in `arXiv:2607.24653`, where `H20`/`H100` appear only for evaluation calibration), total pre-training token count, and GPU-hours. No separate arXiv technical report exists yet for `Kimi K3.1 Pro`, and no verified release or paper exists for `Kimi K3.5` as of Dec 20, 2026.

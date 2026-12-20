@@ -84,6 +84,16 @@ observations:
     notes: "Major theoretical insight: clean images lie on a low-dimensional manifold, while noise eps and velocity v fill the full ambient patch dimension."
     source_url: "https://arxiv.org/abs/2511.13720"
     locator: "Section 2-5, Table 1-6, Figure 1-4"
+  - source_label: "Pixel MeanFlow / pMF (Lu et al., 2026)"
+    date: "2026-01"
+    scale:
+      params_total: "ImageNet-256 and ImageNet-512 (1-NFE latent-free)"
+    outcome: positive
+    metric: "one_step_pixel_space_fid"
+    delta: "Decouples x-prediction output space from MeanFlow average-velocity loss space to achieve 1-NFE latent-free pixel-space generation: ImageNet 256x256 FID 2.22 and 512x512 FID 2.48"
+    notes: "See pixel-meanflow-one-step-generation for details and bridge transform."
+    source_url: "https://arxiv.org/abs/2601.22158"
+    locator: "Abstract, Sections 2-5"
 assumptions:
   relies_on:
     - "Clean-data x-prediction (JiT) or continuous neural-field decoding (PixNerd) so network capacity models the low-dimensional natural-image manifold instead of wasting capacity regressing full-rank ambient noise."
@@ -102,6 +112,9 @@ sources:
     kind: paper
   - title: "Scalable Adaptive Computation for Iterative Generation (Recurrent Interface Networks / RIN)"
     url: "https://arxiv.org/abs/2212.11972"
+    kind: paper
+  - title: "One-step Latent-free Image Generation with Pixel Mean Flows"
+    url: "https://arxiv.org/abs/2601.22158"
     kind: paper
 ---
 

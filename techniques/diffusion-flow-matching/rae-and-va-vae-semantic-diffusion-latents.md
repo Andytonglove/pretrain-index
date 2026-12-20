@@ -39,6 +39,7 @@ edges:
     - clip-and-siglip-contrastive-pretraining
     - repa-representation-alignment-diffusion
     - dc-ae-deep-compression-autoencoder
+    - raev2-multi-layer-representation-diffusion
   conflicts_with: []
   evolved_from:
     - latent-diffusion-and-vae-kl-bottleneck
@@ -64,6 +65,17 @@ observations:
     notes: "Critical architectural discovery: naive DiT fails when latent token dim (768-1024) exceeds/matches DiT hidden width unless paired with a wide DDT head and sqrt(dim) noise shifting."
     source_url: "https://arxiv.org/abs/2510.11690"
     locator: "Section 2-5, Table 1-6, Figure 1-5"
+  - source_label: "Improved Baselines with Representation Autoencoders / RAEv2 (Singh et al., 2026)"
+    date: "2026-05"
+    scale:
+      params_total: "ImageNet-256, T2I, and navigation world models"
+      precision: "bf16"
+    outcome: positive
+    metric: "gFID_FDr6_and_EPFID2"
+    delta: "Summing the last k encoder layers, combining RAE + REPA, and using x-prediction in RAE latent space yields >10x faster convergence, gFID 1.06 in 80 epochs on ImageNet-256, FDr6 2.17 (vs. 3.26 at 800 epochs), and EPFID@2 of 35 epochs vs. 177"
+    notes: "Overturns the assumption that RAE replaces REPA and removes the need for a separate AutoGuidance model. See raev2-multi-layer-representation-diffusion."
+    source_url: "https://arxiv.org/abs/2605.18324"
+    locator: "Abstract, Sections 2-5"
 assumptions:
   relies_on:
     - "A strong pretrained vision foundation model (DINOv2, SigLIP, or MAE) supplying smooth, semantically organized latent patch representations."
@@ -76,6 +88,9 @@ sources:
     kind: paper
   - title: "Diffusion Transformers with Representation Autoencoders (RAE)"
     url: "https://arxiv.org/abs/2510.11690"
+    kind: paper
+  - title: "Improved Baselines with Representation Autoencoders"
+    url: "https://arxiv.org/abs/2605.18324"
     kind: paper
 ---
 

@@ -62,6 +62,27 @@ observations:
     notes: "Highlighted the speed-fidelity tradeoff between DCAE compression ratio and crisp drum transients/vocal intelligibility."
     source_url: "https://arxiv.org/abs/2506.00045"
     locator: "Section 2-4"
+  - source_label: "LTX-2: Efficient Joint Audio-Visual Foundation Model (HaCohen et al., Lightricks, 2026)"
+    date: "2026-01"
+    scale:
+      params_total: "14B video stream + 5B audio stream (open-source)"
+      precision: "bf16"
+    outcome: positive
+    metric: "joint_native_audiovisual_generation"
+    delta: "Moves beyond post-hoc V2A to an open-source asymmetric dual-stream transformer coupled by bidirectional cross-attention, cross-modality AdaLN, and modality-CFG for synchronized video, speech, foley, and ambient audio"
+    notes: "See joint-audiovisual-dual-stream-pretraining."
+    source_url: "https://arxiv.org/abs/2601.03233"
+    locator: "Abstract, Sections 2-5"
+  - source_label: "Seedance 2.0 (ByteDance Seedance Team, 2026)"
+    date: "2026-04"
+    scale:
+      params_total: "Unified native 4-modality AV model (+ Fast variant)"
+    outcome: positive
+    metric: "multi_reference_av_generation"
+    delta: "Generates 4-15 s native 480p/720p joint audio-video conditioned on text, image, audio, and video (up to 3 videos, 9 images, and 3 audio clips as references)"
+    notes: "Frontier closed-weight native audio-video milestone."
+    source_url: "https://arxiv.org/abs/2604.14148"
+    locator: "Abstract"
 assumptions:
   relies_on:
     - "High-frame-rate pre-extracted visual sync features (e.g., Synchformer-style) aligned to the audio latent clock for tight onset conditioning"
@@ -73,6 +94,12 @@ sources:
     kind: paper
   - title: "ACE-Step: A Step Towards Music Generation Foundation Model"
     url: "https://arxiv.org/abs/2506.00045"
+    kind: paper
+  - title: "LTX-2: Efficient Joint Audio-Visual Foundation Model"
+    url: "https://arxiv.org/abs/2601.03233"
+    kind: paper
+  - title: "Seedance 2.0: Advancing Video Generation for World Complexity"
+    url: "https://arxiv.org/abs/2604.14148"
     kind: paper
 ---
 

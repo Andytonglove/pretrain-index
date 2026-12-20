@@ -32,6 +32,9 @@ edges:
   synergizes_with:
     - qk-norm
     - gated-attention
+    - ufp4-uniform-fp4-shrinkage-bias
+    - full-stack-fp4-lora-svd
+    - format-aware-fusion-fp4
   conflicts_with: []
   evolved_from:
     - fp8-blockwise-training
@@ -49,10 +52,57 @@ observations:
     notes: "Roughly ~15% of linear layers (predominantly toward the end of the network, plus embeddings/lm_head/norms/attention) were kept in higher precision (BF16/FP32), and switching the final cooldown phase to higher precision closed any residual gap."
     source_url: "https://arxiv.org/abs/2509.25149"
     locator: "Section 3-5, Figure 1-6"
+  - source_label: "Pretraining large language models with MXFP4 on Native FP4 Hardware (Cim et al., 2026)"
+    date: "2026-08"
+    scale:
+      params_total: "8B (Llama 3.1-8B)"
+      precision: "mxfp4 (native)"
+      hardware: "AMD Instinct MI355X"
+    outcome: mixed
+    metric: "wgrad_divergence_and_hadamard_stability"
+    delta: "Quantizing Wgrad is the primary driver of convergence degradation (Fprop+Dgrad alone add only modest token overhead); stochastic rounding and randomized Hadamard failed on Wgrad while deterministic Hadamard consistently restored stability"
+    notes: "Controlled progressive study (Fprop -> Dgrad -> Wgrad) on C4 using native MXFP4 hardware without software emulation; suggests instability arises from structured micro-scaling errors along sensitive gradient paths."
+    source_url: "https://arxiv.org/abs/2605.09825"
+    locator: "Abstract, v4 (submitted 2026-05-11, revised 2026-08-12)"
+  - source_label: "What Matters for NVFP4 Training? (Agrusa et al., 2026)"
+    date: "2026-10"
+    scale:
+      params_total: "Dense 8B & 30B-A3B MoE"
+      tokens: "up to 1T"
+      precision: "nvfp4"
+    outcome: positive
+    metric: "loss_gap_vs_bf16"
+    delta: "Achieved strongest reported FP4-vs-BF16 loss gap at 8B dense / 30B-A3B MoE scale up to 1T tokens using unbiased gradient estimation with lower quantization error than stochastic rounding"
+    notes: "Confirms selective high-precision layers are still required at scale and that backward tensors do not benefit equally from de-biasing."
+    source_url: "https://arxiv.org/abs/2610.24343"
+    locator: "Abstract, submitted 2026-10-17"
+  - source_label: "Nemotron 3 Ultra (NVIDIA, 2026)"
+    date: "2026-06"
+    scale:
+      params_total: "550B MoE"
+      params_active: "55B"
+      tokens: "20T"
+      seq_len: 1048576
+      precision: "nvfp4"
+    outcome: positive
+    metric: "frontier_production_adoption"
+    delta: "Shipped NVFP4 pre-training at 550B/55B frontier scale over 20T tokens (1M context) alongside LatentMoE and MTP, delivering up to ~6x higher inference throughput than comparable open LLMs"
+    notes: "Hybrid Mamba-Attention MoE with open base, post-trained, and quantized checkpoints."
+    source_url: "https://arxiv.org/abs/2606.15007"
+    locator: "Abstract, submitted 2026-06-12"
 sources:
   - title: "Pretraining Large Language Models with NVFP4"
     url: "https://arxiv.org/abs/2509.25149"
     kind: paper
+  - title: "Pretraining large language models with MXFP4 on Native FP4 Hardware"
+    url: "https://arxiv.org/abs/2605.09825"
+    kind: paper
+  - title: "What Matters for NVFP4 Training? A Comparative Study of Low-Precision Pretraining Recipes"
+    url: "https://arxiv.org/abs/2610.24343"
+    kind: paper
+  - title: "Nemotron 3 Ultra: Open, Efficient Mixture-of-Experts Hybrid Mamba-Transformer Model for Agentic Reasoning"
+    url: "https://arxiv.org/abs/2606.15007"
+    kind: report
 ---
 
 ## Mechanism

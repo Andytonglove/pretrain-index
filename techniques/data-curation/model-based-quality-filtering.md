@@ -35,6 +35,7 @@ edges:
   synergizes_with:
     - synthetic-textbook-rephrasing
     - mid-training-annealing-cooldown
+    - propella-multilingual-annotation-filtering
   conflicts_with: []
   evolved_from: []
 observations:
@@ -73,6 +74,27 @@ observations:
     notes: "Major multi-trillion insight: keeping only top-10% of one classifier exhausts unique tokens quickly; multi-classifier ensembling preserves 4T-6T+ unique high-quality tokens!"
     source_url: "https://doi.org/10.18653/v1/2025.acl-long.123"
     locator: "Section 3-5, Table 2-4"
+  - source_label: "Nemotron-CC-v2 (NVIDIA, Hugging Face)"
+    date: "2025"
+    scale:
+      tokens: "Multi-tier quality splits (High-Quality, High-Quality-Synthetic, Medium-High, Medium, Diverse-QA, Translated-Diverse-QA)"
+    outcome: positive
+    metric: "production_multi_tier_curation"
+    delta: "Second-generation multi-tier Common Crawl corpus extending quality bucketing with synthetic rewrites and translated QA configs; used in Nemotron Nano 2, Nemotron 3, and Nemotron 3.5 families"
+    notes: "Follows the multi-tier bucketing principle to preserve diversity across multi-trillion-token horizons."
+    source_url: "https://huggingface.co/datasets/nvidia/Nemotron-CC-v2"
+    locator: "Dataset card README"
+  - source_label: "propella-1 Multi-Property Document Annotation (Idahl et al., 2026)"
+    date: "2026-02"
+    scale:
+      params_total: "0.6B, 1.7B, and 4B multilingual annotator LLMs"
+      tokens: ">3B annotated documents across FineWeb-2, FinePDFs, HPLT 3.0, Nemotron-CC"
+    outcome: positive
+    metric: "schema_constrained_multi_property_agreement"
+    delta: "Replaces 1D scalar scores with 18 structured JSON document properties across 6 categories and 57 languages; 4B annotator exceeds much larger general-purpose LLMs in agreement with a frontier reference"
+    notes: "See propella-multilingual-annotation-filtering for full mechanism and pseudocode."
+    source_url: "https://arxiv.org/abs/2602.12414"
+    locator: "Abstract, Sections 2-5"
 sources:
   - title: "DataComp-LM: In search of the next generation of training sets for language models"
     url: "https://doi.org/10.52202/079017-0455"
@@ -82,6 +104,12 @@ sources:
     kind: paper
   - title: "Nemotron-CC: Transforming Common Crawl into a Refined Long-Horizon Pretraining Dataset"
     url: "https://doi.org/10.18653/v1/2025.acl-long.123"
+    kind: paper
+  - title: "nvidia/Nemotron-CC-v2 Dataset"
+    url: "https://huggingface.co/datasets/nvidia/Nemotron-CC-v2"
+    kind: repository
+  - title: "propella-1: Multi-Property Document Annotation for LLM Data Curation at Scale"
+    url: "https://arxiv.org/abs/2602.12414"
     kind: paper
 ---
 

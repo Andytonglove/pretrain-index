@@ -16,6 +16,9 @@ techniques:
   - fp32-precision-islands-and-wd-masks
   - fp8-blockwise-training
   - nvfp4-fp4-pretraining
+  - ufp4-uniform-fp4-shrinkage-bias
+  - full-stack-fp4-lora-svd
+  - format-aware-fusion-fp4
   - qk-norm
   - gated-attention
   - relu-squared-activation
@@ -40,3 +43,7 @@ techniques:
 2. Enable **`16×16` Random Hadamard Transform (RHT)** on `Wgrad` inner dimensions to disperse outliers.
 3. Enable **unbiased stochastic rounding** on backward gradients (verify zero freeze/bias on tiny gradients).
 4. Keep ~15% of the most sensitive linear layers (primarily the final ~15% / deepest blocks, with optional early layers, per NVIDIA NVFP4 `arxiv:2509.25149`) in BF16/FP8 and switch to BF16/FP8 during the final `5%–10%` `mid-training-annealing-cooldown` to close any residual quantization floor!
+5. **2026 Practical FP4 Checks (Shrinkage Bias, Full-Stack & Kernel Fusion):**
+   - **Audit `E2M1` Shrinkage Bias (`ufp4-uniform-fp4-shrinkage-bias`, [arXiv:2606.20381](https://arxiv.org/abs/2606.20381)):** Non-uniform `E2M1` bin asymmetry introduces systematic negative rounding bias that compounds across layers and is *amplified* by RHT. If you see slow persistent upward loss drift vs. BF16/FP8 even with RHT + SR enabled, test **uniform `E1M2`/`INT4` grids** with RHT on all three GEMMs and stochastic rounding on `dY` only (proven across Dense `1.5B`, MoE `7.9B`, and MoE `124B`).
+   - **Quantizing optimizer states / attention / Muon NS (`full-stack-fp4-lora-svd`, [arXiv:2607.04422](https://arxiv.org/abs/2607.04422)):** When extending NVFP4 beyond linear projections into AdamW states, attention, and Root/Muon Newton-Schulz iterations, protect a compact BF16 subspace via **`LoRA-SVD`** (cuts linear-only loss gap from `1.40%` to `0.61%`; `0.838%` full-stack gap at `3B / 64B` tokens with `37.9–42.5%` lower AdamW memory and `2.50–2.83×` Root speedup on RTX 5090).
+   - **Co-design scale domains & fused layouts (`format-aware-fusion-fp4`, [arXiv:2610.00053](https://arxiv.org/abs/2610.00053)):** Measure throughput separately for native `MXFP4`, global `NVFP4`, and CTA-local `NVFP4`—unfused quantization producers erase FP4's speedup. On Llama-3 `8B / 160B` tokens, fused `MXFP4` + row-grad SR + fixed-sign 32-value Hadamard `Wgrad` reaches `37.2K tok/s/GPU` (`86.3%` BF16 MFU vs. `18.8K` BF16 / `27.6K` TE `NVFP4`), trading `+2.11%` raw loss gap (vs. `+0.87%` for TE + 4 final BF16 blocks at `27.1K`).

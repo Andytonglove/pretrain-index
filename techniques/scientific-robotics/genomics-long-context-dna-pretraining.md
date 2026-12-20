@@ -58,6 +58,24 @@ observations:
     delta: "Interleaving short explicit (SE), medium regularizing (MR), and long implicit Hyena-LI convolutions with periodic rotary attention matched or beat pure Transformer perplexity while scaling throughput cleanly to 1M-bp sequences."
     source_url: "https://doi.org/10.1101/2025.02.18.638918"
     locator: "Section 2.2 & Architecture Ablations"
+  - source_label: "AlphaGenome (Nature 649, Jan 2026)"
+    date: "2026-01"
+    scale:
+      seq_len: 1000000
+    outcome: positive
+    metric: "regulatory_variant_effect_prediction"
+    delta: "Supervised 1-Mb sequence-to-function model predicting thousands of functional genomic tracks up to 1-bp resolution across expression, chromatin, TF binding, contact maps, and splicing; matches or exceeds strongest external models on 25 of 26 variant-effect evaluations"
+    notes: "Complements unsupervised Evo 2 likelihood modeling; see alphagenome-regulatory-genomics-pretraining."
+    source_url: "https://doi.org/10.1038/s41586-025-10014-0"
+    locator: "Abstract & Results (Nature 649, 1206-1218)"
+  - source_label: "AlphaGenome 2 Announcement (Google DeepMind, 2026)"
+    date: "2026"
+    outcome: positive
+    metric: "cell_type_specific_variant_effect"
+    delta: "Extends regulatory variant-effect modeling from broad tissues to hundreds of specific human cell types"
+    notes: "Follow-on announcement blog; exact internal training details not disclosed."
+    source_url: "https://deepmind.google/blog/alphagenome-2-deciphering-how-cells-read-dna-to-better-understand-disease/"
+    locator: "Announcement blog"
 assumptions:
   relies_on:
     - "Functional genomic signals span 6 orders of magnitude in distance: 3-bp codons, 100-bp splice sites, 10-kb operons, and 100-kb–1M-bp eukaryotic enhancer-promoter loops."
@@ -73,6 +91,12 @@ sources:
   - title: "ArcInstitute/evo2 Reference Repository"
     url: "https://github.com/ArcInstitute/evo2"
     kind: repository
+  - title: "Advancing regulatory variant effect prediction with AlphaGenome"
+    url: "https://doi.org/10.1038/s41586-025-10014-0"
+    kind: paper
+  - title: "AlphaGenome 2: Deciphering how cells read DNA to better understand disease — Google DeepMind"
+    url: "https://deepmind.google/blog/alphagenome-2-deciphering-how-cells-read-dna-to-better-understand-disease/"
+    kind: blog
 ---
 
 ## Problem & Motivation

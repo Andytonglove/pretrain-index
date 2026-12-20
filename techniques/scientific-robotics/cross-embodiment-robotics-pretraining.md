@@ -65,6 +65,26 @@ observations:
     delta: "Pre-training on a data pyramid (human videos via latent-action inverse dynamics + synthetic simulation + real multi-embodiment teleoperation) with embodiment-specific MLP adapters outperformed real-data-only baselines on bimanual humanoid benchmarks."
     source_url: "https://arxiv.org/abs/2503.14734"
     locator: "Section 2 & Section 4"
+  - source_label: "X-VLA: Soft-Prompted Transformer for Cross-Embodiment VLA (2025)"
+    date: "2025-10"
+    scale:
+      params_total: "0.9B flow-matching encoder-only Transformer"
+    outcome: positive
+    metric: "cross_embodiment_sim_and_real_sota"
+    delta: "Uses minimal-parameter learnable embodiment-specific soft prompts per data source inside a standard flow-matching Transformer encoder; X-VLA-0.9B achieves SOTA across 6 simulation suites and 3 real-world robots"
+    notes: "Lighter alternative to full per-embodiment MLP adapter banks."
+    source_url: "https://arxiv.org/abs/2510.10274"
+    locator: "Abstract, Sections 2-4"
+  - source_label: "LingBot-VLA 2.0 (Wu et al., 2026)"
+    date: "2026-07"
+    scale:
+      tokens: "~60,000 hours pre-training (50K hrs across 20 robot configs + 10K hrs egocentric human video)"
+    outcome: positive
+    metric: "gm100_generalist_vla_and_whole_body_control"
+    delta: "Scales cross-embodiment pre-training to ~60K hours, expands action space to whole-body DoFs (head, waist, mobile base, dexterous hands), and adds predictive dynamics modeling (video representation + depth estimation proxy) validated on GM-100"
+    notes: "Highlights the shift toward whole-body control and predictive geometric/semantic auxiliary tasks."
+    source_url: "https://arxiv.org/abs/2607.06403"
+    locator: "Abstract, Sections 2-5"
 assumptions:
   relies_on:
     - "Physical manipulation shares invariant visual-spatial dynamics (object affordances, contact geometry, reaching kinematics) across different robot arms and human hands."
@@ -79,6 +99,12 @@ sources:
     kind: paper
   - title: "GR00T N1: An Open Foundation Model for Generalist Humanoid Robots"
     url: "https://arxiv.org/abs/2503.14734"
+    kind: paper
+  - title: "X-VLA: Soft-Prompted Transformer as Scalable Cross-Embodiment Vision-Language-Action Model"
+    url: "https://arxiv.org/abs/2510.10274"
+    kind: paper
+  - title: "From Foundation to Application: Improving VLA Models in Practice"
+    url: "https://arxiv.org/abs/2607.06403"
     kind: paper
 ---
 

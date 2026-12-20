@@ -73,6 +73,27 @@ observations:
     notes: "Built directly on the GameNGen + Self-Forcing/CausVid real-time neural simulator paradigm."
     source_url: "https://arxiv.org/abs/2508.13009"
     locator: "Section 2-4"
+  - source_label: "ReWorld: An Interactive World Model with Long-Horizon Memory (Chen et al., 2026)"
+    date: "2026-08"
+    scale:
+      params_total: "Streaming 704x1280 world model (4-step LoRA DMD)"
+    outcome: positive
+    metric: "rotation_error_and_revisit_consistency"
+    delta: "Mixed per-head local/global attention with random head routing and a fixed 12-chunk KV cache backed by a pose-indexed landmark bank achieves 11.95 deg rotation error and intact starting-view regeneration on 64 s (384-latent) out-and-back rollouts"
+    notes: "See long-horizon-memory-world-models for full mechanism and retrieval pseudocode."
+    source_url: "https://arxiv.org/abs/2608.23565"
+    locator: "Abstract, Sections 2-5"
+  - source_label: "SolarWM: Open Data and Scalable Training (Huang et al., 2026)"
+    date: "2026-09"
+    scale:
+      params_total: "Four 5B-33B models (Wan2.2, LTX-2.5, MiniMax-H3)"
+      tokens: "1.43M canonical clips across 10 datasets"
+    outcome: positive
+    metric: "long_horizon_rollout_from_5s_clips"
+    delta: "Standardizes metric camera geometry, captions, and provenance across 1.43M clips with a 3-stage recipe (bidirectional adaptation -> teacher-forced AR init -> DMD) enabling minute-to-hour real-time rollouts from 5 s training sequences"
+    notes: "Open data, recipes, weights, and pipeline."
+    source_url: "https://arxiv.org/abs/2609.02886"
+    locator: "Abstract, Sections 2-5"
 assumptions:
   relies_on:
     - "Metric-consistent camera intrinsics K and extrinsics [R|t] across training datasets (scale ambiguity confounds translation vs. zoom)"
@@ -93,6 +114,12 @@ sources:
     kind: paper
   - title: "Diffusion Models Are Real-Time Game Engines (GameNGen)"
     url: "https://arxiv.org/abs/2408.14837"
+    kind: paper
+  - title: "ReWorld: An Interactive World Model with Long-Horizon Memory"
+    url: "https://arxiv.org/abs/2608.23565"
+    kind: paper
+  - title: "SolarWM: Open Data and Scalable Training for Long-Horizon Video World Models"
+    url: "https://arxiv.org/abs/2609.02886"
     kind: paper
 ---
 

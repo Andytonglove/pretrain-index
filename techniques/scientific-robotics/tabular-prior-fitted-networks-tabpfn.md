@@ -58,6 +58,17 @@ observations:
     notes: "Addressed the key original table-size ceiling via architectural scaling and distilled/efficient deployment options."
     source_url: "https://arxiv.org/abs/2511.08667"
     locator: "Section 2-4"
+  - source_label: "TabPFN-3 Technical Report (Grinsztajn et al., Prior Labs, 2026)"
+    date: "2026-05"
+    scale:
+      params_total: "Synthetic-prior tabular FM scaled to 1M rows x 200 features on 1 H100"
+      precision: "bf16"
+    outcome: positive
+    metric: "tabarena_elo_and_speedup"
+    delta: "Reduced KV cache and row-chunking scale single-H100 inference to 1M training rows and 200 features (up to 20x faster than TabPFN-2.5, SHAP up to 120x faster); test-time compute scaling (TabPFN-3-Plus Thinking) beats all non-TabPFN models by >200 Elo on TabArena (+420 Elo on largest subset) and beats AutoGluon 1.5 extreme at 10x speed"
+    notes: "Also sets SOTA on RelBenchV1 (relational), TabSTAR (tabular-text), and ranks #2 on fev-bench via TabPFN-TS-3."
+    source_url: "https://arxiv.org/abs/2605.13986"
+    locator: "Abstract, Sections 2-6"
 assumptions:
   relies_on:
     - "In-context attention symmetry: rows (samples) and columns (features) must be permutation-invariant via alternating row-wise and column-wise attention without positional encodings"
@@ -69,6 +80,9 @@ sources:
     kind: paper
   - title: "TabPFN-2.5: Advancing the State of the Art in Tabular Foundation Models"
     url: "https://arxiv.org/abs/2511.08667"
+    kind: paper
+  - title: "TabPFN-3: Technical Report"
+    url: "https://arxiv.org/abs/2605.13986"
     kind: paper
 ---
 
@@ -129,7 +143,7 @@ class TabPFNBlock(nn.Module):
 ## Practitioner Gotchas & Code-vs-Paper Divergences
 
 - **Strictly Prevent Test-to-Test Attention Leakage:** Letting test rows attend to each other violates i.i.d. single-row inference (batch-size dependent predictions!) and lets the synthetic trainer cheat on query batch stats. Always restrict `K, V` in sample-wise attention strictly to **`[:n_train]`**!
-- **Row/Column Scaling Limits (`O(N_train^2)`):** Even with TabPFN-2.5 scaling up ~20× to **50K–100K rows and 2K features**, million-row streaming production tables exceed single-pass attention latency and VRAM—requiring subsampling/bagging, KV-cache precomputation over the fixed train split, or distilling TabPFN predictions into a fast tree/MLP!
+- **Row/Column Scaling Limits (`O(N_train^2)`):** Even after `TabPFN-2.5` (50K–100K rows, 2K features) and `TabPFN-3` (up to **1M rows and 200 features** on one H100 via reduced KV cache and row-chunking), ultra-wide or multi-million-row streaming tables still benefit from subsampling/bagging or distilling predictions into fast trees/MLPs.
 - **Prior Mismatch on Temporal Drift & Free-Text IDs:** TabPFN's synthetic SCM prior assumes roughly exchangeable `(train, test)` rows from tabular features. Raw timestamps with sharp non-stationary drift, long natural-language text columns, or millions of high-cardinality IDs should be preprocessed (rolling lags, target/text embeddings) or blended with GBDTs.
 - **No Positional Encoding + Randomized Feature Permutations:** Adding standard 1D sinusoidal PE breaks permutation invariance! At inference, averaging across several random column permutations and outlier-robust transforms (`power` / `quantile`) reliably sharpens accuracy and calibration.
 
@@ -141,7 +155,7 @@ class TabPFNBlock(nn.Module):
 | `sample_attn_kv` | Strictly `[:n_train]` | Prevents test-to-test leakage and enables KV-cached serving! |
 | `regression_head` | Riemann bar distribution | Learns arbitrary skewed/multimodal predictive uncertainty. |
 | `inference_ensembling` | Multi-permutation + transforms | Huge free accuracy boost on small/noisy real tables. |
-| `scale_ceiling` | `≤10K` (v2) / `50K–100K` (v2.5) | Beyond ceiling, subsample/ensemble or distill into fast GBDT. |
+| `scale_ceiling` | `≤10K` (v2) / `50K–100K` (v2.5) / `1M x 200` (v3) | Beyond ceiling, subsample/ensemble or distill into fast GBDT. |
 
 ## 100-Step Smoke Test
 

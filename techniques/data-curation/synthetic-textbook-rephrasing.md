@@ -34,6 +34,7 @@ edges:
     - model-based-quality-filtering
     - mid-training-annealing-cooldown
     - data-constrained-epoch-scaling
+    - synthetic-rewriting-and-token-effectiveness-scaling
   conflicts_with: []
   evolved_from: []
 observations:
@@ -70,6 +71,26 @@ observations:
     notes: "Showed rewriting even MEDIUM/LOW quality noisy pages (stripping HTML/SEO noise while keeping real facts) rescues trillions of usable unique tokens!"
     source_url: "https://doi.org/10.18653/v1/2025.acl-long.123"
     locator: "Section 4-5, Table 5-6"
+  - source_label: "Bridging Compute- and Data-Optimal Pretraining (Qin et al., 2026)"
+    date: "2026-07"
+    scale:
+      params_total: "14M - 600M (Dolma-3)"
+    outcome: positive
+    metric: "token_effectiveness_eta"
+    delta: "Quantifies paraphrasing and repetition via a non-constant token-effectiveness function eta depending jointly on model size, tokens-per-parameter ratio, and derived-data volume"
+    notes: "See synthetic-rewriting-and-token-effectiveness-scaling for full CD scaling formulation."
+    source_url: "https://arxiv.org/abs/2607.25271"
+    locator: "Abstract, Sections 2-5"
+  - source_label: "Rewriting Scaling Laws for Synthetic Data (Roberts et al., 2026)"
+    date: "2026-10"
+    scale:
+      params_total: "Extrapolated 33x FLOPs to 22B"
+    outcome: positive
+    metric: "compute_charged_optimal_rewrite_fraction"
+    delta: "Charging rewrite-generation FLOPs directly, optimal rewrite fraction rises from <10% at 3e18 FLOPs to 32% at 1e22 FLOPs; 22B model lands within 1.1% of predicted loss and beats its rewriter on several web domains at 1/10th the rewriter's training compute"
+    notes: "Same-size self-rewrites also outperform natural-data-only runs in data-limited settings up to 3B."
+    source_url: "https://arxiv.org/abs/2610.31867"
+    locator: "Abstract, Sections 2-6"
 sources:
   - title: "Rephrasing the Web: A Recipe for Compute and Data-Efficient Language Modeling"
     url: "https://doi.org/10.18653/v1/2024.acl-long.757"
@@ -79,6 +100,12 @@ sources:
     kind: blog
   - title: "Nemotron-CC: Transforming Common Crawl into a Refined Long-Horizon Pretraining Dataset"
     url: "https://doi.org/10.18653/v1/2025.acl-long.123"
+    kind: paper
+  - title: "Bridging Compute- and Data-Optimal Pretraining"
+    url: "https://arxiv.org/abs/2607.25271"
+    kind: paper
+  - title: "Rewriting Scaling Laws for Synthetic Data with Compute and Data Constraints"
+    url: "https://arxiv.org/abs/2610.31867"
     kind: paper
 ---
 

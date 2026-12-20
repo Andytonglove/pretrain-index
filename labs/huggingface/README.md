@@ -103,6 +103,24 @@ sources:
   - title: "SmolVLM: Redefining small and efficient multimodal models"
     url: https://arxiv.org/abs/2504.05299
     kind: paper
+  - title: "FineVision: Open Data Is All You Need"
+    url: https://arxiv.org/abs/2510.17269
+    kind: paper
+  - title: "HuggingFaceM4/FineVision Dataset"
+    url: https://huggingface.co/datasets/HuggingFaceM4/FineVision
+    kind: docs
+  - title: "HuggingFaceFW/finepdfs Dataset"
+    url: https://huggingface.co/datasets/HuggingFaceFW/finepdfs
+    kind: docs
+  - title: "HuggingFaceFW/fineweb-2 Dataset"
+    url: https://huggingface.co/datasets/HuggingFaceFW/fineweb-2
+    kind: docs
+  - title: "huggingface/nanotron Repository"
+    url: https://github.com/huggingface/nanotron
+    kind: repository
+  - title: "huggingface/picotron Repository"
+    url: https://github.com/huggingface/picotron
+    kind: repository
 ---
 
 ## Hardware Fleet & Interconnect Topology
@@ -126,10 +144,13 @@ Hugging Face operates primarily as an open-science coalition builder and discipl
    - **Zero Embedding Weight Decay:** Following OLMo 2, sets AdamW weight decay to `0.0` specifically on embedding tables to keep norms healthy over `11.2T` tokens.
    - **WSD Schedule & 3-Stage Curriculum:** Uses Warmup-Stable-Decay (`2,000`-step warmup, peak LR `2e-4`, linear decay to `0` over the final `10%`). Tokens progress from general multilingual web/code/math (`~8T` Stage 1) to higher-quality web + **Stack-Edu** + **MegaMath/FineMath** (Stage 2) to heavy math/code/reasoning upsampling (Stage 3).
    - **Dual-Mode `/think` vs. `/no_think` Toggle:** A single checkpoint dynamically switches between extended reasoning traces and direct responses via system-prompt tags (`/think`, `/no_think`, or `enable_thinking=True/False`).
-2. **FineWeb, FineWeb-Edu, FineMath & Cosmopedia Data Science:**
+2. **FineWeb, FineWeb-Edu, FineMath, FineWeb2, FinePDFs, FineVision & Cosmopedia Data Science:**
    - **C4 `{}` Heuristic Bug Exposed:** FineWeb's `Datatrove` audit demonstrated that standard C4 filtering inadvertently discarded lines containing structural braces `{}` — severely degrading code and LaTeX math pre-training.
    - **Educational Classifier Sweet Spot:** Annotating web text on a `0–5` scale with `Llama-3-70B-Instruct` and filtering to **score ≥ 3** discarded **~92%** of raw web data (`15T` FineWeb → `1.3T` FineWeb-Edu; `5.4T` at score ≥ 2), driving large gains on `MMLU`/`ARC`/`OpenBookQA`. Over-filtering exclusively toward dense academic papers *hurt* commonsense benchmarks (`HellaSwag`, `PIQA`).
    - **FineMath (`34B` / `54B` tokens):** Trained `finemath-classifier` via `Llama-3.1-70B-Instruct` annotations targeting clear step-by-step explanations rather than terse proofs (`FineMath-3+` = `34B`; combined with `InfiWebMath` = `54B`).
+   - **FineWeb2 (`1,000+` languages):** Multilingual extension of the FineWeb curation pipeline (`HuggingFaceFW/fineweb-2`, 417K downloads).
+   - **FinePDFs (2026):** Large-scale PDF extraction corpus (`HuggingFaceFW/finepdfs`, updated Apr 3, 2026, 122K downloads) plus pre-blended mixes such as `finepdfs_edu_50BT-dclm_30BT-fineweb_edu_20BT`.
+   - **FineVision (`arXiv:2510.17269`, updated `v2` May 20, 2026):** **`24M` unified VLM samples** drawn from **`>200` open sources** (`HuggingFaceM4/FineVision` and `FineVisionMax`).
    - **Cosmopedia / Cosmopedia v2:** Large open synthetic textbook/story corpora paired with web data for small-model sample efficiency.
 3. **StarCoder2 & The Stack v2 (`619` Languages, `SWHID` Provenance):**
    - **Beyond Raw Source Files:** Combined repo-level packing (`<file_sep>` between sibling files) with **GitHub issues, pull requests, Jupyter/Kaggle notebooks**, and documentation, trained with **FIM** (`<fim_prefix>`, `<fim_suffix>`, `<fim_middle>`, both PSM and SPM) and a hybrid `16,384` context / `4,096` sliding-window attention layout (`3T+` tokens for `3B`/`7B`, `4T+` tokens for `15B`).
@@ -150,5 +171,6 @@ Hugging Face operates primarily as an open-science coalition builder and discipl
 
 ## Disclosure Boundaries
 
-- **Primary Verified Disclosures (`T1`–`T3`):** BLOOM Jean Zay hardware (`384` active + `4` spare A100s, `100 Gbps Omni-Path`, `117` days, post-embedding `LayerNorm`, ALiBi), StarCoder2 coalition hosts + `619`-language SWH Stack v2 + `16K/4K` SWA, FineWeb/FineWeb-Edu/FineMath ablations (C4 `{}` bug, `~92%` drop at score ≥ 3, over-filtering degradation), SmolLM2 (`256` H100, `11T` tok), SmolLM3 (`384` H100, `24 days`, `3:1` iRoPE, `document_mask`, `wd=0.0`, WSD `2e-4`, dual `/think`), SmolVLM/SmolVLM2-2.2B `3×3` (`9×`) pixel shuffle (`81` tokens per `384×384` image via `27×27` patch grid; `SmolVLM-256M` uses `4×4` on `512×512` → `64` tokens), and Ultra-Scale Playbook (`4,100+` experiments / `16,000+` runs, up to `512` H100s).
+- **Primary Verified Disclosures (`T1`–`T3`):** BLOOM Jean Zay hardware (`384` active + `4` spare A100s, `100 Gbps Omni-Path`, `117` days, post-embedding `LayerNorm`, ALiBi), StarCoder2 coalition hosts + `619`-language SWH Stack v2 + `16K/4K` SWA, FineWeb/FineWeb-Edu/FineMath ablations (C4 `{}` bug, `~92%` drop at score ≥ 3, over-filtering degradation), **FineWeb2** (`1,000+` languages), **FinePDFs** (2026), **FineVision** (`arXiv:2510.17269`, 24M samples / >200 sources), SmolLM2 (`256` H100, `11T` tok), SmolLM3 (`384` H100, `24 days`, `3:1` iRoPE, `document_mask`, `wd=0.0`, WSD `2e-4`, dual `/think`), SmolVLM/SmolVLM2-2.2B `3×3` (`9×`) pixel shuffle (`81` tokens per `384×384` image via `27×27` patch grid; `SmolVLM-256M` uses `4×4` on `512×512` → `64` tokens), and Ultra-Scale Playbook (`4,100+` experiments / `16,000+` runs, up to `512` H100s).
+- **2026 Maintenance & Release Status (as of Dec 20, 2026):** **No `SmolLM4` or `SmolVLM3` released** on `HuggingFaceTB` (recent additions include `nanowhale-100m`, May 2026, and `SmolLM3-3B-ONNX`, Oct 2026; `SmolLM3-3B` metadata updated Dec 15, 2026). `huggingface/nanotron` remains in maintenance mode (last pushed Oct 8, 2026: CI security + checkpoint config restoration `#433`); `huggingface/picotron` last pushed Aug 26, 2025.
 - **Undisclosed / Missing Gaps:** Exact GPU counts, interconnect details, and GPU-hours for `StarCoder2-3B` (ServiceNow), `StarCoder2-7B` (Hugging Face), and the NVIDIA Eos slice for `StarCoder2-15B`; exact checkpoint cadence, silent-data-corruption (SDC) fault rates, and storage-fabric bandwidths for the H100 ablation clusters.

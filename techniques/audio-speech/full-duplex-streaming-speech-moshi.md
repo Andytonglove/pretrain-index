@@ -45,10 +45,23 @@ observations:
     notes: "Key pre-training trick: Stage 1 pre-trains single-stream audio + Inner Monologue on 7M hours of podcasts/monologues, then Stage 2 extends to dual-stream (user + agent) multi-track dialogue!"
     source_url: "https://arxiv.org/abs/2410.00037"
     locator: "Section 3-4, Table 3-5, Figure 3"
+  - source_label: "PersonaPlex: Voice and Role Control for Full Duplex Conversational Speech Models (Roy et al., NVIDIA, 2026)"
+    date: "2026-01"
+    scale:
+      params_total: "Full-duplex conversational speech model (hybrid system prompts)"
+    outcome: positive
+    metric: "role_adherence_speaker_similarity_and_latency"
+    delta: "Extends full-duplex speech models beyond fixed voice/role via hybrid text-role + speech-voice-cloning system prompts trained on synthetic paired conversations, surpassing prior duplex and hybrid LLM systems on extended multi-role Full-Duplex-Bench"
+    notes: "See personaplex-role-conditioned-duplex-speech."
+    source_url: "https://arxiv.org/abs/2602.06053"
+    locator: "Abstract, Sections 2-5"
 sources:
   - title: "Moshi: a speech-text foundation model for real-time dialogue"
     url: "https://arxiv.org/abs/2410.00037"
     kind: report
+  - title: "PersonaPlex: Voice and Role Control for Full Duplex Conversational Speech Models"
+    url: "https://arxiv.org/abs/2602.06053"
+    kind: paper
 ---
 
 ## Mechanism
