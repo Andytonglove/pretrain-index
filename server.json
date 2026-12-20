@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.Sudhendra/pretrain-index",
   "title": "pretrain-index",
-  "description": "Pre-training knowledge base, lite-graph & 24 frontier lab fleets: 331 specs, 1,347 edges & MCP.",
-  "version": "0.3.0",
+  "description": "Pre-training knowledge base, lite-graph & 24 frontier lab fleets: 332 specs, 1,343 edges & MCP.",
+  "version": "0.4.0",
   "websiteUrl": "https://pretrain-index.pages.dev",
   "repository": {
     "url": "https://github.com/Sudhendra/pretrain-index",
