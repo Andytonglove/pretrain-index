@@ -736,13 +736,41 @@ button, select {
   overflow-wrap: break-word;
 }
 
-.prose-body h2, .prose-body h3 {
+.prose-body h2, .prose-body h3, .prose-body h4 {
   font-size: 14px;
   font-family: var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.5px;
   color: var(--muted);
   margin: 20px 0 8px;
+}
+
+.prose-body h4 {
+  font-size: 12.5px;
+  margin: 14px 0 6px;
+}
+
+.prose-body blockquote {
+  margin: 12px 0;
+  padding: 8px 14px;
+  border-inline-start: 2px solid var(--accent-blue);
+  background: var(--soft);
+  border-radius: 0 4px 4px 0;
+  color: var(--muted);
+}
+
+.prose-body .math-display {
+  margin: 14px 0;
+  padding: 10px 14px;
+  overflow-x: auto;
+  background: var(--soft);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  text-align: center;
+}
+
+.prose-body .katex-display {
+  margin: 0;
 }
 
 .prose-body pre {

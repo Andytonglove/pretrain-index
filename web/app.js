@@ -151,24 +151,67 @@ function initTabs() {
   }
 }
 
-// --- Safe Markdown-to-DOM Renderer (no innerHTML XSS sinks) ---
+// --- Safe Markdown + KaTeX-to-DOM Renderer (no untrusted innerHTML XSS sinks) ---
+function renderMathNode(tex, displayMode) {
+  const wrapper = el(displayMode ? "div" : "span", { class: displayMode ? "math-display" : "math-inline" });
+  if (typeof window !== "undefined" && window.katex && typeof window.katex.render === "function") {
+    try {
+      window.katex.render(tex, wrapper, { displayMode, throwOnError: false, strict: "ignore" });
+      return wrapper;
+    } catch {}
+  }
+  wrapper.append(el("code", { text: tex }));
+  return wrapper;
+}
+
 function renderMarkdownSafe(md) {
   const frag = document.createDocumentFragment();
   const lines = md.split(/\r?\n/);
   let i = 0;
 
   function appendInline(parent, text) {
-    const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*|\*[^*\n]+\*)/g);
-    for (const part of parts) {
+    const tokenRe = /(`[^`]+`|\$\$[^$\n]+\$\$|(?<!\\)\$[^$\n]+?(?<!\\)\$|\[[^\]]+\]\((?:https?:\/\/|\/|#)[^)\s]+\)|\*\*[^*]+\*\*|\*[^*\n]+\*)/g;
+    let lastIdx = 0;
+    for (const m of text.matchAll(tokenRe)) {
+      if (m.index > lastIdx) {
+        parent.append(document.createTextNode(text.slice(lastIdx, m.index).replace(/\\\$/g, "$")));
+      }
+      const part = m[0];
       if (part.startsWith("`") && part.endsWith("`")) {
         parent.append(el("code", { text: part.slice(1, -1) }));
+      } else if (part.startsWith("$$") && part.endsWith("$$")) {
+        parent.append(renderMathNode(part.slice(2, -2).trim(), true));
+      } else if (part.startsWith("$") && part.endsWith("$")) {
+        parent.append(renderMathNode(part.slice(1, -1), false));
+      } else if (part.startsWith("[")) {
+        const lm = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+        if (lm) {
+          const href = lm[2];
+          const external = href.startsWith("http://") || href.startsWith("https://");
+          parent.append(
+            el("a", {
+              href,
+              class: "blue",
+              ...(external ? { target: "_blank", rel: "noopener noreferrer" } : {}),
+              text: lm[1],
+            }),
+          );
+        } else {
+          parent.append(document.createTextNode(part));
+        }
       } else if (part.startsWith("**") && part.endsWith("**")) {
-        parent.append(el("strong", { text: part.slice(2, -2) }));
+        const strong = el("strong");
+        appendInline(strong, part.slice(2, -2));
+        parent.append(strong);
       } else if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
-        parent.append(el("em", { text: part.slice(1, -1) }));
-      } else if (part) {
-        parent.append(document.createTextNode(part));
+        const em = el("em");
+        appendInline(em, part.slice(1, -1));
+        parent.append(em);
       }
+      lastIdx = m.index + part.length;
+    }
+    if (lastIdx < text.length) {
+      parent.append(document.createTextNode(text.slice(lastIdx).replace(/\\\$/g, "$")));
     }
   }
 
@@ -185,14 +228,52 @@ function renderMarkdownSafe(md) {
       frag.append(el("pre", {}, el("code", { text: codeLines.join("\n") })));
       continue;
     }
+    if (line.trim() === "$$") {
+      const mathLines = [];
+      i++;
+      while (i < lines.length && lines[i].trim() !== "$$") {
+        mathLines.push(lines[i]);
+        i++;
+      }
+      i++;
+      frag.append(renderMathNode(mathLines.join("\n").trim(), true));
+      continue;
+    }
+    if (/^\$\$[^$]+\$\$$/.test(line.trim())) {
+      frag.append(renderMathNode(line.trim().slice(2, -2).trim(), true));
+      i++;
+      continue;
+    }
     if (line.startsWith("## ")) {
-      frag.append(el("h2", { text: line.slice(3).trim() }));
+      const h = el("h2");
+      appendInline(h, line.slice(3).trim());
+      frag.append(h);
       i++;
       continue;
     }
     if (line.startsWith("### ")) {
-      frag.append(el("h3", { text: line.slice(4).trim() }));
+      const h = el("h3");
+      appendInline(h, line.slice(4).trim());
+      frag.append(h);
       i++;
+      continue;
+    }
+    if (line.startsWith("#### ")) {
+      const h = el("h4");
+      appendInline(h, line.slice(5).trim());
+      frag.append(h);
+      i++;
+      continue;
+    }
+    if (line.startsWith("> ")) {
+      const bq = el("blockquote");
+      const bqLines = [];
+      while (i < lines.length && lines[i].startsWith("> ")) {
+        bqLines.push(lines[i].slice(2));
+        i++;
+      }
+      appendInline(bq, bqLines.join(" "));
+      frag.append(bq);
       continue;
     }
     if (/^[-*]\s+/.test(line)) {

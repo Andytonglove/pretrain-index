@@ -422,6 +422,88 @@ export function validateCorpus(rootDir: string = ROOT_DIR): { corpus: Corpus; er
     }
   }
 
+  // 5. Markdown & GitHub MathJax hygiene lint across all entries
+  const FORBIDDEN_MATH_MACROS =
+    /\\(operatorname|DeclareMathOperator|bm|nicefrac|triangleq|newcommand|renewcommand|def|color|textcolor|htmlClass|style)\b/;
+  const allMarkdownEntries: Array<{ relPath: string; body: string }> = [
+    ...corpus.techniques,
+    ...corpus.recipes,
+    ...corpus.playbooks,
+    ...corpus.openProblems,
+    ...corpus.labs,
+    ...corpus.labDocs,
+  ];
+  for (const entry of allMarkdownEntries) {
+    const lines = entry.body.split(/\r?\n/);
+    let inFence = false;
+    let inDisplayMath = false;
+    for (let idx = 0; idx < lines.length; idx++) {
+      const line = lines[idx];
+      const ln = idx + 1;
+      if (/^\s*```/.test(line)) {
+        inFence = !inFence;
+        continue;
+      }
+      if (inFence) continue;
+
+      const noCode = line.replace(/`[^`]*`/g, "");
+      if (noCode.trim() === "$$") {
+        if (/^\s+\$\$/.test(line)) {
+          issues.push({
+            file: entry.relPath,
+            severity: "error",
+            field: `body:L${ln}`,
+            message: "indented $$ display math inside lists fails to render on GitHub GFM; use un-indented $$ or inline $...$",
+          });
+        }
+        inDisplayMath = !inDisplayMath;
+        continue;
+      }
+      if (/^\s*\$\$.+\$\$\s*$/.test(noCode)) {
+        issues.push({
+          file: entry.relPath,
+          severity: "error",
+          field: `body:L${ln}`,
+          message: "single-line $$...$$ display math breaks on GitHub GFM; place $$ delimiters on their own lines with blank lines before/after",
+        });
+      }
+
+      // Check forbidden MathJax macros in display math or inline math
+      const mathSegments: string[] = inDisplayMath ? [noCode] : [...noCode.matchAll(/(?<!\\)\$([^$\n]+?)(?<!\\)\$/g)].map((m) => m[1]);
+      for (const seg of mathSegments) {
+        const bad = seg.match(FORBIDDEN_MATH_MACROS);
+        if (bad) {
+          issues.push({
+            file: entry.relPath,
+            severity: "error",
+            field: `body:L${ln}`,
+            message: `LaTeX macro "\\${bad[1]}" is disallowed or unsupported in GitHub MathJax (use \\mathrm, \\mathbf, :=, etc.)`,
+          });
+        }
+      }
+
+      // Check unescaped | inside backticks or math on Markdown table rows (splits table columns on GitHub GFM)
+      if (!inDisplayMath && line.trim().startsWith("|") && line.trim().endsWith("|")) {
+        for (const cm of line.matchAll(/`([^`]+)`/g)) {
+          if (/(?<!\\)\|/.test(cm[1])) {
+            issues.push({
+              file: entry.relPath,
+              severity: "error",
+              field: `body:L${ln}`,
+              message: `unescaped "|" inside backticks (${cm[0]}) splits GitHub Markdown table columns; use Unicode ‖ or escape \\|`,
+            });
+          }
+        }
+      }
+    }
+    if (inFence) {
+      issues.push({ file: entry.relPath, severity: "error", field: "body", message: "unclosed fenced code block (```)" });
+    }
+    if (inDisplayMath) {
+      issues.push({ file: entry.relPath, severity: "error", field: "body", message: "unclosed display math block ($$)" });
+    }
+  }
+
   return {
     corpus,
     errors: issues.filter((i) => i.severity === "error"),
