@@ -307,6 +307,58 @@ export function createApp(db: CatalogStore, assets: StaticAssetProvider) {
 
   app.openapi(listOpenProblemsRoute, (c) => c.json({ items: db.listOpenProblems() }, 200));
 
+  const listLabsRoute = createRoute({
+    method: "get",
+    path: "/api/v1/labs",
+    tags: ["Labs"],
+    summary: "List frontier lab pre-training dossiers, hardware fleets, interconnects, and signature techniques",
+    request: {
+      query: z.object({
+        q: z.string().optional().openapi({ example: "RoCEv2" }),
+        accelerator: z.string().optional().openapi({ example: "TPU" }),
+        openness: z.string().optional().openapi({ example: "open-weights" }),
+      }),
+    },
+    responses: {
+      200: {
+        description: "Frontier lab dossiers",
+        content: { "application/json": { schema: z.object({ items: z.array(AnyObjectSchema) }) } },
+      },
+    },
+  });
+
+  app.openapi(listLabsRoute, (c) => {
+    const query = c.req.valid("query");
+    return c.json({ items: db.listLabs(query) }, 200);
+  });
+
+  const getLabRoute = createRoute({
+    method: "get",
+    path: "/api/v1/labs/{id}",
+    tags: ["Labs"],
+    summary: "Get full frontier lab pre-training dossier, hardware topology table, niche techniques, and sources",
+    request: {
+      params: z.object({ id: z.string().openapi({ example: "deepseek" }) }),
+    },
+    responses: {
+      200: {
+        description: "Full frontier lab dossier",
+        content: { "application/json": { schema: AnyObjectSchema } },
+      },
+      404: {
+        description: "Lab not found",
+        content: { "application/json": { schema: ErrorSchema } },
+      },
+    },
+  });
+
+  app.openapi(getLabRoute, (c) => {
+    const { id } = c.req.valid("param");
+    const lab = db.getLab(id);
+    if (!lab) return c.json({ error: `lab "${id}" not found` }, 404);
+    return c.json(lab, 200);
+  });
+
   const listSourcesRoute = createRoute({
     method: "get",
     path: "/api/v1/sources",
@@ -333,7 +385,7 @@ export function createApp(db: CatalogStore, assets: StaticAssetProvider) {
     openapi: "3.1.0",
     info: {
       title: "pretrain-index API",
-      version: "0.2.0",
+      version: "0.3.0",
       description:
         "Read-only, sub-10ms full-text + lite-graph API and stateless Streamable HTTP MCP server (/mcp) for foundation model pre-training techniques across all eras, scales, and modalities.",
     },

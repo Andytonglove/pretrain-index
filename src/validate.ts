@@ -13,6 +13,7 @@ if (asJson) {
           recipes: corpus.recipes.length,
           playbooks: corpus.playbooks.length,
           open_problems: corpus.openProblems.length,
+          labs: corpus.labs.length,
         },
         errors,
         warnings,
@@ -23,7 +24,7 @@ if (asJson) {
   );
 } else {
   console.log(
-    `Validated ${corpus.techniques.length} techniques, ${corpus.recipes.length} recipes, ${corpus.playbooks.length} playbooks, ${corpus.openProblems.length} open problems.`,
+    `Validated ${corpus.techniques.length} techniques, ${corpus.recipes.length} recipes, ${corpus.playbooks.length} playbooks, ${corpus.openProblems.length} open problems, ${corpus.labs.length} labs.`,
   );
   for (const w of warnings) {
     console.warn(`  WARN  ${w.file}${w.field ? ` [${w.field}]` : ""}: ${w.message}`);

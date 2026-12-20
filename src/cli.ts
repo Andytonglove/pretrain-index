@@ -26,6 +26,8 @@ Usage:
   pretrain-index check-stack <id1> <id2> [...] [--json]
   pretrain-index lineage <id> [--json]
   pretrain-index diff-recipes <recipe-a> <recipe-b> [--json]
+  pretrain-index labs [query] [--accelerator A] [--openness O] [--json]
+  pretrain-index lab <id> [--json]
   pretrain-index manifest
   pretrain-index validate [--json]
   pretrain-index build`);
@@ -149,6 +151,40 @@ try {
       process.exit(1);
     }
     console.log(JSON.stringify(res, null, 2));
+  } else if (cmd === "labs") {
+    const positional = args.slice(1).filter((a, i, arr) => !a.startsWith("--") && (i === 0 || !arr[i - 1].startsWith("--")));
+    const q = positional.join(" ").trim() || undefined;
+    const labs = db.listLabs({ q, accelerator: getFlag("accelerator"), openness: getFlag("openness") });
+    if (asJson) {
+      console.log(JSON.stringify({ items: labs }, null, 2));
+    } else {
+      console.log(`Found ${labs.length} frontier lab dossier(s):\n`);
+      for (const l of labs) {
+        console.log(`- ${l.id}  [${l.openness} | ${l.region} | ${l.primary_accelerators.join(", ")}]`);
+        console.log(`  ${l.name} — ${l.summary}`);
+      }
+    }
+  } else if (cmd === "lab") {
+    const id = args[1];
+    if (!id) throw new Error("Missing lab id (e.g. deepseek, google-deepmind, anthropic)");
+    const lab = db.getLab(id);
+    if (!lab) {
+      console.error(`Lab "${id}" not found.`);
+      process.exit(1);
+    }
+    if (asJson) {
+      console.log(JSON.stringify(lab, null, 2));
+    } else {
+      console.log(`# ${lab.name} (${lab.id})`);
+      console.log(`Region: ${lab.region} | Openness: ${lab.openness} | Accelerators: ${lab.primary_accelerators.join(", ")}`);
+      console.log(`\n${lab.summary}\n`);
+      console.log("## Hardware Fleet");
+      for (const h of lab.hardware_fleet) {
+        console.log(`  - ${h.cluster_or_fleet}: ${h.accelerators} (${h.scale}) | ${h.interconnect} [${h.evidence_tier.split("_")[0]}]`);
+      }
+      console.log(`\nSignature Techniques: ${lab.signature_techniques.join(", ")}\n`);
+      console.log(lab.body);
+    }
   } else {
     printHelp();
     process.exit(1);

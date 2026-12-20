@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { DB_PATH } from "./build.ts";
 import type {
+  LabFrontmatter,
   OpenProblemFrontmatter,
   PlaybookFrontmatter,
   RecipeFrontmatter,
@@ -419,6 +420,59 @@ export class CatalogDB implements CatalogStore {
     return rows.map((r) => ({ ...(JSON.parse(r.metadata) as OpenProblemFrontmatter), body: r.body }));
   }
 
+  listLabs(params?: { q?: string; accelerator?: string; openness?: string }) {
+    const rows = this.db
+      .prepare(`SELECT rel_path, metadata, body FROM labs ORDER BY name ASC`)
+      .all() as Array<{ rel_path: string; metadata: string; body: string }>;
+    const q = params?.q?.trim().toLowerCase();
+    const acc = params?.accelerator?.trim().toLowerCase();
+    const open = params?.openness?.trim().toLowerCase();
+
+    return rows
+      .map((r) => ({ ...(JSON.parse(r.metadata) as LabFrontmatter), rel_path: r.rel_path, _body: r.body }))
+      .filter((l) => {
+        if (open && l.openness.toLowerCase() !== open) return false;
+        if (acc) {
+          const hwText = [
+            ...l.primary_accelerators,
+            ...l.interconnects,
+            ...l.hardware_fleet.flatMap((h) => [h.cluster_or_fleet, h.accelerators, h.interconnect, ...h.frameworks]),
+          ]
+            .join(" ")
+            .toLowerCase();
+          if (!hwText.includes(acc)) return false;
+        }
+        if (q) {
+          const hay = [
+            l.id,
+            l.name,
+            l.region,
+            l.summary,
+            ...l.primary_accelerators,
+            ...l.interconnects,
+            ...l.flagship_models,
+            ...l.signature_techniques,
+            ...l.recipes,
+            ...l.hardware_fleet.flatMap((h) => [h.cluster_or_fleet, h.accelerators, h.scale, h.interconnect, ...h.frameworks, ...h.models]),
+            l._body,
+          ]
+            .join(" ")
+            .toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .map(({ _body: _, ...rest }) => rest);
+  }
+
+  getLab(id: string) {
+    const row = this.db
+      .prepare(`SELECT rel_path, metadata, body FROM labs WHERE id = ?`)
+      .get(id) as { rel_path: string; metadata: string; body: string } | undefined;
+    if (!row) return null;
+    return { ...(JSON.parse(row.metadata) as LabFrontmatter), rel_path: row.rel_path, body: row.body };
+  }
+
   listSources(q?: string) {
     const mapRow = (row: {
       url: string;
@@ -428,6 +482,7 @@ export class CatalogDB implements CatalogStore {
       technique_count: number;
       tech_ids_csv: string | null;
       recipe_ids_csv: string | null;
+      lab_ids_csv: string | null;
     }) => ({
       url: row.url,
       title: row.title,
@@ -436,6 +491,7 @@ export class CatalogDB implements CatalogStore {
       technique_count: row.technique_count,
       technique_ids: row.tech_ids_csv ? row.tech_ids_csv.split(",").sort() : [],
       recipe_ids: row.recipe_ids_csv ? row.recipe_ids_csv.split(",").sort() : [],
+      lab_ids: row.lab_ids_csv ? row.lab_ids_csv.split(",").sort() : [],
     });
 
     if (q && q.trim()) {
@@ -445,14 +501,16 @@ export class CatalogDB implements CatalogStore {
           `SELECT s.id as url, s.title, s.kind, s.host,
                   COUNT(DISTINCT ts.technique_id) as technique_count,
                   GROUP_CONCAT(DISTINCT ts.technique_id) as tech_ids_csv,
-                  GROUP_CONCAT(DISTINCT rs.recipe_id) as recipe_ids_csv
+                  GROUP_CONCAT(DISTINCT rs.recipe_id) as recipe_ids_csv,
+                  GROUP_CONCAT(DISTINCT ls.lab_id) as lab_ids_csv
            FROM sources s
            LEFT JOIN technique_sources ts ON ts.source_id = s.id
            LEFT JOIN recipe_sources rs ON rs.source_id = s.id
-           WHERE s.title LIKE ? OR s.id LIKE ? OR s.host LIKE ? OR ts.technique_id LIKE ? OR rs.recipe_id LIKE ?
+           LEFT JOIN lab_sources ls ON ls.source_id = s.id
+           WHERE s.title LIKE ? OR s.id LIKE ? OR s.host LIKE ? OR ts.technique_id LIKE ? OR rs.recipe_id LIKE ? OR ls.lab_id LIKE ?
            GROUP BY s.id ORDER BY technique_count DESC, s.title ASC LIMIT 2000`,
         )
-        .all(like, like, like, like, like) as Parameters<typeof mapRow>[0][];
+        .all(like, like, like, like, like, like) as Parameters<typeof mapRow>[0][];
       return rows.map(mapRow);
     }
     const rows = this.db
@@ -460,10 +518,12 @@ export class CatalogDB implements CatalogStore {
         `SELECT s.id as url, s.title, s.kind, s.host,
                 COUNT(DISTINCT ts.technique_id) as technique_count,
                 GROUP_CONCAT(DISTINCT ts.technique_id) as tech_ids_csv,
-                GROUP_CONCAT(DISTINCT rs.recipe_id) as recipe_ids_csv
+                GROUP_CONCAT(DISTINCT rs.recipe_id) as recipe_ids_csv,
+                GROUP_CONCAT(DISTINCT ls.lab_id) as lab_ids_csv
          FROM sources s
          LEFT JOIN technique_sources ts ON ts.source_id = s.id
          LEFT JOIN recipe_sources rs ON rs.source_id = s.id
+         LEFT JOIN lab_sources ls ON ls.source_id = s.id
          GROUP BY s.id ORDER BY technique_count DESC, s.title ASC LIMIT 2000`,
       )
       .all() as Parameters<typeof mapRow>[0][];

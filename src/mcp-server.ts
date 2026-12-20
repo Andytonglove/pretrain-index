@@ -26,7 +26,7 @@ function errorResult(message: string) {
 export function createMcpServer(store: CatalogStore, assets?: StaticAssetProvider): McpServer {
   const server = new McpServer({
     name: "pretrain-index",
-    version: "0.2.0",
+    version: "0.3.0",
   });
 
   // --- Tools ---
@@ -251,6 +251,40 @@ export function createMcpServer(store: CatalogStore, assets?: StaticAssetProvide
       annotations: READ_ONLY_ANNOTATIONS,
     },
     async () => jsonResult({ items: store.listOpenProblems() }),
+  );
+
+  server.registerTool(
+    "list_labs",
+    {
+      title: "List Frontier Labs & Hardware Fleets",
+      description:
+        "List frontier AI labs (Google DeepMind, Anthropic, OpenAI, NVIDIA, Meta FAIR, DeepSeek, Moonshot Kimi, Hugging Face, Mistral, Zhipu GLM, MiniMax, Alibaba Qwen, xAI, ByteDance Seed, AllenAI OLMo, Apple, Microsoft, Cohere, Swiss AI, AWS, IBM, TII, Databricks, Speedruns) with their training accelerators, interconnect topologies, and signature pre-training techniques. Filter optionally by keyword, accelerator (e.g. 'TPU', 'Trainium', 'GH200', 'H800', 'MI250X', 'RoCEv2'), or openness tier.",
+      inputSchema: {
+        q: z.string().optional().describe("Keyword search across lab names, clusters, models, interconnects, and niche techniques"),
+        accelerator: z.string().optional().describe("Filter by hardware/interconnect substring (e.g. 'TPU', 'Trainium', 'GB200', 'GH200', 'MI250X', 'RoCEv2')"),
+        openness: z.string().optional().describe("Filter by openness tier: open-weights-and-data, open-weights, hybrid, closed-frontier"),
+      },
+      annotations: READ_ONLY_ANNOTATIONS,
+    },
+    async ({ q, accelerator, openness }) => jsonResult({ items: store.listLabs({ q, accelerator, openness }) }),
+  );
+
+  server.registerTool(
+    "get_lab",
+    {
+      title: "Get Frontier Lab Pre-training Dossier",
+      description:
+        "Retrieve the full pre-training dossier for a specific frontier lab including cluster hardware fleets, interconnect topologies, niche/under-discussed pre-training tricks, failure ops lessons, linked technique IDs, recipes, and verified primary sources.",
+      inputSchema: {
+        id: z.string().min(2).describe("Lab ID slug (e.g. 'google-deepmind', 'anthropic', 'openai', 'deepseek', 'nvidia', 'meta-fair')"),
+      },
+      annotations: READ_ONLY_ANNOTATIONS,
+    },
+    async ({ id }) => {
+      const lab = store.getLab(id);
+      if (!lab) return errorResult(`Lab "${id}" not found. Call list_labs to see valid IDs.`);
+      return jsonResult(lab);
+    },
   );
 
   // --- Resources ---

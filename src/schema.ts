@@ -179,11 +179,38 @@ export function createSchemas(tax: Taxonomy = loadTaxonomy()) {
     summary: z.string().min(15).max(500),
   });
 
+  const LabHardwareClusterSchema = z.object({
+    cluster_or_fleet: z.string().min(2),
+    accelerators: z.string().min(2),
+    scale: z.string().min(2),
+    interconnect: z.string().min(2),
+    frameworks: z.array(z.string()).default([]),
+    models: z.array(z.string()).default([]),
+    evidence_tier: evidenceTierEnum.default("T3_production_adopted"),
+  });
+
+  const LabFrontmatterSchema = z.object({
+    id: kebabId,
+    name: z.string().min(2).max(160),
+    region: z.string().min(2).max(80),
+    openness: z.enum(["open-weights-and-data", "open-weights", "hybrid", "closed-frontier"]),
+    primary_accelerators: z.array(z.string()).min(1),
+    interconnects: z.array(z.string()).default([]),
+    flagship_models: z.array(z.string()).min(1),
+    summary: z.string().min(15).max(500),
+    hardware_fleet: z.array(LabHardwareClusterSchema).min(1),
+    signature_techniques: z.array(kebabId).min(1),
+    recipes: z.array(kebabId).default([]),
+    sources: z.array(SourceSchema).min(1),
+  });
+
   return {
     TechniqueFrontmatterSchema,
     RecipeFrontmatterSchema,
     PlaybookFrontmatterSchema,
     OpenProblemFrontmatterSchema,
+    LabFrontmatterSchema,
+    LabHardwareClusterSchema,
     SourceSchema,
     ObservationSchema,
   };
@@ -193,3 +220,4 @@ export type TechniqueFrontmatter = z.infer<ReturnType<typeof createSchemas>["Tec
 export type RecipeFrontmatter = z.infer<ReturnType<typeof createSchemas>["RecipeFrontmatterSchema"]>;
 export type PlaybookFrontmatter = z.infer<ReturnType<typeof createSchemas>["PlaybookFrontmatterSchema"]>;
 export type OpenProblemFrontmatter = z.infer<ReturnType<typeof createSchemas>["OpenProblemFrontmatterSchema"]>;
+export type LabFrontmatter = z.infer<ReturnType<typeof createSchemas>["LabFrontmatterSchema"]>;

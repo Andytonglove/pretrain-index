@@ -4,6 +4,9 @@ const state = {
   manifest: null,
   techniques: [],
   recipes: [],
+  labs: [],
+  labBodies: new Map(),
+  activeLabHw: "",
   playbooks: [],
   problems: [],
   sources: [],
@@ -115,7 +118,7 @@ function initDock() {
 
 // --- View Tabs ---
 function switchView(view) {
-  const views = ["techniques", "stack", "recipes", "playbooks", "problems", "sources"];
+  const views = ["techniques", "stack", "recipes", "labs", "playbooks", "problems", "sources"];
   if (!views.includes(view)) return;
   state.activeView = view;
   for (const v of views) {
@@ -143,7 +146,7 @@ function initTabs() {
     });
   }
   const initialHash = window.location.hash.replace(/^#/, "");
-  if (["stack", "recipes", "playbooks", "problems", "sources"].includes(initialHash)) {
+  if (["stack", "recipes", "labs", "playbooks", "problems", "sources"].includes(initialHash)) {
     switchView(initialHash);
   }
 }
@@ -573,7 +576,8 @@ function renderSources() {
       s.url.toLowerCase().includes(query) ||
       s.host.toLowerCase().includes(query) ||
       (s.technique_ids || []).some((id) => id.toLowerCase().includes(query)) ||
-      (s.recipe_ids || []).some((id) => id.toLowerCase().includes(query))
+      (s.recipe_ids || []).some((id) => id.toLowerCase().includes(query)) ||
+      (s.lab_ids || []).some((id) => id.toLowerCase().includes(query))
     );
   });
 
@@ -593,6 +597,24 @@ function renderSources() {
     }
     for (const rid of s.recipe_ids || []) {
       chips.push(el("span", { class: "badge badge-warm", text: `recipe:${rid}` }));
+    }
+    for (const lid of s.lab_ids || []) {
+      chips.push(
+        el("button", {
+          type: "button",
+          class: "badge",
+          text: `lab:${lid}`,
+          onclick: () => {
+            switchView("labs");
+            history.replaceState(null, "", "#labs");
+            const inp = $("#labs-filter");
+            if (inp) {
+              inp.value = lid;
+              renderLabs();
+            }
+          },
+        }),
+      );
     }
 
     list.append(
@@ -644,17 +666,201 @@ function renderSourceHostChips() {
   }
 }
 
+const LAB_HW_FILTERS = [
+  { key: "", label: "All Fleets" },
+  { key: "h100", label: "NVIDIA H100/H200" },
+  { key: "h800", label: "NVIDIA H800" },
+  { key: "gb200", label: "Blackwell GB200" },
+  { key: "gh200", label: "Grace Hopper GH200" },
+  { key: "tpu", label: "Google TPU" },
+  { key: "trainium", label: "AWS Trainium" },
+  { key: "mi250x", label: "AMD MI250X" },
+  { key: "roce", label: "RoCEv2 / Ethernet" },
+  { key: "infiniband", label: "InfiniBand" },
+];
+
+function renderLabHwChips() {
+  const tray = $("#labs-hw-chips");
+  if (!tray) return;
+  tray.textContent = "";
+  for (const f of LAB_HW_FILTERS) {
+    tray.append(
+      el("button", {
+        type: "button",
+        class: "host-chip",
+        "aria-pressed": String(state.activeLabHw === f.key),
+        text: f.label,
+        onclick: () => {
+          state.activeLabHw = f.key;
+          renderLabHwChips();
+          renderLabs();
+        },
+      }),
+    );
+  }
+}
+
+function renderLabs() {
+  const query = ($("#labs-filter")?.value || "").trim().toLowerCase();
+  const hwKey = state.activeLabHw;
+  const filtered = state.labs.filter((l) => {
+    const hwHay = [
+      ...l.primary_accelerators,
+      ...(l.interconnects || []),
+      ...l.hardware_fleet.flatMap((h) => [h.cluster_or_fleet, h.accelerators, h.scale, h.interconnect, ...(h.frameworks || [])]),
+    ]
+      .join(" ")
+      .toLowerCase();
+    if (hwKey) {
+      if (hwKey === "h100") {
+        if (!hwHay.includes("h100") && !hwHay.includes("h200")) return false;
+      } else if (!hwHay.includes(hwKey)) {
+        return false;
+      }
+    }
+    if (!query) return true;
+    const hay = [
+      l.id,
+      l.name,
+      l.region,
+      l.openness,
+      l.summary,
+      hwHay,
+      ...l.flagship_models,
+      ...l.signature_techniques,
+      ...(l.recipes || []),
+    ]
+      .join(" ")
+      .toLowerCase();
+    return hay.includes(query);
+  });
+
+  const countEl = $("#labs-count");
+  if (countEl) countEl.textContent = `${filtered.length} of ${state.labs.length} frontier lab dossier${state.labs.length === 1 ? "" : "s"}`;
+
+  const list = $("#labs-list");
+  if (!list) return;
+  list.textContent = "";
+  if (filtered.length === 0) {
+    list.append(el("div", { class: "info-card muted mono", text: "No frontier lab dossiers match the active filter." }));
+    return;
+  }
+
+  for (const l of filtered) {
+    const fleetRows = l.hardware_fleet.map((h) =>
+      el("tr", {}, [
+        el("td", { text: h.cluster_or_fleet }),
+        el("td", { text: h.accelerators }),
+        el("td", { class: "mono", text: h.scale }),
+        el("td", { text: h.interconnect }),
+        el("td", { text: (h.models || []).join(", ") }),
+        el("td", {}, el("span", { class: tierBadgeClass(h.evidence_tier), text: h.evidence_tier.split("_")[0] })),
+      ]),
+    );
+
+    const fleetTable = el(
+      "div",
+      { class: "prose-table-wrap", style: "margin:10px 0" },
+      el("table", { class: "prose-table" }, [
+        el(
+          "thead",
+          {},
+          el("tr", {}, [
+            el("th", { text: "Cluster / Fleet" }),
+            el("th", { text: "Accelerators" }),
+            el("th", { text: "Scale" }),
+            el("th", { text: "Interconnect" }),
+            el("th", { text: "Models" }),
+            el("th", { text: "Tier" }),
+          ]),
+        ),
+        el("tbody", {}, fleetRows),
+      ]),
+    );
+
+    const dossierBox = el("div", { class: "prose-body", hidden: "", style: "margin-top:12px" });
+    const toggleBtn = el("button", {
+      type: "button",
+      class: "mini-btn",
+      text: "Read full dossier ▾",
+      onclick: async () => {
+        if (!dossierBox.hidden) {
+          dossierBox.hidden = true;
+          toggleBtn.textContent = "Read full dossier ▾";
+          return;
+        }
+        toggleBtn.textContent = "Loading…";
+        let full = state.labBodies.get(l.id);
+        if (!full) {
+          const res = await fetch(`/api/v1/labs/${encodeURIComponent(l.id)}`);
+          full = await res.json();
+          state.labBodies.set(l.id, full);
+        }
+        dossierBox.textContent = "";
+        dossierBox.append(renderMarkdownSafe(full.body || ""));
+        if (full.sources?.length) {
+          dossierBox.append(
+            el("div", { class: "kicker", style: "margin-top:14px", text: `Verified Primary Sources (${full.sources.length})` }),
+            el(
+              "ul",
+              {},
+              full.sources.map((s) =>
+                el("li", {}, [
+                  el("a", { href: s.url, target: "_blank", rel: "noopener noreferrer", class: "blue", text: `${s.title} ↗` }),
+                  el("span", { class: "mono muted", text: ` [${s.kind}]` }),
+                ]),
+              ),
+            ),
+          );
+        }
+        dossierBox.hidden = false;
+        toggleBtn.textContent = "Hide dossier ▴";
+      },
+    });
+
+    list.append(
+      el("article", { class: "info-card" }, [
+        el("div", { class: "line" }, [
+          el("div", {}, [
+            el("div", { class: "kicker", text: `${l.region} · ${l.openness} · ${l.rel_path}` }),
+            el("h3", { style: "margin:4px 0 0", text: l.name }),
+          ]),
+          toggleBtn,
+        ]),
+        el("p", { class: "muted", text: l.summary }),
+        el("div", { class: "detail-tags" }, [
+          ...l.primary_accelerators.map((a) => el("span", { class: "badge badge-warm", text: a })),
+          ...(l.interconnects || []).map((ic) => el("span", { class: "badge", text: ic })),
+        ]),
+        fleetTable,
+        el("div", { class: "kicker", style: "margin-top:8px", text: `Signature Techniques (${l.signature_techniques.length})` }),
+        el("div", { class: "detail-tags" }, [
+          ...l.signature_techniques.map((tid) =>
+            el("button", { type: "button", class: "badge badge-blue", text: tid, onclick: () => openTechnique(tid) }),
+          ),
+          ...(l.recipes || []).map((rid) => el("span", { class: "badge badge-warm", text: `recipe:${rid}` })),
+        ]),
+        dossierBox,
+      ]),
+    );
+  }
+}
+
 async function loadSecondaryCollections() {
-  const [rRes, pRes, opRes, sRes] = await Promise.all([
+  const [rRes, lRes, pRes, opRes, sRes] = await Promise.all([
     fetch("/api/v1/recipes"),
+    fetch("/api/v1/labs"),
     fetch("/api/v1/playbooks"),
     fetch("/api/v1/open-problems"),
     fetch("/api/v1/sources"),
   ]);
   state.recipes = (await rRes.json()).items;
+  state.labs = (await lRes.json()).items;
   state.playbooks = (await pRes.json()).items;
   state.problems = (await opRes.json()).items;
   state.sources = (await sRes.json()).items;
+  renderLabHwChips();
+  renderLabs();
   renderSourceHostChips();
   renderSources();
 
@@ -776,6 +982,7 @@ async function init() {
   $("#m-tech").textContent = String(manifest.counts.techniques);
   $("#m-edges").textContent = String(manifest.counts.edges);
   $("#m-recipes").textContent = String(manifest.counts.recipes);
+  if ($("#m-labs")) $("#m-labs").textContent = String(manifest.counts.labs ?? 0);
   if ($("#m-sources")) $("#m-sources").textContent = String(manifest.counts.sources);
 
   const fillSelect = (sel, items, labelFn) => {
@@ -833,6 +1040,7 @@ async function init() {
   });
 
   $("#diff-run").addEventListener("click", runRecipeDiff);
+  $("#labs-filter")?.addEventListener("input", renderLabs);
   $("#sources-filter")?.addEventListener("input", renderSources);
 
   // Keyboard shortcut: "/" focuses search

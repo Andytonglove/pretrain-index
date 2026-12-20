@@ -1,4 +1,5 @@
 import type {
+  LabFrontmatter,
   OpenProblemFrontmatter,
   PlaybookFrontmatter,
   RecipeFrontmatter,
@@ -67,6 +68,8 @@ export interface CatalogStore {
   listPlaybooks(): Array<PlaybookFrontmatter & { body: string }>;
   getPlaybook(id: string): (PlaybookFrontmatter & { body: string }) | null;
   listOpenProblems(): Array<OpenProblemFrontmatter & { body: string }>;
+  listLabs(params?: { q?: string; accelerator?: string; openness?: string }): Array<LabFrontmatter & { rel_path: string }>;
+  getLab(id: string): (LabFrontmatter & { rel_path: string; body: string }) | null;
   listSources(q?: string): Array<Record<string, unknown>>;
 }
 

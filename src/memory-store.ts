@@ -1,4 +1,5 @@
 import type {
+  LabFrontmatter,
   OpenProblemFrontmatter,
   PlaybookFrontmatter,
   RecipeFrontmatter,
@@ -16,6 +17,7 @@ export interface WorkerBundle {
   recipes: Array<{ meta: RecipeFrontmatter; body: string }>;
   playbooks: Array<{ meta: PlaybookFrontmatter; body: string }>;
   openProblems: Array<{ meta: OpenProblemFrontmatter; body: string }>;
+  labs: Array<{ rel_path: string; meta: LabFrontmatter; body: string }>;
   sources: Array<{
     url: string;
     title: string;
@@ -24,6 +26,7 @@ export interface WorkerBundle {
     technique_count: number;
     technique_ids: string[];
     recipe_ids: string[];
+    lab_ids: string[];
   }>;
   staticAssets: {
     agentsMd: string;
@@ -98,6 +101,8 @@ export class MemoryCatalogStore implements CatalogStore {
   private playbooks: Array<{ meta: PlaybookFrontmatter; body: string }>;
   private playbookMap: Map<string, { meta: PlaybookFrontmatter; body: string }>;
   private openProblems: Array<{ meta: OpenProblemFrontmatter; body: string }>;
+  private labs: Array<{ rel_path: string; meta: LabFrontmatter; body: string }>;
+  private labMap: Map<string, { rel_path: string; meta: LabFrontmatter; body: string }>;
   private sources: WorkerBundle["sources"];
 
   constructor(bundle: WorkerBundle) {
@@ -165,6 +170,8 @@ export class MemoryCatalogStore implements CatalogStore {
     this.playbooks = [...bundle.playbooks].sort((a, b) => a.meta.name.localeCompare(b.meta.name));
     this.playbookMap = new Map(this.playbooks.map((p) => [p.meta.id, p]));
     this.openProblems = [...bundle.openProblems].sort((a, b) => a.meta.name.localeCompare(b.meta.name));
+    this.labs = [...(bundle.labs ?? [])].sort((a, b) => a.meta.name.localeCompare(b.meta.name));
+    this.labMap = new Map(this.labs.map((l) => [l.meta.id, l]));
     this.sources = bundle.sources;
   }
 
@@ -462,6 +469,53 @@ export class MemoryCatalogStore implements CatalogStore {
     return this.openProblems.map((op) => ({ ...op.meta, body: op.body }));
   }
 
+  listLabs(params?: { q?: string; accelerator?: string; openness?: string }) {
+    const q = params?.q?.trim().toLowerCase();
+    const acc = params?.accelerator?.trim().toLowerCase();
+    const open = params?.openness?.trim().toLowerCase();
+    return this.labs
+      .filter((entry) => {
+        const l = entry.meta;
+        if (open && l.openness.toLowerCase() !== open) return false;
+        if (acc) {
+          const hwText = [
+            ...l.primary_accelerators,
+            ...l.interconnects,
+            ...l.hardware_fleet.flatMap((h) => [h.cluster_or_fleet, h.accelerators, h.interconnect, ...h.frameworks]),
+          ]
+            .join(" ")
+            .toLowerCase();
+          if (!hwText.includes(acc)) return false;
+        }
+        if (q) {
+          const hay = [
+            l.id,
+            l.name,
+            l.region,
+            l.summary,
+            ...l.primary_accelerators,
+            ...l.interconnects,
+            ...l.flagship_models,
+            ...l.signature_techniques,
+            ...l.recipes,
+            ...l.hardware_fleet.flatMap((h) => [h.cluster_or_fleet, h.accelerators, h.scale, h.interconnect, ...h.frameworks, ...h.models]),
+            entry.body,
+          ]
+            .join(" ")
+            .toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .map((entry) => ({ ...entry.meta, rel_path: entry.rel_path }));
+  }
+
+  getLab(id: string) {
+    const l = this.labMap.get(id);
+    if (!l) return null;
+    return { ...l.meta, rel_path: l.rel_path, body: l.body };
+  }
+
   listSources(q?: string) {
     if (q && q.trim()) {
       const needle = q.trim().toLowerCase();
@@ -472,7 +526,8 @@ export class MemoryCatalogStore implements CatalogStore {
             s.url.toLowerCase().includes(needle) ||
             s.host.toLowerCase().includes(needle) ||
             s.technique_ids.some((id) => id.toLowerCase().includes(needle)) ||
-            s.recipe_ids.some((id) => id.toLowerCase().includes(needle)),
+            s.recipe_ids.some((id) => id.toLowerCase().includes(needle)) ||
+            (s.lab_ids || []).some((id) => id.toLowerCase().includes(needle)),
         )
         .slice(0, 2000);
     }

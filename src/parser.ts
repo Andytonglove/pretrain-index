@@ -5,6 +5,7 @@ import {
   createSchemas,
   loadTaxonomy,
   ROOT_DIR,
+  type LabFrontmatter,
   type OpenProblemFrontmatter,
   type PlaybookFrontmatter,
   type RecipeFrontmatter,
@@ -30,6 +31,7 @@ export interface Corpus {
   recipes: ParsedEntry<RecipeFrontmatter>[];
   playbooks: ParsedEntry<PlaybookFrontmatter>[];
   openProblems: ParsedEntry<OpenProblemFrontmatter>[];
+  labs: ParsedEntry<LabFrontmatter>[];
   errors: ParseError[];
 }
 
@@ -64,6 +66,7 @@ export function loadCorpus(rootDir: string = ROOT_DIR): Corpus {
   const recipes: ParsedEntry<RecipeFrontmatter>[] = [];
   const playbooks: ParsedEntry<PlaybookFrontmatter>[] = [];
   const openProblems: ParsedEntry<OpenProblemFrontmatter>[] = [];
+  const labs: ParsedEntry<LabFrontmatter>[] = [];
 
   function parseCollection<T>(
     subdir: string,
@@ -146,8 +149,9 @@ export function loadCorpus(rootDir: string = ROOT_DIR): Corpus {
   parseCollection("recipes", schemas.RecipeFrontmatterSchema, recipes, false);
   parseCollection("playbooks", schemas.PlaybookFrontmatterSchema, playbooks, false);
   parseCollection("open-problems", schemas.OpenProblemFrontmatterSchema, openProblems, false);
+  parseCollection("labs", schemas.LabFrontmatterSchema, labs, false);
 
-  return { techniques, recipes, playbooks, openProblems, errors };
+  return { techniques, recipes, playbooks, openProblems, labs, errors };
 }
 
 export function validateCorpus(rootDir: string = ROOT_DIR): { corpus: Corpus; errors: ParseError[]; warnings: ParseError[] } {
@@ -212,7 +216,8 @@ export function validateCorpus(rootDir: string = ROOT_DIR): { corpus: Corpus; er
     }
   }
 
-  // 3. Recipe, Playbook, Open Problem references
+  // 3. Recipe, Playbook, Open Problem, and Lab references
+  const recipeSet = new Set(corpus.recipes.map((r) => r.meta.id));
   for (const r of corpus.recipes) {
     for (const tid of r.meta.techniques) {
       if (!techMap.has(tid)) {
@@ -231,6 +236,33 @@ export function validateCorpus(rootDir: string = ROOT_DIR): { corpus: Corpus; er
     for (const tid of op.meta.related_techniques) {
       if (!techMap.has(tid)) {
         issues.push({ file: op.relPath, severity: "error", field: "related_techniques", message: `unknown technique "${tid}"` });
+      }
+    }
+  }
+  const labSeen = new Set<string>();
+  for (const lab of corpus.labs) {
+    if (labSeen.has(lab.meta.id)) {
+      issues.push({ file: lab.relPath, severity: "error", field: "id", message: `duplicate lab id "${lab.meta.id}"` });
+    }
+    labSeen.add(lab.meta.id);
+    for (const tid of lab.meta.signature_techniques) {
+      if (!techMap.has(tid)) {
+        issues.push({
+          file: lab.relPath,
+          severity: "error",
+          field: "signature_techniques",
+          message: `unknown technique "${tid}"`,
+        });
+      }
+    }
+    for (const rid of lab.meta.recipes) {
+      if (!recipeSet.has(rid)) {
+        issues.push({
+          file: lab.relPath,
+          severity: "error",
+          field: "recipes",
+          message: `unknown recipe "${rid}"`,
+        });
       }
     }
   }

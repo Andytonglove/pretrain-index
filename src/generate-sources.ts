@@ -36,6 +36,7 @@ export function generateSourcesMarkdown(rootDir: string = ROOT_DIR): { totalSour
       host: string;
       techniques: Map<string, string>;
       recipes: Map<string, string>;
+      labs: Map<string, string>;
     }
   >();
 
@@ -43,7 +44,7 @@ export function generateSourcesMarkdown(rootDir: string = ROOT_DIR): { totalSour
     rawUrl: string,
     title: string,
     kind: string,
-    ref: { type: "technique" | "recipe"; id: string; relPath: string },
+    ref: { type: "technique" | "recipe" | "lab"; id: string; relPath: string },
   ) => {
     const url = canonicalizeUrl(rawUrl);
     let host = "external";
@@ -61,13 +62,15 @@ export function generateSourcesMarkdown(rootDir: string = ROOT_DIR): { totalSour
         host,
         techniques: new Map(),
         recipes: new Map(),
+        labs: new Map(),
       };
       byUrl.set(url, entry);
     } else if (title.trim().length > entry.title.length && kind !== "observation") {
       entry.title = title.trim();
     }
     if (ref.type === "technique") entry.techniques.set(ref.id, ref.relPath);
-    else entry.recipes.set(ref.id, ref.relPath);
+    else if (ref.type === "recipe") entry.recipes.set(ref.id, ref.relPath);
+    else entry.labs.set(ref.id, ref.relPath);
   };
 
   for (const t of corpus.techniques) {
@@ -85,9 +88,15 @@ export function generateSourcesMarkdown(rootDir: string = ROOT_DIR): { totalSour
     }
   }
 
+  for (const l of corpus.labs) {
+    for (const s of l.meta.sources) {
+      register(s.url, s.title, s.kind, { type: "lab", id: l.meta.id, relPath: l.relPath });
+    }
+  }
+
   const entries = [...byUrl.values()].sort(
     (a, b) =>
-      b.techniques.size + b.recipes.size - (a.techniques.size + a.recipes.size) ||
+      b.techniques.size + b.recipes.size + b.labs.size - (a.techniques.size + a.recipes.size + a.labs.size) ||
       a.host.localeCompare(b.host) ||
       a.title.localeCompare(b.title) ||
       a.url.localeCompare(b.url),
@@ -102,7 +111,7 @@ export function generateSourcesMarkdown(rootDir: string = ROOT_DIR): { totalSour
   const lines: string[] = [
     "# Primary Sources & Bibliography",
     "",
-    "> Auto-generated from verified YAML frontmatter across `techniques/` and `recipes/` via `npm run generate:sources`. Do not hand-edit this file directly — update the underlying technique or recipe entry instead.",
+    "> Auto-generated from verified YAML frontmatter across `techniques/`, `recipes/`, and `labs/` via `npm run generate:sources`. Do not hand-edit this file directly — update the underlying technique, recipe, or lab entry instead.",
     "",
     "Every technique and empirical observation in `pretrain-index` is grounded in publicly accessible primary literature (peer-reviewed papers, arXiv preprints, frontier technical reports, and open-source training repositories). Each quantitative claim in `observations[]` is schema-enforced to include a `source_url` and specific `locator` (`Table`, `Section`, `Fig.`, or `PR`), alongside an explicit epistemic tier (`T1`–`T5`).",
     "",
@@ -129,7 +138,10 @@ export function generateSourcesMarkdown(rootDir: string = ROOT_DIR): { totalSour
     const recipeLinks = [...e.recipes.entries()]
       .sort((a, b) => a[0].localeCompare(b[0]))
       .map(([id, p]) => `[\`${id}\`](${p})`);
-    const citedIn = [...techLinks, ...recipeLinks].join(", ");
+    const labLinks = [...e.labs.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([id, p]) => `[\`lab:${id}\`](${p})`);
+    const citedIn = [...techLinks, ...recipeLinks, ...labLinks].join(", ");
     lines.push(`| [${escapeMd(e.title)}](${e.url}) | \`${e.kind}\` | ${citedIn} |`);
   }
 

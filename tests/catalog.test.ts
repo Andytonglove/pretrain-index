@@ -30,10 +30,11 @@ describe("pretrain-index corpus & engine", () => {
     const { corpus, errors, warnings } = validateCorpus();
     assert.equal(errors.length, 0, `validation errors: ${JSON.stringify(errors)}`);
     assert.equal(warnings.length, 0, `validation warnings: ${JSON.stringify(warnings)}`);
-    assert.ok(corpus.techniques.length >= 307);
+    assert.ok(corpus.techniques.length >= 331);
     assert.ok(corpus.recipes.length >= 30);
     assert.ok(corpus.playbooks.length >= 14);
     assert.ok(corpus.openProblems.length >= 17);
+    assert.ok(corpus.labs.length >= 24);
 
     const populatedCats = new Set(corpus.techniques.map((t) => t.meta.category));
     for (const c of taxonomy.categories) {
@@ -99,6 +100,18 @@ describe("pretrain-index corpus & engine", () => {
     const memDiff = memStore.diffRecipes("llama-3-stack", "deepseek-v3-stack") as { shared: string[]; only_in_b: string[] };
     assert.deepEqual(memDiff.shared, dbDiff.shared);
     assert.deepEqual(memDiff.only_in_b, dbDiff.only_in_b);
+
+    // 6. Frontier Labs parity
+    const dbLabs = db.listLabs({ accelerator: "TPU" });
+    const memLabs = memStore.listLabs({ accelerator: "TPU" });
+    assert.deepEqual(
+      memLabs.map((l) => l.id),
+      dbLabs.map((l) => l.id),
+    );
+    assert.ok(dbLabs.some((l) => l.id === "google-deepmind"));
+    assert.ok(dbLabs.some((l) => l.id === "anthropic"));
+    assert.ok(dbLabs.some((l) => l.id === "apple-foundation"));
+    assert.equal(db.getLab("deepseek")?.id, memStore.getLab("deepseek")?.id);
   });
 
   it("serves all HTTP API, OpenAPI, Scalar, UI, and Streamable HTTP /mcp endpoints cleanly on both stores", async () => {
@@ -129,6 +142,9 @@ describe("pretrain-index corpus & engine", () => {
       "/api/v1/recipes/diff?a=sd3-flux-mmdit-stack&b=pi0-vla-robotics-stack",
       "/api/v1/playbooks",
       "/api/v1/open-problems",
+      "/api/v1/labs",
+      "/api/v1/labs?accelerator=TPU",
+      "/api/v1/labs/deepseek",
       "/api/v1/sources?q=arxiv",
       "/mcp",
     ];
@@ -160,7 +176,7 @@ describe("pretrain-index corpus & engine", () => {
       });
       assert.equal(listRes.status, 200);
       const listJson = (await listRes.json()) as { result: { tools: Array<{ name: string }> } };
-      assert.equal(listJson.result.tools.length, 11, `${label} expected 11 MCP tools`);
+      assert.equal(listJson.result.tools.length, 13, `${label} expected 13 MCP tools`);
 
       const callRes = await app.request("/mcp", {
         method: "POST",
