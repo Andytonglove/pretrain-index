@@ -13,6 +13,7 @@ related_techniques:
   - model-based-quality-filtering
   - data-constrained-epoch-scaling
   - overtraining-inference-optimal-scaling
+  - mid-training-annealing-cooldown
 summary: "Grounded web rephrasing (WRAP, Nemotron-CC) scales cleanly to ~2T-5T synthetic tokens, yet the quantitative scaling law predicting when rising synthetic ratios trigger tail-knowledge/entropy collapse over 30T-100T horizons remains unsolved."
 ---
 

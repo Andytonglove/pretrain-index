@@ -14,7 +14,7 @@ techniques:
   - hybrid-ssm-transformer-interleaving
   - sequence-length-curriculum
   - context-parallelism-ring-ulysses
-  - fp8-blockwise-training
+  - fp8-delayed-vs-current-scaling-recipes
   - pre-ln-rmsnorm
   - adamw-decoupled
 sources:
@@ -36,7 +36,7 @@ Evo 2 scaled biological sequence pre-training across all domains of life (prokar
 - **Tokenization & Corpus (OpenGenome2):** Exact **single-nucleotide byte-level tokenization** (no BPE or k-mers, preserving reading frames and exact single-base SNP likelihoods) across 9.3T nucleotides spanning >128,000 genomes, with eukaryotic host-infecting viral pathogens explicitly excluded prior to pre-training.
 - **Multi-Hybrid Backbone (StripedHyena 2):** Interleaves three specialized input-dependent convolution operators—short explicit (`Hyena-SE`), medium regularized (`Hyena-MR`), and long implicit (`Hyena-LI`)—with periodic rotary Multi-Head Attention layers (~10–15% of layers) inside a Pre-LN RMSNorm + SwiGLU architecture.
 - **Two-Phase Data & Loss Strategy:** Pre-trained first at `8,192 bp` on coding-rich prokaryotic/phage sequences plus eukaryotic gene/flanking windows; then extended across staged mid-training ramps (`8k → 32k → 128k → 512k → 1M bp`) on full eukaryotic chromosomal contigs while **down-weighting loss on repetitive intergenic regions** so distal regulatory modeling does not wash out coding precision.
-- **Systems & Precision:** Trained on H100 clusters with FP8 GEMMs (preserving FP32/BF16 precision islands on convolutional filters and normalization), Tensor/Pipeline Parallelism, and Context Parallelism across up to 1M-token sequences.
+- **Systems & Precision:** Trained on H100 clusters using NVIDIA Transformer Engine **`DelayedScaling(fp8_format=Format.HYBRID)`** (`fp8-delayed-vs-current-scaling-recipes`, with saved `fp8_extra_state` metadata—not DeepSeek-style `1×128`/`128×128` blockwise FP8), preserving FP32/BF16 precision islands on convolutional filters and normalization, alongside Tensor/Pipeline Parallelism and Context Parallelism across up to 1M-token sequences.
 
 ## Key Differentiators vs Prior Era (DNABERT / Nucleotide Transformer / Evo 1)
 

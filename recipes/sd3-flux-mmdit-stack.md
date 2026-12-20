@@ -23,6 +23,12 @@ sources:
   - title: "Scaling Rectified Flow Transformers for High-Resolution Image Synthesis (Stable Diffusion 3)"
     url: "https://arxiv.org/abs/2403.03206"
     kind: paper
+  - title: "Announcing Black Forest Labs (FLUX.1)"
+    url: "https://blackforestlabs.ai/announcing-black-forest-labs/"
+    kind: blog
+  - title: "black-forest-labs/flux Reference Repository"
+    url: "https://github.com/black-forest-labs/flux"
+    kind: repository
 ---
 
 ## Stack Overview
@@ -31,15 +37,15 @@ The SD3 / FLUX.1 architecture superseded U-Net epsilon-prediction DDPMs (SD 1.5 
 
 - **Autoencoder:** High-channel (16-channel, 8× spatial downsample) KL-regularized VAE with explicit shift and scale normalization so latent tensors have zero mean and unit variance before entering the denoiser.
 - **Backbone:** Multimodal Diffusion Transformer (**MMDiT**) with separate projection weights (`W_q, W_k, W_v, W_o`, FFN, `adaLN-Zero`) for image patch tokens and text tokens, fused inside joint full self-attention (later blocks in FLUX.1 transition to shared single-stream parallel DiT blocks for parameter efficiency).
-- **Stability & Geometry:** Per-head **QK-Norm** (RMSNorm on Q and K) to prevent BF16 attention entropy collapse at ≥512px/1024px; 2D RoPE or interpolated 2D sinusoidal positional embeddings over arbitrary aspect-ratio buckets.
+- **Stability & Geometry:** Per-head **QK-Norm** (RMSNorm on Q and K) to prevent BF16 attention entropy collapse at ≥512px/1024px; 2D RoPE or interpolated 2D sinusoidal positional embeddings over arbitrary aspect-ratio buckets (`vit-and-navit-native-resolution` used as a taxonomy proxy for bucketed aspect-ratio patching rather than full NaViT sequence packing).
 - **Objective & Noise Schedule:** Straight-line **Rectified Flow** velocity prediction $v_\theta(x_t, t) \approx \epsilon - x_0$ with **logit-normal timestep sampling** (concentrating compute on mid-range SNR rather than trivial noise endpoints) plus **resolution-dependent timestep shifting** when ramping from 256px to 1024px+.
-- **Conditioning & Inference Weights:** 10–15% independent text-encoder conditioning dropout for Classifier-Free Guidance (CFG) plus continuous exponential moving average (**EMA**, decay `0.999–0.9999`) for sample quality.
+- **Conditioning & Inference Weights:** 10–15% independent text-encoder conditioning dropout for Classifier-Free Guidance (CFG) plus continuous exponential moving average (**EMA**, decay `0.999–0.9999`; `checkpoint-averaging-wsm` used as a taxonomy proxy tag for online EMA weight averaging) for sample quality.
 
 ## Key Differentiators vs Prior Era (SDXL / U-Net DDPM)
 
 1. **16-channel VAE vs. 4-channel VAE:** Dramatically improves small text rendering, human faces, and fine textures before the diffusion backbone even begins.
 2. **Bidirectional MMDiT attention vs. unidirectional cross-attention:** Allowing text tokens to attend back to visual tokens across every block substantially improves compositional prompt adherence and typography.
-3. **Rectified Flow + Logit-Normal + Resolution Shift vs. VP-SDE $\epsilon$-prediction:** Eliminates high-noise SNR leakage, straightens sampling trajectories (20–30 steps vs. 50+), and keeps 1024px training stable without retuning noise beta schedules.
+3. **Rectified Flow + Logit-Normal + Resolution Shift vs. VP-SDE epsilon-prediction:** Eliminates high-noise SNR leakage, straightens sampling trajectories (20–30 steps vs. 50+), and keeps 1024px training stable without retuning noise beta schedules.
 4. **QK-Norm everywhere:** Unlocks pure BF16 multi-billion parameter scaling across mixed aspect ratios where unnormalized DiT attention diverges at high resolution.
 
 ## Known Unablated / Confounded Choices

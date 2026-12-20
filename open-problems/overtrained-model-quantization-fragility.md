@@ -11,9 +11,11 @@ scale_regimes:
 related_techniques:
   - overtraining-inference-optimal-scaling
   - nvfp4-fp4-pretraining
+  - late-stage-qat-paretoq-cooldown
   - bitnet-158-qat-from-scratch
   - gated-attention
   - relu-squared-activation
+  - cautious-weight-decay
 summary: "Small models overtrained past 500-3000 tokens/param (Llama 3 8B, SmolLM3 3B, Qwen3 4B) pack dramatically more information per weight and suffer much steeper INT4/FP4 quantization loss than Chinchilla-optimal models—requiring pre-training co-design."
 ---
 
@@ -24,8 +26,9 @@ summary: "Small models overtrained past 500-3000 tokens/param (Llama 3 8B, SmolL
 ## Why Prior Attempts Stalled
 
 - Training from scratch in `bitnet-158-qat-from-scratch` pays a significant training FLOP/quality penalty, while standard BF16 pre-training ignores weight-distribution quantization sensitivity until post-training PTQ fails.
+- Shipped 2025 remedies (`late-stage-qat-paretoq-cooldown`: Gemma 3's 5K-step teacher-distilled QAT and ParetoQ's FPT+QAT split) substantially close INT4/low-bit gaps, yet **NVFP4/W4A4 scaling laws at extreme `>1,000N` overtraining** remain far less characterized.
 
 ## Candidate Hypotheses for Agents to Test
 
-1. **Late-Stage NVFP4 / INT4 QAT Cooldown:** Run the main `90%` stable phase in BF16/FP8 and switch to `nvfp4-fp4-pretraining` or `W4A8` QAT strictly during the final `10%` `mid-training-annealing-cooldown` (measuring exact recovery vs from-scratch QAT!).
+1. **Extreme-Overtraining (`>1,000N`) NVFP4 / W4A4 QAT Cooldown Laws:** Extending `late-stage-qat-paretoq-cooldown` (Gemma 3's teacher-distilled QAT and ParetoQ's FPT+QAT compute split), measure the minimum cooldown fraction needed when switching from BF16/FP8 to `nvfp4-fp4-pretraining` or `W4A4` QAT during the final `mid-training-annealing-cooldown` across `D/N ∈ {200, 1000, 3000}`.
 2. **Outlier-Free Architectural Defaults for Overtraining:** Quantify whether pairing `gated-attention` (which eliminates massive activations) + `relu-squared-activation` + `cautious-weight-decay` systematically lowers the overtraining quantization slope even under standard BF16 training.

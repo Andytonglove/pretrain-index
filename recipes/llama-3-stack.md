@@ -15,7 +15,8 @@ techniques:
   - rope-and-context-extension
   - adamw-decoupled
   - adam-beta2-095-eps-tuning
-  - wsd-schedule
+  - cosine-lr-schedule
+  - mid-training-annealing-cooldown
 sources:
   - title: "The Llama 3 Herd of Models"
     url: "https://arxiv.org/abs/2407.21783"
@@ -24,7 +25,7 @@ sources:
 
 ## Stack Overview
 
-Llama 3 intentionally avoided complex architectural bets (keeping standard dense SwiGLU + `grouped-query-attention` + `pre-ln-rmsnorm` + 128K BPE vocabulary + `rope-and-context-extension` with base `theta = 500,000`) to maximize cluster stability and MFU across 16K H100 GPUs over 15.6T tokens.
+Llama 3 intentionally avoided complex architectural bets (keeping standard dense SwiGLU + `grouped-query-attention` + `pre-ln-rmsnorm` + 128K BPE vocabulary + `rope-and-context-extension` with base `theta = 500,000`) to maximize cluster stability and MFU across 16K H100 GPUs over 15.6T tokens. It used a `cosine-lr-schedule` across the main pre-training run followed by a short linear `mid-training-annealing-cooldown` to `0` over the final `40M` tokens (~0.26% of `15.6T`), rather than a WSD plateau schedule.
 
 ## Key Differentiators vs Prior Era
 

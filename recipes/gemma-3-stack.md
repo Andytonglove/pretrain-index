@@ -19,7 +19,6 @@ techniques:
   - pretraining-logit-distillation
   - grouped-query-attention
   - late-stage-qat-paretoq-cooldown
-  - logit-softcapping
 sources:
   - title: "Gemma 3 Technical Report"
     url: "https://arxiv.org/abs/2503.19786"

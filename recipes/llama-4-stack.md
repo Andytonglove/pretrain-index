@@ -20,7 +20,6 @@ techniques:
   - grouped-query-attention
   - pre-ln-rmsnorm
   - swiglu-and-gated-ffns
-  - fp8-blockwise-training
   - adamw-decoupled
 sources:
   - title: "The Llama 4 herd: The beginning of a new era of natively multimodal AI innovation"
@@ -48,5 +47,5 @@ Llama 4 marks Meta's architectural shift from dense Llama 3 (`llama-3-stack`) to
 
 ## Known Unablated / Confounded Choices
 
-- Published as a release blog rather than a full technical report: exact routing balancing rules, optimizer hyperparameters, FP8 scaling granularity, and exact MetaP equations are not fully disclosed.
+- Published as a release blog rather than a full technical report: exact routing balancing rules, optimizer hyperparameters, FP8 scaling granularity (removed `fp8-blockwise-training` from `techniques:`; public FBGEMM evidence points toward rowwise/dynamic FP8 rather than confirmed DeepSeek-style `1×128`/`128×128` blockwise FP8), and exact MetaP equations are not fully disclosed.
 - Scout vs Maverick differ simultaneously in expert count (16 vs 128), total parameters (109B vs 400B), token budget (40T vs 22T), and layer interleaving, making it difficult to isolate MoE granularity effects from data-budget differences.

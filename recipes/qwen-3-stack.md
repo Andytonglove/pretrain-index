@@ -5,7 +5,6 @@ year: 2025
 scale_regime: frontier
 modalities:
   - text
-  - multimodal
 params_total: "235B"
 params_active: "22B"
 tokens: "36T"
@@ -45,3 +44,8 @@ Qwen3 scaled pre-training data to **36 trillion tokens** across 119 languages in
 - Added `qk-norm` (and dropped QKV biases from Qwen2.5) across the entire family for clean high-LR stability.
 - MoE variants (`30B-A3B`, `235B-A22B`) use **128 fine-grained experts (8 active)** without shared experts, pairing global-batch load balancing with massive 36T overtraining.
 - Smaller dense models (`0.6B–14B`) leverage strong-to-weak distillation (`pretraining-logit-distillation`) from flagship models.
+
+## Known Unablated / Disclosure Boundaries
+
+- **Scope (`text`-only report):** The cited Qwen3 Technical Report (`arxiv:2505.09388`) covers strictly **text-only** models (`0.6B–235B-A22B`); Qwen3-VL is a separate release and report.
+- **LR schedule disclosure:** The report describes a 3-stage pipeline (30T general @ 4K, 5T reasoning/STEM @ 4K with accelerated LR decay, and hundreds of billions @ 32K) without explicitly confirming a canonical constant-plateau WSD schedule across the entire model family, so treat `wsd-schedule` as an approximate taxonomy tag.

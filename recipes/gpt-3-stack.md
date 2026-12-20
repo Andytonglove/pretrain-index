@@ -10,7 +10,6 @@ params_active: "175B"
 tokens: "300B"
 summary: "First frontier-scale dense decoder-only Transformer (96 layers, d_model=12288, Pre-LN, alternating dense/locally banded sparse attention, 3.2M-token batch, cosine LR) demonstrating emergent few-shot in-context learning."
 techniques:
-  - pre-ln-rmsnorm
   - absolute-sinusoidal-and-learned-pe
   - gelu-and-silu-smooth-activations
   - bpe-and-vocab-scaling
@@ -29,8 +28,8 @@ sources:
 
 GPT-3 scaled the GPT-2 decoder-only blueprint (`gpt-2-stack`) by over 100x in parameters and ~30x in tokens to test whether scale alone induces zero- and few-shot task generalization without gradient updates.
 
-- **Architecture:** 96 layers, `d_model=12288`, 96 attention heads (`d_head=128`), `d_ff=49152` with `gelu-and-silu-smooth-activations`, `context=2048`, learned `absolute-sinusoidal-and-learned-pe`, `pre-ln-rmsnorm` (Pre-LN LayerNorm), and alternating dense and locally banded sparse attention layers (Sparse Transformer pattern).
-- **Tokenization & Data:** 50,257 byte-level BPE vocab (`bpe-and-vocab-scaling`); 300B training tokens sampled non-uniformly from filtered Common Crawl (60%), WebText2 (22%), Books1 (8%), Books2 (8%), and Wikipedia (3%) after classifier-based quality filtering and fuzzy `minhash-and-exact-deduplication`.
+- **Architecture:** 96 layers, `d_model=12288`, 96 attention heads (`d_head=128`), `d_ff=49152` with `gelu-and-silu-smooth-activations`, `context=2048`, learned `absolute-sinusoidal-and-learned-pe`, standard **Pre-LN LayerNorm** (not RMSNorm; omitted from `techniques:` because the repo has no dedicated Pre-LN LayerNorm node), and alternating dense and locally banded sparse attention layers (Sparse Transformer pattern).
+- **Tokenization & Data:** 50,257 byte-level BPE vocab (`bpe-and-vocab-scaling`); 300B training tokens sampled non-uniformly from filtered Common Crawl (60%), WebText2 (22%), Books1 (8%), Books2 (8%), and Wikipedia (3%) (rounded percentages from Table 2.2 of Brown et al. 2020; sum = 101%) after classifier-based quality filtering and fuzzy Spark MinHashLSH deduplication (predating the `minhash-and-exact-deduplication` 2021 reference node by one year).
 - **Optimization:** `adamw-decoupled` (`beta1=0.9`, `beta2=0.95`, `eps=1e-8`, `wd=0.1`, grad clip `1.0`), peak `lr=6e-5` (scaled down monotonically across the 8-model ladder from 125M to 175B), `cosine-lr-schedule` decaying to 10% over 260B tokens followed by constant 10% LR for the final 40B tokens, and `critical-batch-size-and-batch-warmup` ramping batch size from 32K to 3.2M tokens over 4B–12B tokens.
 - **Systems:** Trained on Microsoft Azure V100 clusters with model/tensor parallelism and zero dropout (single-epoch regime on most web tokens).
 

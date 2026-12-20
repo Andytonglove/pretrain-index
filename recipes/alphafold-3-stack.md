@@ -12,7 +12,6 @@ summary: "Replaces AlphaFold 2's MSA-heavy Evoformer and rigid-frame IPA Structu
 techniques:
   - all-atom-pairformer-biomolecular-pretraining
   - ddpm-and-score-based-diffusion
-  - equivariant-3d-molecular-pretraining
   - adamw-decoupled
 sources:
   - title: "Accurate structure prediction of biomolecular interactions with AlphaFold 3"
@@ -26,7 +25,7 @@ AlphaFold 3 generalized structural biology prediction from single-chain/multimer
 
 - **Unified Tokenization:** Represents proteins and nucleic acids at single-residue/nucleotide token granularity while expanding small-molecule ligands and modified residues into per-atom tokens — yielding single representation `(n, 384)` and pairwise representation `(n, n, 128)` tensors fed into the trunk.
 - **MSA Compression + 48-Block Pairformer Trunk:** Drastically downsizes evolutionary alignment processing to a lightweight **4-block MSA module** that injects co-evolutionary signal into the pair representation, handing off the heavy geometric reasoning to a **48-block Pairformer** (`all-atom-pairformer-biomolecular-pretraining`) combining triangular multiplicative updates, triangular self-attention, and SwiGLU transitions over pair and single representations (with zero MSA track inside the trunk).
-- **Generative All-Atom Diffusion Module:** Replaces AF2's Invariant Point Attention (IPA), residue rigid-body frames, and FAPE loss with an EDM-style **`ddpm-and-score-based-diffusion`** module operating directly on raw 3D Cartesian atomic coordinates (with random data augmentation replacing explicit hard SE(3) equivariance layers). Conditioned on trunk single/pair embeddings, it iteratively denoises noisy atom clouds into physically coherent complexes using weighted MSE coordinate loss + smooth LDDT/bond-length penalties.
+- **Generative All-Atom Diffusion Module:** Replaces AF2's Invariant Point Attention (IPA), residue rigid-body frames, and FAPE loss with an EDM-style **`ddpm-and-score-based-diffusion`** module operating directly on raw 3D Cartesian atomic coordinates (with random SE(3) rotation/translation data augmentation replacing explicit hard SE(3) equivariance layers—contrasting with hard-equivariant force-field architectures documented alongside it in `equivariant-3d-molecular-pretraining`, e.g., MACE; omitted from `techniques:` to avoid misleading equivariant-architecture searches). Conditioned on trunk single/pair embeddings, it iteratively denoises noisy atom clouds into physically coherent complexes using weighted MSE coordinate loss + smooth LDDT/bond-length penalties.
 - **Data & Training:** Trained on virtually all experimental structures in the Protein Data Bank (PDB) across multi-chain complexes plus extensive cross-distilled synthetic structures (protein, RNA, and complex predictions) using `adamw-decoupled` and multi-stage crop-size scaling (`384 -> 640 -> 768` tokens).
 
 ## Key Differentiators vs Prior Era

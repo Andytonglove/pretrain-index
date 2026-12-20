@@ -39,4 +39,4 @@ techniques:
 1. Enable **symmetric `16×16` 2D weight block scaling** (mandatory so forward and dgrad dequantize identical weights!).
 2. Enable **`16×16` Random Hadamard Transform (RHT)** on `Wgrad` inner dimensions to disperse outliers.
 3. Enable **unbiased stochastic rounding** on backward gradients (verify zero freeze/bias on tiny gradients).
-4. Keep the first/last ~15%–18% of sensitive blocks in BF16/FP8 and switch to BF16/FP8 during the final `5%–10%` `mid-training-annealing-cooldown` to close any residual quantization floor!
+4. Keep ~15% of the most sensitive linear layers (primarily the final ~15% / deepest blocks, with optional early layers, per NVIDIA NVFP4 `arxiv:2509.25149`) in BF16/FP8 and switch to BF16/FP8 during the final `5%–10%` `mid-training-annealing-cooldown` to close any residual quantization floor!

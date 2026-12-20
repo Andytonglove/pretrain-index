@@ -15,6 +15,8 @@ techniques:
   - z-loss
   - qk-norm
   - pre-ln-rmsnorm
+  - fp8-delayed-vs-current-scaling-recipes
+  - fp8-blockwise-training
 ---
 
 ## Diagnostic Signals to Log First
@@ -30,4 +32,4 @@ Before mutating the stack, inspect the 50 steps preceding the spike:
 1. **`config-only` — Adam β2 & clipping hygiene (`adam-beta2-095-eps-tuning`)**: Lower Adam `beta2` from `0.999` to `0.95`, verify global gradient norm clipping (`1.0`), and test lowering peak LR by 20–30%.
 2. **`local-module` — Output `z-loss`**: Add `1e-4 * log(Z)^2` to cross-entropy loss to prevent final logit drift without altering model weights.
 3. **`local-module` — Add `qk-norm`**: Normalize Q and K per head before attention dot products; eliminates unbounded attention logit growth at large scale and high LR.
-4. **`optimizer-loop` — Precision & rollback**: Keep RMSNorm/LayerNorm, router, and cross-entropy reductions in FP32; if running FP8, verify blockwise scaling (`fp8-blockwise-training`) rather than coarse tensorwise scaling.
+4. **`optimizer-loop` — Precision & rollback**: Keep RMSNorm/LayerNorm, router, and cross-entropy reductions in FP32; if running FP8, check scaling granularity (`fp8-blockwise-training` or live per-tensor current scaling via `fp8-delayed-vs-current-scaling-recipes`, which also trained stably at 56B / 20T in `nemotron-h-stack` with first/last 4 layers in BF16)—specifically avoid coarse **delayed** per-tensor scaling whose stale `amax_history` clips sudden spikes.

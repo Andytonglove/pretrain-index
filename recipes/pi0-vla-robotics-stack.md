@@ -26,6 +26,9 @@ sources:
   - title: "π0.5: a Vision-Language-Action Model with Open-World Generalization"
     url: "https://arxiv.org/abs/2504.16054"
     kind: paper
+  - title: "Knowledge Insulating Vision-Language-Action Models: Train Fast, Run Fast, Generalize Better"
+    url: "https://arxiv.org/abs/2505.23705"
+    kind: paper
 ---
 
 ## Stack Overview
@@ -35,14 +38,14 @@ The $\pi_0$ / $\pi_{0.5}$ stack established the modern blueprint for continuous 
 - **Vision-Language Backbone:** Pre-trained **PaliGemma (3B)** combining a SigLIP-So400m vision encoder with a Gemma 2B language model, processing multiple camera streams (overhead + wrist RGB images) plus natural language task instructions.
 - **Mixture-of-Transformers (MoT) Action Expert:** A parallel ~300M parameter Transformer sharing the exact layer count and full attention space with the 3B VLM, but using dedicated lower-width QKV/FFN weights for robot proprioception $q_t$ and noisy action chunks $A_t^\tau \in \mathbb{R}^{50 \times D}$.
 - **Blockwise Attention Mask:** Image + text tokens attend bidirectionally (prefix); proprioception and action tokens attend causally to the VLM prefix and bidirectionally within the 50-step chunk, while VLM tokens cannot attend to noisy action tokens.
-- **Flow Matching & Hybrid Pre-training:** Trained with skewed Beta-sampled conditional flow matching (`Beta(1.5, 1.0)` emphasizing high-noise coarse trajectory decisions) over quantile-normalized relative action chunks. In $\pi_{0.5}$, discrete FAST (DCT+BPE) action tokens and web VQA/subtask prediction co-train the VLM backbone while **stop-gradient knowledge insulation** blocks noisy continuous flow gradients from overwriting VLM semantics.
+- **Flow Matching & Hybrid Pre-training:** Trained with skewed Beta-sampled conditional flow matching (`Beta(1.5, 1.0)` emphasizing high-noise coarse trajectory decisions) over quantile-normalized relative action chunks. In original $\pi_{0.5}$ (`arxiv:2504.16054`, April 2025), discrete FAST (DCT+BPE) action tokens and web VQA/subtask prediction co-train the VLM backbone during pre-training before switching to continuous flow matching in post-training. A separate follow-up paper, *Knowledge Insulating Vision-Language-Action Models* (`arxiv:2505.23705`, May 2025, Driess et al.), subsequently introduced **stop-gradient knowledge insulation** to block noisy continuous flow gradients from overwriting VLM semantics during joint training.
 - **Cross-Embodiment Scaling:** Unified padded state-action representation (with per-embodiment active DoF loss masks) spanning single-arm, bimanual stationary, and mobile manipulator platforms.
 
 ## Key Differentiators vs Prior Era (RT-2 / OpenVLA 256-Bin Discrete)
 
 1. **50 Hz dexterous action chunking via Rectified Flow:** Breaks the 5–10 Hz frequency ceiling of naive 256-bin tokenization, enabling smooth bimanual cloth folding, box assembly, and compliant insertion.
 2. **Dedicated MoT Action Expert vs. shared VLM weights:** Keeps iterative 10-step ODE denoising fast at deployment (only the 300M Action Expert runs inside the 10-step loop while the 3B VLM KV cache is computed once per chunk!).
-3. **Knowledge insulation + heterogeneous co-training ($\pi_{0.5}$):** Preserves open-world visual/semantic generalization from internet VQA while scaling physical dexterity across heterogeneous robot data.
+3. **Heterogeneous co-training ($\pi_{0.5}$) & follow-up knowledge insulation (`2505.23705`):** Preserves open-world visual/semantic generalization from internet VQA while scaling physical dexterity across heterogeneous robot data—first via $\pi_{0.5}$'s two-phase FAST-then-flow schedule, and later via Driess et al.'s joint stop-gradient knowledge insulation.
 
 ## Known Unablated / Confounded Choices
 

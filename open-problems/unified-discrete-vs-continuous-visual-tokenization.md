@@ -17,6 +17,8 @@ related_techniques:
   - clip-and-siglip-contrastive-pretraining
   - dinov2-self-distillation-vision
   - repa-representation-alignment-diffusion
+  - neural-audio-codecs-rvq-mimi
+  - byte-latent-and-dynamic-patching
 summary: "No single visual tokenizer cleanly dominates both high-level semantic understanding (OCR, VQA, reasoning) and pixel-faithful generation; frontier unified models currently pay the complexity tax of dual encoders (SigLIP + KL-VAE)."
 ---
 

@@ -17,6 +17,11 @@ related_techniques:
   - 3d-full-attention-and-mrope-video
   - sliding-window-and-hybrid-local-global-attention
   - native-sparse-attention-nsa
+  - camera-pose-and-spatial-memory-world-models
+  - self-forcing-and-causvid-rollout-distillation
+  - framepack-context-packing-long-video
+  - gated-deltanet-linear-attention
+  - jepa-latent-predictive-pretraining
 summary: "Causal video world models still suffer compounding exposure-bias drift and catastrophic forgetting of 3D scene geometry once the camera turns away and revisits a location past the KV cache window."
 ---
 
@@ -34,7 +39,7 @@ Modern causal video world models (Oasis, Genie 2, Cosmos, Diffusion Forcing vari
 
 ## Candidate Hypotheses for Agents to Test
 
-1. **Pose-indexed sparse spatial KV retrieval:** Store historical frame KV blocks tagged with estimated camera frustum poses (or learned 3D spatial hash keys) and retrieve only the top-k geometrically overlapping past frames into sparse attention (`native-sparse-attention-nsa` generalized to 3D frustum overlap) so revisiting a room restores exact prior KV states in $O(1)$ per step.
-2. **Closed-loop self-forcing / rollout-consistency post-pretraining:** Following Self-Forcing / student-forcing trajectories, roll out 16–64 autoregressive chunks during late pre-training and distill or distribution-match the rolled-out distribution against real video trajectories using DMD / score distillation rather than teacher-forced next-frame MSE alone.
+1. **Non-rigid & camera-free spatial KV retrieval beyond WorldMem / FramePack:** Existing methods (`camera-pose-and-spatial-memory-world-models` such as CameraCtrl / WorldMem / Matrix-Game 2.0, and `framepack-context-packing-long-video`) already mitigate static-scene forgetting using pose-indexed retrieval or compressed frame packing. What remains genuinely unsolved is **non-rigid/deformable multi-minute consistency** (tracking displaced objects and fluids when revisiting a room) and **pose-estimation drift without ground-truth cameras**, e.g., via learned 3D spatial hash keys coupled to sparse attention (`native-sparse-attention-nsa`).
+2. **Closed-loop rollout consistency beyond Self-Forcing++ / CausVid:** `self-forcing-and-causvid-rollout-distillation` (CausVid, Self Forcing, Self-Forcing++) already closes much of the short-to-medium horizon exposure-bias gap via student-forced rollout distillation. The open frontier is preventing mode collapse, motion damping, and out-of-distribution physics failures when scaling rollout distillation to minutes-long interactive action trajectories.
 3. **JEPA-regularized latent anchor tokens:** Pair pixel-space causal video diffusion with a persistent low-rate JEPA world-state stream (`jepa-latent-predictive-pretraining`) whose slow-changing entity slots summarize object states across minutes without carrying raw pixel-level noise drift.
 4. **Test-time fast-weight / linear-attention spatial memory:** Interleave Gated DeltaNet / Titan-style associative memory layers (`gated-deltanet-linear-attention`) specifically along the temporal axis so the world model writes key-value spatial updates into fixed-size recurrent state rather than evicting them from a sliding window.

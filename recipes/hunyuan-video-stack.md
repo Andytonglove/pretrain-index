@@ -36,7 +36,7 @@ HunyuanVideo provides a systematic open video foundation model blueprint that co
 - **Text Conditioning:** Replaces standalone CLIP/T5 encoders with a **pretrained Multimodal LLM (MLLM)** text encoder using decoder-only causal features (plus bidirectional token refinement inside the DiT), paired with a secondary pooled text embedding for modulation — improving complex prompt adherence and compositional reasoning.
 - **Causal 3D VAE:** `causal-3d-spatiotemporal-vae` with `4x` temporal, `8x` spatial, and `16`-channel latent compression trained with reconstruction + perceptual/adversarial losses.
 - **Generative Objective & Curriculum:** `rectified-flow-and-logit-normal-sampling` with `classifier-free-guidance-and-conditioning-dropout` (plus guidance distillation for faster inference) trained through `progressive-resolution-fps-video-curriculum` stages from images/short clips up to 720p/128-frame videos.
-- **v1.5 Delta (8.3B):** Compresses the flagship backbone down to 8.3B params while introducing **Selective and Sliding Tile Attention (`sparse-video-dit-attention-sta-svg-radial`)**, bilingual glyph-aware text encoding, and a cascaded video super-resolution pipeline reaching 1080p efficiently.
+- **v1.5 Delta (8.3B, Nov 2025):** Compresses the flagship backbone down to 8.3B params while introducing **Selective and Sliding Tile Attention (`sparse-video-dit-attention-sta-svg-radial`, `era: 2025`)**, bilingual glyph-aware text encoding, and a cascaded video super-resolution pipeline reaching 1080p efficiently. (Note: `year: 2024` marks the v1.0 launch; v1.0 used dense `3d-full-attention-and-mrope-video`, whereas `sparse-video-dit-attention-sta-svg-radial` applies strictly to v1.5, `arxiv:2511.18870`.)
 
 ## Key Differentiators vs Prior Era
 

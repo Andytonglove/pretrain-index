@@ -12,6 +12,7 @@ summary: "355B total / 32B active sparse MoE pre-trained on 23T tokens for unifi
 techniques:
   - muon-optimizer
   - muon-rms-matching-and-split-qkv
+  - adamw-decoupled
   - grouped-query-attention
   - partial-rope-fractional-rotation
   - qk-norm
@@ -31,7 +32,7 @@ sources:
 GLM-4.5 unifies agentic tool use, extended reasoning, and coding inside a single deeper-and-narrower MoE foundation model suite (`GLM-4.5` at 355B/32B active and `GLM-4.5-Air` at 106B/12B active) trained over 23T tokens.
 
 - **Architecture:** Deeper, narrower hidden dimension than wide MoEs (scaling depth to sharpen reasoning capacity), `grouped-query-attention` with `qk-norm`, `partial-rope-fractional-rotation`, `fine-grained-and-shared-experts-moe` with `aux-loss-free-moe-balancing` bias updates (plus lightweight sequence-wise balance term), SwiGLU experts, and `multi-token-prediction` (MTP) heads.
-- **Data & Curriculum:** Multi-stage **23T-token** pre-training — 15T general multilingual/web tokens, followed by 7T code/math/reasoning-heavy mid-training, then staged synthetic reasoning/agentic trajectories (`reasoning-cot-midtraining-corpora`) and long-context extension to 128K.
+- **Data & Curriculum:** Multi-stage **23T-token** pre-training — 15T general multilingual/web tokens, followed by 7T code/math/reasoning-heavy mid-training, then ~1T Stage 3 allocation covering staged synthetic reasoning/agentic trajectories (`reasoning-cot-midtraining-corpora`) and long-context extension to 128K.
 - **Optimization:** `muon-optimizer` applied to 2D hidden-layer matrix weights (excluding embeddings, biases, and RMSNorm parameters) paired with `adamw-decoupled` on non-matrix params and a cosine LR schedule; hybrid thinking/non-thinking post-training with unified RL across coding, reasoning, and agentic environments.
 
 ## Key Differentiators vs Prior Era

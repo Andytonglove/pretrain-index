@@ -11,8 +11,10 @@ scale_regimes:
 related_techniques:
   - muon-optimizer
   - diloco-and-low-comm-training
+  - decentralized-elastic-mesh-opendiloco
   - qk-clip-muonclip
   - polar-express-and-normuon
+  - cautious-weight-decay
 summary: "DiLoCo/Streaming DiLoCo currently use AdamW as the inner optimizer and Nesterov SGD as the outer optimizer; replacing either inner or outer optimization with orthogonalized Muon updates over WAN-linked GPU islands remains largely uncharacterized."
 ---
 

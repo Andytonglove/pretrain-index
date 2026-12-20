@@ -24,7 +24,7 @@ sources:
 
 ## Stack Overview
 
-Chinchilla reshaped pre-training compute allocation by demonstrating that a `70B` model trained on `1.4T` tokens (`D ≈ 20 N`) strictly outperformed `4×` larger `Gopher 280B` (`300B` tokens) at equal training FLOPs—requiring matched-horizon `cosine-lr-schedule` and `bf16-master-weights-stochastic-rounding` (note Chinchilla's key negative result: training in pure BF16 without FP32 master weights/SR degraded validation loss!).
+Chinchilla reshaped pre-training compute allocation by demonstrating that a `70B` model trained on `1.4T` tokens (`D ≈ 20 N`) strictly outperformed `4×` larger `Gopher 280B` (`300B` tokens) at equal training FLOPs—requiring matched-horizon `cosine-lr-schedule` and BF16 compute with **FP32 master weights** (`bf16-master-weights-stochastic-rounding`; Chinchilla's key negative result showed that pure round-to-nearest BF16 without FP32 master weights or stochastic rounding degraded validation loss!).
 
 ## Key Differentiators vs 2024–2026 Stacks
 

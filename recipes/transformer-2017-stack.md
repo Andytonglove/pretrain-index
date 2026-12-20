@@ -7,7 +7,7 @@ modalities:
   - text
 params_total: "65M (base) / 213M (big)"
 params_active: "65M (base) / 213M (big)"
-tokens: "~5B (WMT14 EN-DE, 100K-300K steps x ~50K src+tgt tok/step)"
+tokens: "~5B (Base) / ~15B (Big) seen on WMT14 EN-DE (100K-300K steps × ~50K src+tgt tok/step)"
 summary: "The root encoder-decoder Transformer (Vaswani et al., 2017): Post-LN residuals, sinusoidal positional encodings, scaled dot-product multi-head self/cross-attention, ReLU FFN, shared BPE vocab, and Adam with inverse-sqrt warmup."
 techniques:
   - encoder-decoder-cross-attention

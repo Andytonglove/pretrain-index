@@ -7,7 +7,7 @@ modalities:
   - text
 params_total: "110M (Base) / 340M (Large)"
 params_active: "110M (Base) / 340M (Large)"
-tokens: "~131B seen (3.3B corpus words, ~40 epochs, 1M steps)"
+tokens: "~42.6B seen (900K steps × 256 × 128 + 100K steps × 256 × 512; ~3.3B words)"
 summary: "Bidirectional Transformer encoder pre-trained via Masked Language Modeling (15% random masking) and Next Sentence Prediction over BooksCorpus + English Wikipedia with GELU FFNs, learned absolute PE, and Post-LN."
 techniques:
   - bidirectional-mlm-pretraining
@@ -29,8 +29,8 @@ BERT stripped away the Transformer decoder to pre-train a deep bidirectional enc
 
 - **Architecture:** 12 layers / `d_model=768` / 12 heads (Base, 110M) and 24 layers / `d_model=1024` / 16 heads (Large, 340M); `post-ln-and-deepnorm` LayerNorm, `gelu-and-silu-smooth-activations` replacing ReLU, and learned `absolute-sinusoidal-and-learned-pe` up to 512 tokens plus segment embeddings.
 - **Objectives:** `bidirectional-mlm-pretraining` masking 15% of WordPiece tokens (80% `[MASK]`, 10% random, 10% unchanged) combined with binary Next Sentence Prediction (NSP) on paired sentences.
-- **Data & Curriculum:** 30K WordPiece vocabulary trained over BooksCorpus (800M words) + English Wikipedia (2.5B words), repeated ~40 epochs; two-stage `seq_len` curriculum (90% of steps at `seq_len=128`, final 10% at `seq_len=512`).
-- **Optimization:** Adam with L2/weight decay (`lr=1e-4`, `beta1=0.9`, `beta2=0.999`, `wd=0.01`, dropout `0.1`), 10K linear warmup followed by linear decay over 1M steps (`batch=256` sequences) on 16–64 Cloud TPU chips.
+- **Data & Curriculum:** 30K WordPiece vocabulary (`bpe-and-vocab-scaling` used as the closest taxonomy proxy for WordPiece) trained over BooksCorpus (800M words) + English Wikipedia (2.5B words), repeated ~40 epochs; two-stage `seq_len` curriculum (90% of steps at `seq_len=128`, final 10% at `seq_len=512`, totaling ~42.6B tokens seen).
+- **Optimization:** TensorFlow `AdamWeightDecayOptimizer` with decoupled weight decay (`adamw-decoupled`; `lr=1e-4`, `beta1=0.9`, `beta2=0.999`, `eps=1e-6`, `wd=0.01`, dropout `0.1`), 10K linear warmup followed by linear decay over 1M steps (`batch=256` sequences) on 16–64 Cloud TPU chips.
 
 ## Key Differentiators vs Prior Era
 

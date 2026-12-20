@@ -48,7 +48,7 @@ Unlike autoregressive language models where a broken causal mask or shifted targ
 5. **Confirm Classifier-Free Guidance (CFG) null-conditioning dropout (`config-only`):**
    - Drop text/class conditioning with probability `10%–15%` during training, replacing it with a true empty string `""` (or dedicated learned null token)—**verify** the null embedding used during CFG inference is bit-for-bit identical to the one dropped during training!
 6. **Accelerate early/mid convergence with REPA (`local-module`):**
-   - Add a **REPA** cosine-similarity projection loss aligning hidden states at roughly `1/3` network depth (`layer 8` of a 24-layer DiT) against a frozen DINOv2 (for images) or V-JEPA / VideoMAE (for video) feature map. Typically cuts steps-to-target-FID by **3×–10×** with near-zero inference overhead (the MLP projector is discarded after training).
+   - Add a **REPA** cosine-similarity projection loss aligning hidden states at roughly `1/3` network depth (`layer 8` of a 24-layer DiT) against a frozen DINOv2 (for images) or V-JEPA / VideoMAE (for video) feature map. Typically cuts steps-to-target-FID dramatically (e.g., **3×–10×** conservatively, and **>17.5×** on SiT-XL/2 per `arxiv:2410.06940`) with near-zero inference overhead (the MLP projector is discarded after training).
 7. **Always evaluate EMA weights, never raw online weights (`optimizer-loop`):**
    - Maintain a decoupled FP32 **EMA** copy of weights (`decay = 0.999` early, `0.9999` late, or Karras Power-EMA). Raw AdamW weights oscillate step-to-step and consistently score 2–5× worse FID than EMA weights.
 

@@ -1,6 +1,6 @@
 ---
 id: modded-nanogpt-speedrun
-name: modded-nanogpt 124M Speedrun Stack
+name: modded-nanogpt 124M Speedrun Stack (2024–2025+ rolling)
 year: 2024
 scale_regime: tiny-speedrun
 modalities:
@@ -30,7 +30,7 @@ sources:
 
 ## Stack Overview
 
-`modded-nanogpt` turns LLM pre-training into a rapid, controlled wall-clock hill-climbing loop on 8xH100 (targeting `<= 3.28` FineWeb validation loss in minutes). It served as the public incubator for `muon-optimizer`, value residuals, U-Net skip connections, and aggressive trapezoidal/WSD cooldown schedules.
+`modded-nanogpt` turns LLM pre-training into a rapid, controlled wall-clock hill-climbing loop on 8xH100 (targeting `<= 3.28` FineWeb validation loss in minutes). Launched in **2024** (`year: 2024`), this entry tracks the **rolling 2024–2025+ record stack** that served as the public incubator for `muon-optimizer`, value residuals, U-Net skip connections, and aggressive trapezoidal/WSD cooldown schedules. Three listed additions—`gated-attention`, `polar-express-and-normuon`, and `cautious-weight-decay`—entered the speedrun record table during **2025**.
 
 ## Key Differentiators vs Prior Era
 
