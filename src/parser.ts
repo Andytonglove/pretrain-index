@@ -5,6 +5,7 @@ import {
   createSchemas,
   loadTaxonomy,
   ROOT_DIR,
+  type LabDocFrontmatter,
   type LabFrontmatter,
   type OpenProblemFrontmatter,
   type PlaybookFrontmatter,
@@ -32,6 +33,7 @@ export interface Corpus {
   playbooks: ParsedEntry<PlaybookFrontmatter>[];
   openProblems: ParsedEntry<OpenProblemFrontmatter>[];
   labs: ParsedEntry<LabFrontmatter>[];
+  labDocs: ParsedEntry<LabDocFrontmatter>[];
   errors: ParseError[];
 }
 
@@ -67,6 +69,7 @@ export function loadCorpus(rootDir: string = ROOT_DIR): Corpus {
   const playbooks: ParsedEntry<PlaybookFrontmatter>[] = [];
   const openProblems: ParsedEntry<OpenProblemFrontmatter>[] = [];
   const labs: ParsedEntry<LabFrontmatter>[] = [];
+  const labDocs: ParsedEntry<LabDocFrontmatter>[] = [];
 
   function parseCollection<T>(
     subdir: string,
@@ -149,9 +152,116 @@ export function loadCorpus(rootDir: string = ROOT_DIR): Corpus {
   parseCollection("recipes", schemas.RecipeFrontmatterSchema, recipes, false);
   parseCollection("playbooks", schemas.PlaybookFrontmatterSchema, playbooks, false);
   parseCollection("open-problems", schemas.OpenProblemFrontmatterSchema, openProblems, false);
-  parseCollection("labs", schemas.LabFrontmatterSchema, labs, false);
 
-  return { techniques, recipes, playbooks, openProblems, labs, errors };
+  // Per-lab directory folders: labs/<lab-id>/README.md + optional sub-dossiers (hardware.md, models/*.md, ops.md, etc.)
+  const labsRoot = resolve(rootDir, "labs");
+  if (existsSync(labsRoot)) {
+    const parseOne = <T>(
+      filePath: string,
+      schema: { safeParse: (data: unknown) => { success: boolean; data?: T; error?: { issues: Array<{ path: (string | number)[]; message: string }> } } },
+    ): { relPath: string; meta: T; body: string } | null => {
+      const relPath = relative(rootDir, filePath);
+      const raw = readFileSync(filePath, "utf8");
+      const split = splitFrontmatter(raw);
+      if (!split) {
+        errors.push({ file: relPath, severity: "error", message: "missing YAML frontmatter delimited by ---" });
+        return null;
+      }
+      let parsedYaml: unknown;
+      try {
+        parsedYaml = YAML.parse(split.yamlRaw);
+      } catch (err) {
+        errors.push({
+          file: relPath,
+          severity: "error",
+          message: `YAML syntax error: ${err instanceof Error ? err.message : String(err)}`,
+        });
+        return null;
+      }
+      const result = schema.safeParse(parsedYaml);
+      if (!result.success || !result.data) {
+        for (const issue of result.error?.issues ?? []) {
+          errors.push({
+            file: relPath,
+            severity: "error",
+            field: issue.path.join(".") || "(root)",
+            message: issue.message,
+          });
+        }
+        return null;
+      }
+      if (split.body.length < 40) {
+        errors.push({
+          file: relPath,
+          severity: "warning",
+          field: "body",
+          message: "Markdown body is unusually short (<40 chars); add technical context",
+        });
+      }
+      return { relPath, meta: result.data, body: split.body };
+    };
+
+    for (const entry of readdirSync(labsRoot).sort()) {
+      if (entry.startsWith(".") || entry === "README.md") continue;
+      const full = resolve(labsRoot, entry);
+      const st = statSync(full);
+      if (!st.isDirectory()) {
+        errors.push({
+          file: relative(rootDir, full),
+          severity: "error",
+          message: `labs/ uses per-lab subdirectories (labs/<lab-id>/README.md); move "${entry}" into its own folder`,
+        });
+        continue;
+      }
+      const readmePath = resolve(full, "README.md");
+      if (!existsSync(readmePath)) {
+        errors.push({
+          file: `labs/${entry}/`,
+          severity: "error",
+          message: `lab folder "labs/${entry}/" must contain a README.md dossier`,
+        });
+        continue;
+      }
+      const parsedLab = parseOne(readmePath, schemas.LabFrontmatterSchema);
+      if (parsedLab) {
+        if (parsedLab.meta.id !== entry) {
+          errors.push({
+            file: parsedLab.relPath,
+            severity: "error",
+            field: "id",
+            message: `frontmatter id "${parsedLab.meta.id}" must match directory "labs/${entry}/"`,
+          });
+        }
+        labs.push({ filePath: readmePath, ...parsedLab });
+      }
+
+      // Optional sub-dossiers inside labs/<lab-id>/ (e.g. hardware.md, ops.md, models/<slug>.md)
+      for (const subPath of walkMarkdown(full)) {
+        const parsedDoc = parseOne(subPath, schemas.LabDocFrontmatterSchema);
+        if (!parsedDoc) continue;
+        const fileSlug = basename(subPath, ".md");
+        if (parsedDoc.meta.id !== fileSlug) {
+          errors.push({
+            file: parsedDoc.relPath,
+            severity: "error",
+            field: "id",
+            message: `frontmatter id "${parsedDoc.meta.id}" must match filename "${fileSlug}.md"`,
+          });
+        }
+        if (parsedDoc.meta.lab !== entry) {
+          errors.push({
+            file: parsedDoc.relPath,
+            severity: "error",
+            field: "lab",
+            message: `frontmatter lab "${parsedDoc.meta.lab}" must match directory "labs/${entry}/"`,
+          });
+        }
+        labDocs.push({ filePath: subPath, ...parsedDoc });
+      }
+    }
+  }
+
+  return { techniques, recipes, playbooks, openProblems, labs, labDocs, errors };
 }
 
 export function validateCorpus(rootDir: string = ROOT_DIR): { corpus: Corpus; errors: ParseError[]; warnings: ParseError[] } {
@@ -263,6 +373,23 @@ export function validateCorpus(rootDir: string = ROOT_DIR): { corpus: Corpus; er
           field: "recipes",
           message: `unknown recipe "${rid}"`,
         });
+      }
+    }
+  }
+
+  const labDocSeen = new Set<string>();
+  for (const doc of corpus.labDocs) {
+    const key = `${doc.meta.lab}/${doc.meta.id}`;
+    if (labDocSeen.has(key)) {
+      issues.push({ file: doc.relPath, severity: "error", field: "id", message: `duplicate lab sub-doc "${key}"` });
+    }
+    labDocSeen.add(key);
+    if (!labSeen.has(doc.meta.lab)) {
+      issues.push({ file: doc.relPath, severity: "error", field: "lab", message: `unknown parent lab "${doc.meta.lab}"` });
+    }
+    for (const tid of doc.meta.techniques) {
+      if (!techMap.has(tid)) {
+        issues.push({ file: doc.relPath, severity: "error", field: "techniques", message: `unknown technique "${tid}"` });
       }
     }
   }

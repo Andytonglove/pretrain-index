@@ -181,7 +181,7 @@ sources:
     url: https://cloud.google.com/tpu/docs/v6e
     kind: docs
   - title: Google Cloud TPU Ironwood (TPU7x) Documentation
-    url: https://cloud.google.com/tpu/docs/ironwood
+    url: https://cloud.google.com/tpu/docs/tpu7x
     kind: docs
 ---
 

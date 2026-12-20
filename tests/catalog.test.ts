@@ -35,6 +35,7 @@ describe("pretrain-index corpus & engine", () => {
     assert.ok(corpus.playbooks.length >= 14);
     assert.ok(corpus.openProblems.length >= 17);
     assert.ok(corpus.labs.length >= 24);
+    assert.ok(corpus.labDocs.length >= 6);
 
     const populatedCats = new Set(corpus.techniques.map((t) => t.meta.category));
     for (const c of taxonomy.categories) {
@@ -112,6 +113,11 @@ describe("pretrain-index corpus & engine", () => {
     assert.ok(dbLabs.some((l) => l.id === "anthropic"));
     assert.ok(dbLabs.some((l) => l.id === "apple-foundation"));
     assert.equal(db.getLab("deepseek")?.id, memStore.getLab("deepseek")?.id);
+    assert.deepEqual(
+      db.getLab("deepseek")?.documents.map((d) => d.id),
+      memStore.getLab("deepseek")?.documents.map((d) => d.id),
+    );
+    assert.ok((db.getLab("deepseek")?.documents.length ?? 0) >= 1);
   });
 
   it("serves all HTTP API, OpenAPI, Scalar, UI, and Streamable HTTP /mcp endpoints cleanly on both stores", async () => {

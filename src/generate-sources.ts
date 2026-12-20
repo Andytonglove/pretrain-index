@@ -94,6 +94,12 @@ export function generateSourcesMarkdown(rootDir: string = ROOT_DIR): { totalSour
     }
   }
 
+  for (const d of corpus.labDocs) {
+    for (const s of d.meta.sources) {
+      register(s.url, s.title, s.kind, { type: "lab", id: `${d.meta.lab}/${d.meta.id}`, relPath: d.relPath });
+    }
+  }
+
   const entries = [...byUrl.values()].sort(
     (a, b) =>
       b.techniques.size + b.recipes.size + b.labs.size - (a.techniques.size + a.recipes.size + a.labs.size) ||

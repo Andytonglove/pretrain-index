@@ -204,12 +204,24 @@ export function createSchemas(tax: Taxonomy = loadTaxonomy()) {
     sources: z.array(SourceSchema).min(1),
   });
 
+  const LabDocFrontmatterSchema = z.object({
+    id: kebabId,
+    lab: kebabId,
+    kind: z.enum(["model", "hardware", "ops", "data", "note"]),
+    title: z.string().min(2).max(160),
+    year: z.number().int().min(1980).max(2035).optional(),
+    summary: z.string().min(15).max(500),
+    techniques: z.array(kebabId).default([]),
+    sources: z.array(SourceSchema).default([]),
+  });
+
   return {
     TechniqueFrontmatterSchema,
     RecipeFrontmatterSchema,
     PlaybookFrontmatterSchema,
     OpenProblemFrontmatterSchema,
     LabFrontmatterSchema,
+    LabDocFrontmatterSchema,
     LabHardwareClusterSchema,
     SourceSchema,
     ObservationSchema,
@@ -221,3 +233,4 @@ export type RecipeFrontmatter = z.infer<ReturnType<typeof createSchemas>["Recipe
 export type PlaybookFrontmatter = z.infer<ReturnType<typeof createSchemas>["PlaybookFrontmatterSchema"]>;
 export type OpenProblemFrontmatter = z.infer<ReturnType<typeof createSchemas>["OpenProblemFrontmatterSchema"]>;
 export type LabFrontmatter = z.infer<ReturnType<typeof createSchemas>["LabFrontmatterSchema"]>;
+export type LabDocFrontmatter = z.infer<ReturnType<typeof createSchemas>["LabDocFrontmatterSchema"]>;

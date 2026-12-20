@@ -1,4 +1,5 @@
 import type {
+  LabDocFrontmatter,
   LabFrontmatter,
   OpenProblemFrontmatter,
   PlaybookFrontmatter,
@@ -18,6 +19,7 @@ export interface WorkerBundle {
   playbooks: Array<{ meta: PlaybookFrontmatter; body: string }>;
   openProblems: Array<{ meta: OpenProblemFrontmatter; body: string }>;
   labs: Array<{ rel_path: string; meta: LabFrontmatter; body: string }>;
+  labDocs?: Array<{ rel_path: string; meta: LabDocFrontmatter; body: string }>;
   sources: Array<{
     url: string;
     title: string;
@@ -103,6 +105,7 @@ export class MemoryCatalogStore implements CatalogStore {
   private openProblems: Array<{ meta: OpenProblemFrontmatter; body: string }>;
   private labs: Array<{ rel_path: string; meta: LabFrontmatter; body: string }>;
   private labMap: Map<string, { rel_path: string; meta: LabFrontmatter; body: string }>;
+  private labDocsByLab: Map<string, Array<{ rel_path: string; meta: LabDocFrontmatter; body: string }>>;
   private sources: WorkerBundle["sources"];
 
   constructor(bundle: WorkerBundle) {
@@ -172,6 +175,20 @@ export class MemoryCatalogStore implements CatalogStore {
     this.openProblems = [...bundle.openProblems].sort((a, b) => a.meta.name.localeCompare(b.meta.name));
     this.labs = [...(bundle.labs ?? [])].sort((a, b) => a.meta.name.localeCompare(b.meta.name));
     this.labMap = new Map(this.labs.map((l) => [l.meta.id, l]));
+    this.labDocsByLab = new Map();
+    for (const d of bundle.labDocs ?? []) {
+      const list = this.labDocsByLab.get(d.meta.lab) ?? [];
+      list.push(d);
+      this.labDocsByLab.set(d.meta.lab, list);
+    }
+    for (const list of this.labDocsByLab.values()) {
+      list.sort(
+        (a, b) =>
+          a.meta.kind.localeCompare(b.meta.kind) ||
+          (b.meta.year ?? 0) - (a.meta.year ?? 0) ||
+          a.meta.title.localeCompare(b.meta.title),
+      );
+    }
     this.sources = bundle.sources;
   }
 
@@ -476,6 +493,7 @@ export class MemoryCatalogStore implements CatalogStore {
     return this.labs
       .filter((entry) => {
         const l = entry.meta;
+        const docs = this.labDocsByLab.get(l.id) ?? [];
         if (open && l.openness.toLowerCase() !== open) return false;
         if (acc) {
           const hwText = [
@@ -500,6 +518,7 @@ export class MemoryCatalogStore implements CatalogStore {
             ...l.recipes,
             ...l.hardware_fleet.flatMap((h) => [h.cluster_or_fleet, h.accelerators, h.scale, h.interconnect, ...h.frameworks, ...h.models]),
             entry.body,
+            ...docs.flatMap((d) => [d.meta.title, d.meta.summary, d.body]),
           ]
             .join(" ")
             .toLowerCase();
@@ -507,13 +526,23 @@ export class MemoryCatalogStore implements CatalogStore {
         }
         return true;
       })
-      .map((entry) => ({ ...entry.meta, rel_path: entry.rel_path }));
+      .map((entry) => ({
+        ...entry.meta,
+        rel_path: entry.rel_path,
+        doc_count: (this.labDocsByLab.get(entry.meta.id) ?? []).length,
+      }));
   }
 
   getLab(id: string) {
     const l = this.labMap.get(id);
     if (!l) return null;
-    return { ...l.meta, rel_path: l.rel_path, body: l.body };
+    const docs = this.labDocsByLab.get(id) ?? [];
+    return {
+      ...l.meta,
+      rel_path: l.rel_path,
+      body: l.body,
+      documents: docs.map((d) => ({ ...d.meta, rel_path: d.rel_path, body: d.body })),
+    };
   }
 
   listSources(q?: string) {

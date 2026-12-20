@@ -188,6 +188,20 @@ export function buildCatalog(rootDir: string = ROOT_DIR) {
       );
       CREATE INDEX idx_ls_source ON lab_sources(source_id);
 
+      CREATE TABLE lab_docs (
+        lab_id TEXT NOT NULL REFERENCES labs(id),
+        doc_id TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        title TEXT NOT NULL,
+        year INTEGER,
+        summary TEXT NOT NULL,
+        rel_path TEXT NOT NULL,
+        metadata TEXT NOT NULL CHECK (json_valid(metadata)),
+        body TEXT NOT NULL,
+        PRIMARY KEY (lab_id, doc_id)
+      );
+      CREATE INDEX idx_lab_docs_lab ON lab_docs(lab_id);
+
       CREATE VIRTUAL TABLE technique_fts USING fts5(
         id UNINDEXED,
         name,
@@ -382,6 +396,7 @@ export function buildCatalog(rootDir: string = ROOT_DIR) {
     const insLabTech = db.prepare(`INSERT OR IGNORE INTO lab_techniques VALUES (?, ?)`);
     const insLabRecipe = db.prepare(`INSERT OR IGNORE INTO lab_recipes VALUES (?, ?)`);
     const insLabSource = db.prepare(`INSERT OR IGNORE INTO lab_sources VALUES (?, ?)`);
+    const insLabDoc = db.prepare(`INSERT INTO lab_docs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
     for (const lab of corpus.labs) {
       const m = lab.meta;
       insLab.run(m.id, m.name, m.region, m.openness, m.summary, lab.relPath, JSON.stringify(m), lab.body);
@@ -397,6 +412,22 @@ export function buildCatalog(rootDir: string = ROOT_DIR) {
         }
         insSource.run(cid, s.title, s.kind, host);
         insLabSource.run(m.id, cid);
+      }
+    }
+    for (const doc of corpus.labDocs) {
+      const m = doc.meta;
+      insLabDoc.run(m.lab, m.id, m.kind, m.title, m.year ?? null, m.summary, doc.relPath, JSON.stringify(m), doc.body);
+      for (const tid of m.techniques) insLabTech.run(m.lab, tid);
+      for (const s of m.sources) {
+        const cid = canonicalizeUrl(s.url);
+        let host = "external";
+        try {
+          host = new URL(cid).hostname.replace(/^www\./, "");
+        } catch {
+          // keep fallback
+        }
+        insSource.run(cid, s.title, s.kind, host);
+        insLabSource.run(m.lab, cid);
       }
     }
 
@@ -422,6 +453,7 @@ export function buildCatalog(rootDir: string = ROOT_DIR) {
         playbooks: corpus.playbooks.length,
         open_problems: corpus.openProblems.length,
         labs: corpus.labs.length,
+        lab_docs: corpus.labDocs.length,
         sources: sourceCountRow.n,
       },
       category_counts: catCounts,
@@ -526,6 +558,7 @@ export function buildCatalog(rootDir: string = ROOT_DIR) {
       playbooks: corpus.playbooks.map((p) => ({ meta: p.meta, body: p.body })),
       openProblems: corpus.openProblems.map((op) => ({ meta: op.meta, body: op.body })),
       labs: corpus.labs.map((l) => ({ rel_path: l.relPath, meta: l.meta, body: l.body })),
+      labDocs: corpus.labDocs.map((d) => ({ rel_path: d.relPath, meta: d.meta, body: d.body })),
       sources: sourceRows,
       staticAssets: {
         agentsMd: readFileSync(resolve(rootDir, "AGENTS.md"), "utf8"),
@@ -548,6 +581,7 @@ export function buildCatalog(rootDir: string = ROOT_DIR) {
     playbooks: corpus.playbooks.length,
     openProblems: corpus.openProblems.length,
     labs: corpus.labs.length,
+    labDocs: corpus.labDocs.length,
     warnings: warnings.length,
   };
 }
@@ -556,6 +590,6 @@ export function buildCatalog(rootDir: string = ROOT_DIR) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const stats = buildCatalog();
   console.log(
-    `Built catalog.sqlite + static artifacts: ${stats.techniques} techniques, ${stats.recipes} recipes, ${stats.playbooks} playbooks, ${stats.openProblems} open problems, ${stats.labs} labs (${stats.warnings} warning(s)).`,
+    `Built catalog.sqlite + static artifacts: ${stats.techniques} techniques, ${stats.recipes} recipes, ${stats.playbooks} playbooks, ${stats.openProblems} open problems, ${stats.labs} labs (+${stats.labDocs} sub-docs) (${stats.warnings} warning(s)).`,
   );
 }

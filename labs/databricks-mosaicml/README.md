@@ -35,7 +35,7 @@ signature_techniques:
 recipes: []
 sources:
   - title: "Introducing DBRX: A New State-of-the-Art Open LLM"
-    url: https://www.databricks.com/blog/introducing-dbrx
+    url: https://www.databricks.com/blog/introducing-dbrx-new-state-art-open-llm
     kind: blog
   - title: "MegaBlocks: Efficient Sparse Training with Mixture-of-Experts"
     url: https://arxiv.org/abs/2211.15841

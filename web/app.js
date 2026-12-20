@@ -798,6 +798,37 @@ function renderLabs() {
         }
         dossierBox.textContent = "";
         dossierBox.append(renderMarkdownSafe(full.body || ""));
+        if (full.documents?.length) {
+          dossierBox.append(
+            el("div", { class: "kicker", style: "margin-top:18px", text: `Lab Sub-Dossiers (${full.documents.length})` }),
+          );
+          for (const doc of full.documents) {
+            const subProse = el("div", { class: "prose-body" });
+            subProse.append(renderMarkdownSafe(doc.body || ""));
+            dossierBox.append(
+              el("div", { class: "obs-card", style: "margin-top:10px" }, [
+                el("div", { class: "obs-head" }, [
+                  el("strong", { text: doc.title }),
+                  el("span", {
+                    class: "badge badge-blue",
+                    text: `${doc.kind}${doc.year ? ` · ${doc.year}` : ""} · ${doc.rel_path}`,
+                  }),
+                ]),
+                el("p", { class: "muted", style: "margin:6px 0", text: doc.summary }),
+                doc.techniques?.length
+                  ? el(
+                      "div",
+                      { class: "detail-tags", style: "margin-bottom:8px" },
+                      doc.techniques.map((tid) =>
+                        el("button", { type: "button", class: "badge badge-blue", text: tid, onclick: () => openTechnique(tid) }),
+                      ),
+                    )
+                  : null,
+                subProse,
+              ]),
+            );
+          }
+        }
         if (full.sources?.length) {
           dossierBox.append(
             el("div", { class: "kicker", style: "margin-top:14px", text: `Verified Primary Sources (${full.sources.length})` }),
@@ -822,7 +853,10 @@ function renderLabs() {
       el("article", { class: "info-card" }, [
         el("div", { class: "line" }, [
           el("div", {}, [
-            el("div", { class: "kicker", text: `${l.region} · ${l.openness} · ${l.rel_path}` }),
+            el("div", {
+              class: "kicker",
+              text: `${l.region} · ${l.openness} · ${l.rel_path}${l.doc_count ? ` · +${l.doc_count} sub-doc${l.doc_count === 1 ? "" : "s"}` : ""}`,
+            }),
             el("h3", { style: "margin:4px 0 0", text: l.name }),
           ]),
           toggleBtn,

@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { DB_PATH } from "./build.ts";
 import type {
+  LabDocFrontmatter,
   LabFrontmatter,
   OpenProblemFrontmatter,
   PlaybookFrontmatter,
@@ -422,14 +423,24 @@ export class CatalogDB implements CatalogStore {
 
   listLabs(params?: { q?: string; accelerator?: string; openness?: string }) {
     const rows = this.db
-      .prepare(`SELECT rel_path, metadata, body FROM labs ORDER BY name ASC`)
-      .all() as Array<{ rel_path: string; metadata: string; body: string }>;
+      .prepare(
+        `SELECT l.rel_path, l.metadata, l.body,
+                (SELECT COUNT(*) FROM lab_docs d WHERE d.lab_id = l.id) as doc_count,
+                (SELECT GROUP_CONCAT(d.title || ' ' || d.summary || ' ' || d.body, ' ') FROM lab_docs d WHERE d.lab_id = l.id) as docs_text
+         FROM labs l ORDER BY l.name ASC`,
+      )
+      .all() as Array<{ rel_path: string; metadata: string; body: string; doc_count: number; docs_text: string | null }>;
     const q = params?.q?.trim().toLowerCase();
     const acc = params?.accelerator?.trim().toLowerCase();
     const open = params?.openness?.trim().toLowerCase();
 
     return rows
-      .map((r) => ({ ...(JSON.parse(r.metadata) as LabFrontmatter), rel_path: r.rel_path, _body: r.body }))
+      .map((r) => ({
+        ...(JSON.parse(r.metadata) as LabFrontmatter),
+        rel_path: r.rel_path,
+        doc_count: r.doc_count,
+        _body: `${r.body}\n${r.docs_text ?? ""}`,
+      }))
       .filter((l) => {
         if (open && l.openness.toLowerCase() !== open) return false;
         if (acc) {
@@ -470,7 +481,15 @@ export class CatalogDB implements CatalogStore {
       .prepare(`SELECT rel_path, metadata, body FROM labs WHERE id = ?`)
       .get(id) as { rel_path: string; metadata: string; body: string } | undefined;
     if (!row) return null;
-    return { ...(JSON.parse(row.metadata) as LabFrontmatter), rel_path: row.rel_path, body: row.body };
+    const docs = this.db
+      .prepare(`SELECT rel_path, metadata, body FROM lab_docs WHERE lab_id = ? ORDER BY kind ASC, COALESCE(year, 0) DESC, title ASC`)
+      .all(id) as Array<{ rel_path: string; metadata: string; body: string }>;
+    return {
+      ...(JSON.parse(row.metadata) as LabFrontmatter),
+      rel_path: row.rel_path,
+      body: row.body,
+      documents: docs.map((d) => ({ ...(JSON.parse(d.metadata) as LabDocFrontmatter), rel_path: d.rel_path, body: d.body })),
+    };
   }
 
   listSources(q?: string) {
