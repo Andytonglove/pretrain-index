@@ -123,21 +123,43 @@ class GRAMLinear(nn.Module):
             out = out + self.aux_up(torch.nn.functional.silu(self.aux_down(x)))
         return out
 
-def gram_backward_mask(model: nn.Module, is_sensitive_batch: bool, is_core_param_fn):
+def accumulate_routed_grads(
+    model: nn.Module,
+    loss: torch.Tensor,
+    is_sensitive_microbatch: bool,
+    is_core_param_fn,
+    core_grad_accum: dict[str, torch.Tensor],
+    aux_grad_accum: dict[str, torch.Tensor],
+):
     """
-    Route gradients on sensitive batches EXCLUSIVELY to auxiliary parameters
-    so core weights never absorb dual-use knowledge during optimizer.step().
-    Note: in mixed batches, accumulate sensitive vs benign micro-batches separately!
+    Safe gradient-accumulation routing: calls backward via autograd.grad on ONE
+    homogeneous micro-batch so sensitive micro-batches NEVER zero out previously
+    accumulated benign gradients on core parameters.
     """
-    if is_sensitive_batch:
-        for name, p in model.named_parameters():
-            if p.grad is not None and is_core_param_fn(name):
-                p.grad.zero_()
+    named_params = [(n, p) for n, p in model.named_parameters() if p.requires_grad]
+    grads = torch.autograd.grad(loss, [p for _, p in named_params], allow_unused=True)
+    for (name, _), g in zip(named_params, grads):
+        if g is None:
+            continue
+        if is_core_param_fn(name):
+            # Route sensitive micro-batches AWAY from core weights without wiping prior benign grads
+            if not is_sensitive_microbatch:
+                core_grad_accum[name] = core_grad_accum.get(name, torch.zeros_like(g)) + g.detach()
+        else:
+            aux_grad_accum[name] = aux_grad_accum.get(name, torch.zeros_like(g)) + g.detach()
+
+def flush_routed_grads(model: nn.Module, core_grad_accum: dict[str, torch.Tensor], aux_grad_accum: dict[str, torch.Tensor]):
+    """Copy accumulated routed gradients onto p.grad immediately before optimizer.step()."""
+    for name, p in model.named_parameters():
+        g = core_grad_accum.pop(name, None)
+        if g is None:
+            g = aux_grad_accum.pop(name, None)
+        p.grad = g
 ```
 
 ## Hyperparameter Knobs & Safe Defaults
 
-- **Separate micro-batches:** Because `p.grad.zero_()` masks at the tensor level per backward pass, separate **sensitive** vs **general** documents into distinct micro-batches inside gradient accumulation (otherwise benign documents in the same micro-batch lose their gradients into `θ_core`).
+- **Separate micro-batches:** Accumulate **sensitive** and **general** documents into distinct micro-batches using separate buffers (`accumulate_routed_grads`) rather than calling `p.grad.zero_()` inside standard gradient accumulation (which would silently erase prior benign gradients into `θ_core`).
 - **Auxiliary capacity (`d_aux`):** Size `θ_aux` large enough to absorb the tagged domain without overflowing gradient signal back into `θ_core` (typically a few percent of layer FFN width).
 - **Decoupled AdamW weight decay & momentum:** Watch optimizer state leakage! Standard AdamW applies **weight decay** and momentum EMA decay even when `p.grad == 0`; ensure masked steps do not distort momentum scaling (`β1, β2`) on `θ_core`, or skip updating `θ_core`'s moments on pure-sensitive micro-batches.
 - **Re-learning audit:** Always test the ablated checkpoint (`use_aux=False`) against adversarial fine-tuning on held-out sensitive data — measure steps-to-recover vs a clean baseline trained from scratch without that domain.

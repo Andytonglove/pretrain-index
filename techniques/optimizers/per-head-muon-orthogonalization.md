@@ -29,8 +29,7 @@ symptoms_addressed:
   - loss-spike
   - slow-convergence
 edges:
-  requires:
-    - muon-optimizer
+  requires: []
   synergizes_with:
     - muon-rms-matching-and-split-qkv
     - qk-clip-muonclip
@@ -53,7 +52,7 @@ observations:
     delta: "Upgraded Muon from whole-matrix Q/K/V orthogonalization to per-head Newton-Schulz blocks on the 93-layer hybrid (69 KDA + 24 Gated MLA) Kimi K3 backbone"
     notes: "Follows Kimi K2's MuonClip and Moonlight's RMS matching; part of the Kimi K3 recipe reporting ~2.5x scaling efficiency vs Kimi K2."
     source_url: "https://arxiv.org/abs/2607.24653"
-    locator: "Technical Report Overview / Optimizer"
+    locator: "Section 2.5 (Per-Head Muon)"
   - source_label: "Kimi K2 Technical Report (Predecessor Context)"
     date: "2025-07"
     scale:
@@ -73,7 +72,7 @@ assumptions:
     - "Per-head RMS rescaling matches the head block shape rather than the full concatenated matrix."
   why_it_stalled: "Whole-matrix orthogonalization couples all attention heads into a single SVD/polar factor, letting a few high-gradient induction/retrieval heads dominate normalization and suppress updates on quieter heads."
 sources:
-  - title: "Kimi K3 Technical Report"
+  - title: "Kimi K3: Open Frontier Intelligence"
     url: "https://arxiv.org/abs/2607.24653"
     kind: report
   - title: "MoonshotAI/Kimi-K3"
@@ -116,7 +115,7 @@ def newton_schulz_batched(G: torch.Tensor, steps: int = 5, eps: float = 1e-7) ->
 
 @torch.no_grad()
 def per_head_muon_step(
-    W: torch.Tensor,        # [H * d_head, d_in]
+    W: torch.Tensor,        # [H * d_head, d_in] (head_dim_axis=0) or [d_out, H * d_head] (head_dim_axis=1 for W_o)
     M: torch.Tensor,        # momentum buffer, same shape as W
     n_heads: int,
     d_head: int,
@@ -124,16 +123,28 @@ def per_head_muon_step(
     wd: float = 0.1,
     target_rms: float = 0.2,
     steps: int = 5,
+    head_dim_axis: int = 0,
 ):
-    d_in = W.shape[1]
-    M_heads = M.view(n_heads, d_head, d_in)
-    O_heads = newton_schulz_batched(M_heads, steps=steps)
-    # Scale using the PER-HEAD block shape (d_head, d_in), NOT (H * d_head, d_in)!
-    scale = target_rms * math.sqrt(max(d_head, d_in))
-    W_heads = W.view(n_heads, d_head, d_in)
-    if wd != 0.0:
-        W_heads.mul_(1.0 - lr * wd)
-    W_heads.add_(O_heads.to(W.dtype), alpha=-lr * scale)
+    if head_dim_axis == 0:
+        d_in = W.shape[1]
+        M_heads = M.view(n_heads, d_head, d_in)
+        O_heads = newton_schulz_batched(M_heads, steps=steps)
+        # Scale using the PER-HEAD block shape (d_head, d_in), NOT (H * d_head, d_in)!
+        scale = target_rms * math.sqrt(max(d_head, d_in))
+        W_heads = W.view(n_heads, d_head, d_in)
+        if wd != 0.0:
+            W_heads.mul_(1.0 - lr * wd)
+        W_heads.add_(O_heads.to(W.dtype), alpha=-lr * scale)
+    elif head_dim_axis == 1:
+        d_out = W.shape[0]
+        M_heads = M.view(d_out, n_heads, d_head).transpose(0, 1)  # [H, d_out, d_head]
+        O_heads = newton_schulz_batched(M_heads, steps=steps).transpose(0, 1).reshape_as(W)
+        scale = target_rms * math.sqrt(max(d_out, d_head))
+        if wd != 0.0:
+            W.mul_(1.0 - lr * wd)
+        W.add_(O_heads.to(W.dtype), alpha=-lr * scale)
+    else:
+        raise ValueError(f"head_dim_axis must be 0 or 1, got {head_dim_axis}")
 ```
 
 ## Hyperparameter Knobs & Safe Defaults

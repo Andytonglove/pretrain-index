@@ -83,7 +83,7 @@ V_l' = lambda_1 * V_l + lambda_2 * V_1
 import torch
 
 def apply_value_residual(v_curr: torch.Tensor, v_first: torch.Tensor, lam: torch.Tensor) -> torch.Tensor:
-    # lam: learnable scalar (or per-head tensor) initialized near 0.5
+    # lam: learnable scalar (or per-head tensor); initialize lam = 0.0 so sigmoid(lam) = 0.5
     alpha = torch.sigmoid(lam)
     return (1.0 - alpha) * v_curr + alpha * v_first
 ```

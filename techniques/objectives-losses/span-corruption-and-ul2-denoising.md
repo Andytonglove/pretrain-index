@@ -29,9 +29,9 @@ symptoms_addressed:
   - val-downstream-mismatch
   - slow-convergence
 edges:
-  requires:
-    - encoder-decoder-cross-attention
+  requires: []
   synergizes_with:
+    - encoder-decoder-cross-attention
     - t5-relative-position-bias
     - prefix-lm-and-unilm-masking
   conflicts_with: []
@@ -105,7 +105,7 @@ def build_span_corruption_pair(
     n = len(tokens)
     num_noise = int(round(n * noise_density))
     num_noise = min(max(num_noise, 1), n - 1)
-    num_spans = min(max(int(round(num_noise / mean_span_len)), 1), max_sentinels)
+    num_spans = min(max(int(round(num_noise / mean_span_len)), 1), max_sentinels, num_noise)
 
     # Sample random contiguous mask via shuffled span/non-span lengths
     mask = np.zeros(n, dtype=bool)

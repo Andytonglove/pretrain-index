@@ -37,6 +37,7 @@ edges:
     - qk-norm
   conflicts_with:
     - fp8-delayed-vs-current-scaling-recipes
+    - int8-switchback-jetfire-training
   evolved_from:
     - fp8-delayed-vs-current-scaling-recipes
     - fp8-blockwise-training

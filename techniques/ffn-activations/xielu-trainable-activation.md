@@ -36,7 +36,7 @@ edges:
     - gelu-and-silu-smooth-activations
     - relu-squared-activation
 observations:
-  - source_label: "Deriving Activation Functions Using Integration (Huang, 2024)"
+  - source_label: "Deriving Activation Functions Using Integration (Huang & Schlag, 2024)"
     date: "2024-11"
     scale:
       params_total: "Language modeling & vision backbones"
@@ -103,14 +103,12 @@ class xIELU(nn.Module):
         alpha_p_init: float = 0.8,
         alpha_n_init: float = 0.8,
         beta: float = 0.5,
-        eps: float = -1e-6,
     ):
         super().__init__()
         # Invert softplus so softplus(raw) == init at step 0
         self.raw_alpha_p = nn.Parameter(torch.tensor(self._inv_softplus(alpha_p_init)))
         self.raw_alpha_n = nn.Parameter(torch.tensor(self._inv_softplus(alpha_n_init)))
         self.beta = beta
-        self.eps = eps
 
     @staticmethod
     def _inv_softplus(y: float) -> float:
@@ -120,7 +118,10 @@ class xIELU(nn.Module):
         alpha_p = F.softplus(self.raw_alpha_p)
         alpha_n = F.softplus(self.raw_alpha_n)
         pos = x * (self.beta + alpha_p * x)
-        neg = (torch.expm1(torch.minimum(x, x.new_tensor(self.eps))) - x) * alpha_n + self.beta * x
+        # Clamp to 0.0 across the full expm1(xn) - xn branch to preserve C^1 continuity at x = 0
+        # while preventing exp(x) overflow on the inactive positive branch.
+        xn = torch.minimum(x, x.new_zeros(()))
+        neg = (torch.expm1(xn) - xn) * alpha_n + self.beta * x
         return torch.where(x > 0, pos, neg)
 ```
 
@@ -130,7 +131,7 @@ class xIELU(nn.Module):
 
 - **Weight decay silently collapses `raw_alpha_*`:** Always exclude activation scalar parameters (`raw_alpha_p`, `raw_alpha_n`) from decoupled weight decay. Leaving them in the decayed parameter group pushes `softplus(raw) -> ln(2)`, distorting the learned curvature.
 - **Unfused eager fallback kills throughput:** Computing `expm1`, quadratic scaling, and `torch.where` as separate PyTorch ops launches 5–7 memory-bound kernels per FFN layer. Without a fused Triton/CUDA kernel, xIELU will trail fused SwiGLU/ReLU² in tokens/sec despite matching or fewer FLOPs.
-- **FP32 accumulation for `expm1` and `raw_alpha_*`:** Keep the two scalar parameters in FP32 and guard the negative branch with a tiny clamp or branch mask so large positive `x` never produces `exp(x) = inf` inside the masked-out `neg` tensor (which causes `NaN` in backward gradients due to `0 * inf = NaN`). Notice the `torch.minimum(x, eps)` guard above prevents `NaN` gradients on the inactive branch.
+- **FP32 accumulation for `expm1` and `raw_alpha_*`:** Keep the two scalar parameters in FP32 and clamp the negative-branch argument `xn = torch.minimum(x, 0.0)` before both `expm1(xn)` and `- xn` so large positive `x` never produces `exp(x) = inf` inside the masked-out `neg` tensor (which causes `NaN` in backward gradients due to `0 * inf = NaN`). Do **not** clamp to `-1e-6` only inside `expm1`, as that breaks both value and derivative (`C^1`) continuity at `x = 0`.
 - **Optimizer pairing:** Trainable per-layer scalars behave like 1D norm gains—place them in the AdamW parameter group (even when using Muon for 2D matrices).
 
 ## Knobs & Hyperparameters

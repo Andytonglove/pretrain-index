@@ -29,9 +29,9 @@ symptoms_addressed:
   - slow-convergence
   - val-downstream-mismatch
 edges:
-  requires:
-    - bpe-and-vocab-scaling
+  requires: []
   synergizes_with:
+    - bpe-and-vocab-scaling
     - continual-pretraining-replay-and-scheduling
     - glitch-token-detection-and-regex-drift
     - multilingual-temperature-sampling-unimax

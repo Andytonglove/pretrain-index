@@ -12,8 +12,6 @@ evidence_tier: T1_replicated_ablation
 aliases:
   - Post-LN
   - DeepNorm
-  - Sandwich-LN
-  - Peri-LN
 scale_regimes:
   - small-mid
   - large
@@ -40,7 +38,7 @@ observations:
       precision: "fp32/fp16"
     outcome: positive
     metric: "gradient_norm_at_init"
-    delta: "Proved mathematically that Post-LN produces O(1) expected gradients near the output layer regardless of depth (causing instability without careful LR warmup), whereas Pre-LN scales gradients smoothly as O(1/sqrt(L))"
+    delta: "Proved mathematically that Post-LN produces O(1) expected gradients near the output layer at initialization independent of depth (causing instability without careful LR warmup), whereas Pre-LN scales gradients smoothly as O(1/sqrt(L))"
     notes: "Cemented Pre-LN as the default Transformer layout from 2020 onward."
     source_url: "https://arxiv.org/abs/2002.04745"
     locator: "Section 3-4, Theorem 1-2"
@@ -52,7 +50,7 @@ observations:
     outcome: positive
     metric: "max_trainable_depth"
     delta: "Scaled Post-LN cleanly to 1,000 layers without divergence by scaling the residual branch by alpha=(2N)^(1/4) and shrinking sublayer projection init by beta=(8N)^(-1/4)"
-    notes: "Showed Post-LN's higher representational capacity can be stabilized via strict update-bound scaling; modern models (Gemma 2/3, OLMo 2) instead adopt Sandwich/Peri-LN (Pre-LN + post-sublayer RMSNorm inside the residual branch) to get both Pre-LN gradient flow and bounded residual variance."
+    notes: "Showed Post-LN's higher representational capacity can be stabilized via strict update-bound scaling (published 2022, grouped here with 2017 Post-LN for historical continuity); modern models (Gemma 2/3, OLMo 2) instead adopt Sandwich/Peri-LN (Pre-LN + post-sublayer RMSNorm inside the residual branch) to get both Pre-LN gradient flow and bounded residual variance."
     source_url: "https://doi.org/10.1109/tpami.2024.3386927"
     locator: "Section 3, Table 1-2"
 assumptions:

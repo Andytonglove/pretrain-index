@@ -34,19 +34,20 @@ edges:
     - fp8-blockwise-training
     - pre-ln-rmsnorm
     - rope-and-context-extension
-  conflicts_with: []
+  conflicts_with:
+    - bf16-cross-entropy-training-cast
   evolved_from: []
 observations:
-  - source_label: "DeepSeek-V3 / OLMo 2 / Megatron-LM / TorchTitan Production Codebases"
-    date: "2025-01"
+  - source_label: "DeepSeek-V3 Technical Report (FP32 Accumulation & Precision Islands)"
+    date: "2024-12"
     scale:
-      params_total: "7B -> 671B"
-      tokens: "4T-15T"
+      params_total: "671B MoE (37B active)"
+      tokens: "14.8T"
       precision: "bf16 / fp8"
     outcome: positive
     metric: "silent_bug_prevention"
-    delta: "Every major open frontier codebase (OLMo-core, Megatron-LM, TorchTitan, DeepSeek-V3) maintains an explicit allowlist of FP32-forced ops and WD-excluded 1D parameters; violating any one causes subtle perplexity gaps or late-stage divergence"
-    notes: "Classic 'gatekept in plain sight' code-only reality: papers write 'trained in BF16/FP8' while actual repos keep 7 specific reduction/index operations strictly in FP32."
+    delta: "Kept embeddings, output head, gating modules, norm operators, and optimizer states in higher precision (FP32/BF16) and accumulated FP8 GEMMs into FP32"
+    notes: "Tagged T4 practitioner lore for the generalized 7-island checklist across open codebases (OLMo-core, Megatron-LM, TorchTitan, and SSM recipes such as A_log/dt_bias)."
     source_url: "https://arxiv.org/abs/2412.19437"
     locator: "Section 3.3.2-3.3.3"
   - source_label: "2 OLMo 2 Furious (Weight Decay on Embeddings vs 1D Params)"

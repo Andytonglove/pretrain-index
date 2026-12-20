@@ -49,7 +49,7 @@ observations:
     source_url: "https://arxiv.org/abs/2302.05442"
     locator: "Section 2.2, Figure 3"
   - source_label: "2 OLMo 2 Furious (AllenAI)"
-    date: "2025-01"
+    date: "2024-12"
     scale:
       params_total: "7B-32B"
       tokens: "4T-6T"
@@ -108,12 +108,12 @@ def apply_qk_norm(q, k, q_norm=None, k_norm=None, eps=1e-6):
 
 ## Hyperparameter Knobs & Safe Defaults
 
-- **Placement vs RoPE**: Apply QK-Norm *before* RoPE (since RoPE is an orthogonal rotation, norm before/after is mathematically identical for unscaled RMSNorm, but applying learnable affine scale before RoPE preserves rotary pair structure cleanly).
+- **Placement vs RoPE**: Apply QK-Norm *before* RoPE as standard practice (for *unscaled* RMSNorm, norm before/after RoPE is mathematically identical because RoPE is orthogonal; note that a learnable per-dim affine `gamma` applied pre-RoPE breaks exact 2D rotary pair-norm equality unless shared within pairs or applied post-RoPE, though pre-RoPE remains standard).
 - **Learnable scale**: Learnable per-head-dim gamma (`nn.RMSNorm(head_dim)`) is standard at `7B+`; parameter-free `F.rms_norm` works well at `<1B` speedrun scale.
 
 ## 100-Step Smoke Test
 
-- Log `max(|Q K^T| / sqrt(d_head))` across layers during the first 100 steps; with QK-Norm active, max attention logits should remain tightly bounded (typically `< 20`) instead of drifting upward.
+- Log `max(|Q K^T| / sqrt(d_head))` across layers during the first 100 steps; with QK-Norm active, max attention logits should remain tightly bounded (typically `< 20` with learnable `gamma > 1`, or strictly `<= sqrt(d_head)` ≈ `11.3` at `d_head = 128` for unscaled RMSNorm by Cauchy-Schwarz) instead of drifting upward.
 
 ## Tradeoffs, Failure Modes & Scale Behavior
 

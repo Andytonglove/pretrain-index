@@ -49,7 +49,8 @@ observations:
   - source_label: "StarCoder 2 and The Stack v2 (Lozhkov et al., 2024)"
     date: "2024-02"
     scale:
-      tokens: "3B / 7B / 15B models on >4T tokens"
+      params_total: "3B / 7B / 15B"
+      tokens: ">4T"
     outcome: positive
     metric: "compliance_and_secret_removal"
     delta: "Integrated creator opt-out registries (Am I in The Stack) plus automated secret/API-key detection and PII masking across repository-scale code corpora"
@@ -101,7 +102,7 @@ import re
 # Linear-time patterns (in production use Rust `regex` or Google `re2` to guarantee O(n))
 PII_PATTERNS = [
     ("EMAIL", re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")),
-    ("IPV4", re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")),
+    ("IPV4", re.compile(r"\b(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b")),
     ("PEM_KEY", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----")),
 ]
 

@@ -29,9 +29,9 @@ symptoms_addressed:
   - long-context-degradation
   - val-downstream-mismatch
 edges:
-  requires:
-    - flash-attention-training-backward
+  requires: []
   synergizes_with:
+    - flash-attention-training-backward
     - rope-and-context-extension
     - sequence-length-curriculum
   conflicts_with: []
@@ -113,3 +113,4 @@ def compute_doc_cu_seqlens_and_pos_ids(token_ids: torch.Tensor, eos_id: int):
 
 - **Subtle SSM/Hybrid gotcha:** In hybrid Mamba-2 / Gated DeltaNet models (`hybrid-ssm-transformer-interleaving`), masking attention isn't enough—you must ALSO reset the recurrent state (`alpha_t = 0`) and zero out the `conv1d` buffer across `<EOS>` document boundaries!
 - **Cross-batch loss averaging bias:** Note that packed sequences vary in exact token count only if padded; with Best-Fit Packing, `< 1%` tail padding is masked via `ignore_index = -100`.
+- **Conditional tradeoff with semantic / repo-level packing:** Applying strict per-document masking across 100% of tokens disables cross-document attention benefits of `in-context-pretraining-semantic-packing` (and multi-file `repository-level-code-packing-toposort`). These are **not** mutually exclusive—simply place `cu_seqlens` mask boundaries at **chain or repository boundaries** on those shards while keeping strict document boundaries on random-pack shards.

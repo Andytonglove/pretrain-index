@@ -32,8 +32,7 @@ edges:
     - slice-granularity-elastic-training
     - diloco-and-low-comm-training
   conflicts_with: []
-  evolved_from:
-    - rdma-congestion-control-rail-fabrics
+  evolved_from: []
 observations:
   - source_label: "Google Pathways (MLSys 2022) & Gemini 1.5 / 2.5 Multi-Pod TPU Training"
     date: "2025-07"

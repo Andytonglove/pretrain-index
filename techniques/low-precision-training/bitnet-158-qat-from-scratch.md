@@ -94,7 +94,7 @@ class BitLinear158(nn.Module):
         x = self.norm(x)
         # Per-token absmax INT8 activation quantization with STE
         x_scale = 127.0 / x.abs().amax(dim=-1, keepdim=True).clamp(min=1e-5)
-        x_q = x + ((x * x_scale).round().clamp(-128, 127) / x_scale - x).detach()
+        x_q = x + ((x * x_scale).round().clamp(-127, 127) / x_scale - x).detach()
         # Absmean ternary weight quantization {-1, 0, +1} with STE
         w_scale = 1.0 / self.weight.abs().mean().clamp(min=1e-5)
         w_q = self.weight + ((self.weight * w_scale).round().clamp(-1, 1) / w_scale - self.weight).detach()

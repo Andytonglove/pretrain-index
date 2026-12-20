@@ -122,7 +122,7 @@ def cycle_safe_toposort(files: list[str], deps: dict[str, set[str]]) -> list[str
     order: list[str] = []
     # Kahn's algorithm with minimal-in-degree cycle breaking
     while remaining:
-        ready = sorted(f for f in remaining if in_deg[f] == 0)
+        ready = [f for f in remaining if in_deg[f] == 0]
         if ready:
             heap = ready
             heapq.heapify(heap)

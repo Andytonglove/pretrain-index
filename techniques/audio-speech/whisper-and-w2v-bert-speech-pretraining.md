@@ -66,6 +66,9 @@ sources:
   - title: "wav2vec 2.0: A Framework for Self-Supervised Learning of Speech Representations"
     url: "https://arxiv.org/abs/2006.11477"
     kind: paper
+  - title: "WavLM: Large-Scale Self-Supervised Pre-Training for Full Stack Speech Processing"
+    url: "https://arxiv.org/abs/2110.13900"
+    kind: paper
 ---
 
 ## Mechanism

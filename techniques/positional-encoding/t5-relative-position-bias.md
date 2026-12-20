@@ -7,11 +7,11 @@ modalities:
   - audio
   - multimodal
 era: 2019
-summary: "Adds a learned scalar bias per attention head indexed by logarithmically bucketed relative distances (i - j), using exact buckets for short offsets and log-spaced buckets capped at max_distance. Delivers strong translation-invariant inductive bias in encoder-decoder models, though largely replaced by RoPE for throughput."
+summary: "Adds a learned scalar bias per attention head indexed by logarithmically bucketed relative distances (j - i, i.e., key_pos - query_pos), using exact buckets for short offsets and log-spaced buckets capped at max_distance. Delivers strong translation-invariant inductive bias in encoder-decoder models, though largely replaced by RoPE for throughput."
 optimizes:
   - sample-efficiency
   - downstream-inference
-evidence_tier: T1_replicated_ablation
+evidence_tier: T2_single_ablation
 aliases:
   - T5 Relative Bias
   - Relative Position Bias
@@ -33,6 +33,7 @@ edges:
     - encoder-decoder-cross-attention
     - span-corruption-and-ul2-denoising
   conflicts_with:
+    - absolute-sinusoidal-and-learned-pe
     - rope-and-context-extension
     - alibi-linear-position-biases
   evolved_from:

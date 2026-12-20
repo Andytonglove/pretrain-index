@@ -30,8 +30,7 @@ symptoms_addressed:
   - low-mfu
   - long-context-degradation
 edges:
-  requires:
-    - context-parallelism-ring-ulysses
+  requires: []
   synergizes_with:
     - flash-attention-training-backward
     - 5d-parallelism-topology-mapping

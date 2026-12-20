@@ -30,9 +30,9 @@ symptoms_addressed:
   - oom-activation-memory
   - low-mfu
 edges:
-  requires:
-    - flash-attention-training-backward
+  requires: []
   synergizes_with:
+    - flash-attention-training-backward
     - grouped-query-attention
     - nope-and-hybrid-irope
     - rope-and-context-extension

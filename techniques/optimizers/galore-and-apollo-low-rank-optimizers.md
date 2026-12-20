@@ -130,7 +130,7 @@ def apollo_channelwise_update(
 |---|---|---|---|
 | `rank` (`r`) | `128 – 256` (GaLore/APOLLO), `1` (APOLLO-Mini) | `1 – 512` | Higher `r` closes the tiny gap to full AdamW at linear state-memory cost. |
 | `update_proj_gap` (`T`) | `200` steps | `100 – 500` | Too small slows GaLore via SVD; too large leaves subspaces stale. |
-| `scale` (`alpha`) | `0.25` (GaLore pretrain) / `1.0` (APOLLO) | `0.1 – 1.0` | Directly multiplies effective LR on projected matrices. |
+| `scale` (`alpha`) | `0.25` (GaLore pretrain) / `1.0` (APOLLO) / `sqrt(128)` (APOLLO-Mini, `r=1`) | `0.1 – 1.0` (up to `sqrt(128)` for `r=1`) | Directly multiplies effective LR on projected matrices; APOLLO-Mini (`arXiv:2412.05270`) uses `scale = sqrt(128)` to compensate for rank-1 projection. |
 | `proj_type` | `"std"` (smaller dim side) | `"std"`, `"right"`, `"left"` | Always project along the smaller matrix dimension to minimize memory. |
 
 ## 100-Step Smoke Test

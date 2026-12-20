@@ -15,7 +15,6 @@ optimizes:
 evidence_tier: T3_production_adopted
 aliases:
   - M-RoPE
-  - 3D RoPE
   - Multimodal RoPE
   - T/H/W RoPE
 scale_regimes:
@@ -103,11 +102,22 @@ def apply_mrope_cos_sin(
             freqs_3d[2, ..., p_t + p_h :],
         ], dim=-1)
     else:
-        # Interleaved T/H/W frequency assignment (distributes low & high freqs evenly across axes)
-        freqs = torch.empty_like(freqs_3d[0])
-        freqs[..., 0::3] = freqs_3d[0, ..., 0::3]
-        freqs[..., 1::3] = freqs_3d[1, ..., 1::3]
-        freqs[..., 2::3] = freqs_3d[2, ..., 2::3]
+        # Interleaved T/H/W frequency assignment respecting mrope_section counts (p_t, p_h, p_w)
+        # Cycles across axes (0, 1, 2) while each axis has remaining quota so low & high freqs are spread evenly
+        remaining = list(mrope_section)
+        axis_order = []
+        total_pairs = d_head // 2
+        while len(axis_order) < total_pairs:
+            for ax in range(3):
+                if remaining[ax] > 0:
+                    axis_order.append(ax)
+                    remaining[ax] -= 1
+        axis_idx = torch.tensor(axis_order, device=position_ids.device, dtype=torch.long)  # [d_head // 2]
+        freqs = torch.gather(
+            freqs_3d,
+            dim=0,
+            index=axis_idx.view(1, 1, 1, -1).expand(1, freqs_3d.shape[1], freqs_3d.shape[2], -1),
+        ).squeeze(0)
 
     return torch.cos(freqs), torch.sin(freqs)
 ```

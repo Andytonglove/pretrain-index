@@ -17,7 +17,7 @@ evidence_tier: T1_replicated_ablation
 aliases:
   - DDPM
   - Score-Based Diffusion
-  - v-Prediction
+  - Score-Based SDEs
 scale_regimes:
   - tiny-speedrun
   - small-mid
@@ -55,7 +55,7 @@ observations:
     outcome: positive
     metric: "likelihood_and_ode_sampling"
     delta: "Unified DDPM and score matching into continuous-time forward/reverse SDEs and deterministic Probability Flow ODEs, unlocking fast ODE samplers and direct theoretical bridge to Flow Matching"
-    notes: "Also exposed zero-terminal-SNR bug in early discrete schedules (fixed later by v-prediction + zero-terminal-SNR rescaling so models can generate pure black/white images!)."
+    notes: "The zero-terminal-SNR brightness leak bug in early discrete schedules was later exposed and fixed by Lin et al. (arXiv:2305.08891) via v-prediction + zero-terminal-SNR rescaling so models can generate pure black/white images."
     source_url: "https://arxiv.org/abs/2011.13456"
     locator: "Section 3-4"
 sources:
@@ -64,6 +64,9 @@ sources:
     kind: paper
   - title: "Score-Based Generative Modeling through Stochastic Differential Equations"
     url: "https://arxiv.org/abs/2011.13456"
+    kind: paper
+  - title: "Common Diffusion Noise Schedules and Sample Steps are Flawed"
+    url: "https://arxiv.org/abs/2305.08891"
     kind: paper
 ---
 

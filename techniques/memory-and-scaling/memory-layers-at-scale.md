@@ -27,8 +27,7 @@ symptoms_addressed:
   - val-downstream-mismatch
   - late-stage-plateau
 edges:
-  requires:
-    - peer-product-key-million-experts
+  requires: []
   synergizes_with:
     - pre-ln-rmsnorm
     - swiglu-and-gated-ffns

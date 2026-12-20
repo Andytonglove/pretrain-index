@@ -10,7 +10,7 @@ summary: "Combats long-context softmax 'attention fading' (where growing denomin
 optimizes:
   - downstream-inference
   - stability
-evidence_tier: T1_replicated_ablation
+evidence_tier: T2_single_ablation
 aliases:
   - SSMax
   - Scalable Softmax
@@ -36,8 +36,7 @@ edges:
     - qk-norm
     - sliding-window-and-hybrid-local-global-attention
   conflicts_with: []
-  evolved_from:
-    - qk-norm
+  evolved_from: []
 observations:
   - source_label: "Scalable-Softmax Is Superior for Attention (Nakanishi, 2025)"
     date: "2025-01"
@@ -59,6 +58,7 @@ observations:
     outcome: positive
     metric: "frontier_long_context_production_adoption"
     delta: "Shipped inference-time temperature scaling on NoPE global layers in Llama 4's iRoPE architecture to prevent attention fading across 10M-token contexts"
+    notes: "Distinct mechanism from trainable SSMax (s * log(n)): uses an inference-time chunked schedule (floor_scale=8192, attn_scale=0.1) rather than a learned pre-training slope, so the two observations should not be treated as direct replications of the same variant."
     source_url: "https://ai.meta.com/blog/llama-4-multimodal-intelligence/"
     locator: "Architecture / iRoPE section"
 assumptions:

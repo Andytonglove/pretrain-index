@@ -8,7 +8,7 @@ era: 2021
 summary: "Periodically estimates the top eigenvalue λ_max(H) (sharpness) of the loss Hessian via matrix-free power iteration or Lanczos over Hessian-vector products and compares it against the quadratic stability threshold 2/η, revealing progressive sharpening and Edge of Stability dynamics before LR-induced divergence strikes."
 optimizes:
   - stability
-evidence_tier: T1_replicated_ablation
+evidence_tier: T2_single_ablation
 aliases:
   - Edge of Stability
   - EoS

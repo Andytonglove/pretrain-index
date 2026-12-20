@@ -27,9 +27,9 @@ symptoms_addressed:
   - oom-activation-memory
   - long-context-degradation
 edges:
-  requires:
-    - rope-and-context-extension
+  requires: []
   synergizes_with:
+    - rope-and-context-extension
     - pre-ln-rmsnorm
     - aux-loss-free-moe-balancing
     - fp8-blockwise-training
@@ -45,7 +45,7 @@ observations:
       precision: "bf16"
     outcome: positive
     metric: "kv_cache_and_val_loss"
-    delta: "Reduced KV cache by 93.3% vs MHA (equivalent to ~2.25 GQA groups) while outperforming MHA, GQA, and MQA on language modeling & benchmarks"
+    delta: "Reduced KV cache by 93.3% vs DeepSeek 67B (equivalent to ~2.25 GQA KV heads per layer; 98.24% vs same-width 128-head MHA) while outperforming MHA, GQA, and MQA on language modeling & benchmarks"
     notes: "Key insight: standard RoPE placed inside the compressed K vector breaks W_UK matrix absorption at decode time; decoupling RoPE into dedicated dimensions (d_R = 64) restores exact absorption."
     source_url: "https://arxiv.org/abs/2405.04434"
     locator: "Section 2.1.2, Table 1, Table 9"

@@ -37,7 +37,7 @@ observations:
   - source_label: "Moshi: A Speech-Text Foundation Model for Real-Time Dialogue (Défossez et al., Kyutai)"
     date: "2024-10"
     scale:
-      params_total: "7B Helium backbone + Depth Transformer (7M hours audio + 100K hours synthetic multi-stream dialogue)"
+      params_total: "7B Helium backbone + Depth Transformer (7M hours audio + 20K+ hours synthetic multi-stream dialogue, 100K multi-stream post-training steps)"
       precision: "bf16"
     outcome: positive
     metric: "latency_and_spoken_qa_coherence"

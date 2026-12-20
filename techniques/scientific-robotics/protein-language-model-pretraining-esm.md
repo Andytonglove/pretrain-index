@@ -26,17 +26,17 @@ symptoms_addressed:
   - val-downstream-mismatch
   - slow-convergence
 edges:
-  requires:
+  requires: []
+  synergizes_with:
     - pre-ln-rmsnorm
     - rope-and-context-extension
-  synergizes_with:
     - masked-diffusion-lm-pretraining
     - minhash-and-exact-deduplication
     - qk-norm
     - bpb-and-scaling-ladder-evals
   conflicts_with: []
   evolved_from:
-    - masked-autoencoders-mae
+    - bidirectional-mlm-pretraining
 observations:
   - source_label: "ESM-2 Scaling Ladder (8M to 15B Parameters)"
     date: "2023-03"
@@ -125,7 +125,10 @@ def multimodal_protein_masked_loss(
 
     logits_seq, logits_struct = model(noisy_seq, noisy_struct)
 
-    loss_seq = F.cross_entropy(logits_seq[seq_mask], seq_ids[seq_mask])
+    if seq_mask.any():
+        loss_seq = F.cross_entropy(logits_seq[seq_mask], seq_ids[seq_mask])
+    else:
+        loss_seq = logits_seq.new_tensor(0.0)
     valid_struct_mask = struct_mask & has_struct.unsqueeze(1)
     if valid_struct_mask.any():
         loss_struct = F.cross_entropy(

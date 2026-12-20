@@ -39,8 +39,7 @@ edges:
     - dit-and-mmdit-adaln-zero
     - synthetic-textbook-rephrasing
   conflicts_with: []
-  evolved_from:
-    - synthetic-textbook-rephrasing
+  evolved_from: []
 observations:
   - source_label: "Improving Image Generation with Better Captions / DALL-E 3 (Betker et al., OpenAI, 2023)"
     date: "2023-10"

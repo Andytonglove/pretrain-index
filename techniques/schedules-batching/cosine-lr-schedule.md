@@ -31,6 +31,7 @@ edges:
     - chinchilla-isoflop-scaling
   conflicts_with:
     - schedule-free-optimization
+    - linear-decay-to-zero-and-rsqrt-schedules
   evolved_from: []
 observations:
   - source_label: "SGDR: Stochastic Gradient Descent with Warm Restarts (Loshchilov & Hutter, ICLR 2017)"

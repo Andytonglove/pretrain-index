@@ -29,8 +29,7 @@ symptoms_addressed:
   - low-mfu
   - fp8-fp4-underflow-nan
 edges:
-  requires:
-    - fp8-delayed-vs-current-scaling-recipes
+  requires: []
   synergizes_with:
     - smooth-swiglu-fp8-outlier-mitigation
     - selective-activation-checkpointing

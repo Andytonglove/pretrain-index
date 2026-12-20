@@ -110,9 +110,11 @@ def cascade_kd_loss(
     alpha_kd: float = 0.5,
     temperature: float = 1.0,
 ) -> torch.Tensor:
-    ce = F.cross_entropy(student_logits.view(-1, student_logits.size(-1)), targets.view(-1))
-    s_logp = F.log_softmax(student_logits.float() / temperature, dim=-1)
-    t_prob = F.softmax(teacher_logits.detach().float() / temperature, dim=-1)
+    vocab = student_logits.size(-1)
+    ce = F.cross_entropy(student_logits.view(-1, vocab), targets.view(-1))
+    # Flatten [B, T, V] -> [B*T, V] so reduction="batchmean" divides by B*T (matching ce)
+    s_logp = F.log_softmax(student_logits.view(-1, vocab).float() / temperature, dim=-1)
+    t_prob = F.softmax(teacher_logits.detach().view(-1, vocab).float() / temperature, dim=-1)
     kd = F.kl_div(s_logp, t_prob, reduction="batchmean") * (temperature ** 2)
     return (1.0 - alpha_kd) * ce + alpha_kd * kd
 ```

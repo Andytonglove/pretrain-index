@@ -113,15 +113,15 @@ Notice the critical nuance for **rail-optimized fabrics**: each GPU `k` (`0..7`)
 ```python
 from torch.distributed.device_mesh import init_device_mesh
 
-def build_5d_mesh(world_size: int, dp: int, pp: int, cp: int, tp: int):
-    """Canonical outer-to-inner DeviceMesh ordering so TP & CP stay intra-node."""
-    assert dp * pp * cp * tp == world_size, "World size mismatch"
+def build_5d_mesh(world_size: int, dp: int, pp: int, ep: int, cp: int, tp: int):
+    """Canonical outer-to-inner 5D DeviceMesh ordering so TP/CP/EP stay on fast local fabrics."""
+    assert dp * pp * ep * cp * tp == world_size, "World size mismatch"
     # Outer dimension (dp) strides across nodes on the SAME local GPU rail!
-    # Inner dimensions (cp, tp) pack contiguously inside one NVLink/NVSwitch host.
+    # Inner dimensions (ep, cp, tp) pack contiguously inside NVLink/NVSwitch hosts (or tight IB EP islands).
     mesh = init_device_mesh(
         "cuda",
-        (dp, pp, cp, tp),
-        mesh_dim_names=("dp", "pp", "cp", "tp"),
+        (dp, pp, ep, cp, tp),
+        mesh_dim_names=("dp", "pp", "ep", "cp", "tp"),
     )
     # Example sanity check: verify TP fits strictly within a single host
     assert tp <= 8, f"TP={tp} crosses single-node 8-GPU NVLink domain (check GB200 NVL72 if intentional)"

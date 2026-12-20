@@ -18,8 +18,7 @@ aliases:
 scale_regimes:
   - small-mid
   - large
-  - frontier
-scaling_verdict: scales-up
+scaling_verdict: regime-dependent
 trades_off:
   - stability
 blast_radius: distributed-kernel
@@ -28,9 +27,9 @@ symptoms_addressed:
   - long-context-degradation
   - oom-activation-memory
 edges:
-  requires:
-    - flash-attention-training-backward
+  requires: []
   synergizes_with:
+    - flash-attention-training-backward
     - rope-and-context-extension
     - grouped-query-attention
     - sequence-length-curriculum
@@ -119,12 +118,14 @@ def moba_route_and_attend_ref(
     gate = gate.masked_fill(~past_mask.view(1, 1, N, num_blocks), float("-inf"))
 
     k_past = min(max(top_k_blocks - 1, 0), num_blocks)
-    selected_past = torch.topk(gate, k=k_past, dim=-1).indices            # [B, H, N, k_past]
-
-    # Build allowed block mask: top-k past blocks U current block
     allowed_blk = torch.zeros((B, H, N, num_blocks), dtype=torch.bool, device=q.device)
     if k_past > 0:
-        allowed_blk.scatter_(-1, selected_past, True)
+        topk_vals, selected_past = torch.topk(gate, k=k_past, dim=-1)     # [B, H, N, k_past]
+        # Filter out -inf entries when early queries have fewer than k_past strictly past blocks
+        valid_past = torch.isfinite(topk_vals)
+        allowed_blk.scatter_(-1, selected_past, valid_past)
+
+    # Always include the query's own current block (masked causally below)
     self_mask = (blk_ids.unsqueeze(0) == q_blk.unsqueeze(1)).view(1, 1, N, num_blocks)
     allowed_blk = allowed_blk | self_mask
 

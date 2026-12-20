@@ -26,8 +26,7 @@ blast_radius: optimizer-loop
 symptoms_addressed:
   - slow-convergence
 edges:
-  requires:
-    - muon-optimizer
+  requires: []
   synergizes_with:
     - cautious-weight-decay
     - qk-norm

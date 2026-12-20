@@ -31,9 +31,9 @@ symptoms_addressed:
   - val-downstream-mismatch
   - grad-norm-explosion
 edges:
-  requires:
-    - edm-and-edm2-preconditioning-power-ema
+  requires: []
   synergizes_with:
+    - edm-and-edm2-preconditioning-power-ema
     - rectified-flow-and-logit-normal-sampling
   conflicts_with: []
   evolved_from:
@@ -128,8 +128,9 @@ def scm_trigflow_loss(
         (xt / sigma_data, t),
         (v_t / sigma_data, torch.ones_like(t)),
     )
-    # Analytical TrigFlow tangent term (warmup_r smoothly ramps JVP contribution from 0 -> 1)
-    g = -cos_t * sin_t * F_val + warmup_r * (-cos_t * (cos_t * v_t + sin_t * xt) / sigma_data - sin_t * dF_dt)
+    # Exact analytical TrigFlow tangent (-df/dt / sigma_data); warmup_r ramps JVP derivative term from 0 -> 1.
+    # At warmup_r = 0, reduces to exact TrigFlow diffusion matching cos(t) * (F_val - v_t / sigma_data).
+    g = cos_t * (F_val - v_t / sigma_data) + warmup_r * sin_t * (xt / sigma_data + dF_dt)
     # Tangent normalization prevents extreme gradient explosion near small t
     g_norm = g.flatten(1).norm(dim=1, keepdim=True).view(B, *([1] * (x0.ndim - 1)))
     g = g / (g_norm + tangent_c)
@@ -165,6 +166,7 @@ def scm_trigflow_loss(
 
 - **JVP functional check:** Run 1 forward+backward step through your actual Transformer/UNet with `torch.func.jvp` enabled; verify zero unsupported-op errors, finite `dF_dt`, and finite parameter grads.
 - **Boundary condition assertion:** Feed `t = torch.zeros(B)` and verify `f_θ(x_0, 0) == x_0` to `< 1e-6` regardless of network weights.
+- **Exact analytical zero-tangent test:** Plug the analytical solution `x_0 = 1, z = 0` (`x_t = cos(t)`, `v_t = -sin(t)`, `F_val = -sin(t) / sigma_data`, `dF_dt = -cos(t) / sigma_data`) into `g` and verify `g == 0` (`|g| < 1e-6` in FP32) for all `t ∈ (0, pi/2)` and all `warmup_r ∈ [0, 1]`.
 - **Tangent norm histogram:** Track `||g||` before normalization every 10 steps across `warmup_r = 0.0 -> 0.1`; spikes above `1e3` usually indicate a missing `QK-Norm`, LayerNorm epsilon bug, or wrong `sigma_data`.
 - **Two-step sampling check:** After 100 steps on an 8-image overfit split, run 2-step sampling (`t = pi/2 -> 1.0 -> 0`) and confirm recognizable structure forms cleanly.
 

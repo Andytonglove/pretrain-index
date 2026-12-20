@@ -48,10 +48,24 @@ observations:
     notes: "Pure SSMs still lag full softmax attention on exact associative recall / copy-heavy needle-in-a-haystack tasks, motivating hybrid SSM-Transformer architectures."
     source_url: "https://arxiv.org/abs/2405.21060"
     locator: "Section 4-7, Table 1-3"
+  - source_label: "Nemotron-H (NVIDIA, 2025)"
+    date: "2025-04"
+    scale:
+      params_total: "8B & 56B hybrid Mamba-2"
+      tokens: "15T-20T"
+      precision: "fp8"
+    outcome: positive
+    metric: "production_scale_accuracy_and_throughput"
+    delta: "Scaled Mamba-2 layers interleaved with ~8% full attention across 15T-20T tokens, matching or beating pure Transformer peers while delivering up to 3x faster long-context inference"
+    source_url: "https://arxiv.org/abs/2504.03624"
+    locator: "Section 2, Table 1-3"
 sources:
   - title: "Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality"
     url: "https://arxiv.org/abs/2405.21060"
     kind: paper
+  - title: "Nemotron-H: A Family of Accurate and Efficient Hybrid Mamba-Transformer Models"
+    url: "https://arxiv.org/abs/2504.03624"
+    kind: report
 ---
 
 ## Mechanism

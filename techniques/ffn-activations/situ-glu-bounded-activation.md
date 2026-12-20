@@ -45,11 +45,11 @@ observations:
       params_total: "2.8T"
       params_active: "104B"
       seq_len: 1048576
-      precision: "fp4"
+      precision: "bf16/mxfp4-qat"
     outcome: positive
     metric: "activation_stability_under_extreme_sparsity"
     delta: "Strictly bounded MoE intermediate activations via SiTU-GLU (beta_1=4.0, beta_2=25.0, max magnitude 100) paired with pre-up-proj RMSNorm inside 896-expert Stable LatentMoE"
-    notes: "Prevents multiplicative SwiGLU outlier spikes from overflowing low-precision microscaled formats during 2.8T training; part of Kimi K3's ~2.5x scaling efficiency gain vs Kimi K2."
+    notes: "Uses MXFP4 weights / MXFP8 activations QAT alongside BF16 master/comm/non-MoE precision; prevents multiplicative SwiGLU outlier spikes from overflowing low-precision microscaled formats during 2.8T training; part of Kimi K3's ~2.5x scaling efficiency gain vs Kimi K2."
     source_url: "https://arxiv.org/abs/2607.24653"
     locator: "Technical Report Overview / Stable LatentMoE"
 assumptions:

@@ -104,37 +104,40 @@ Three offloading tiers exist, often mixed selectively:
 ```python
 class DoubleBufferedActOffload:
     """Conceptual double-buffered async CPU activation offload/prefetch for Transformer layers."""
-    def __init__(self, num_layers: int):
+    def __init__(self, num_layers: int, sample_shape: tuple[int, ...], dtype=torch.bfloat16):
         self.d2h_stream = torch.cuda.Stream()
         self.h2d_stream = torch.cuda.Stream()
-        self.cpu_slots = [None] * num_layers
-        self.gpu_prefetch = {}
+        # Pre-allocated pinned host slots (avoid per-step pin_memory allocation stalls/leaks)
+        self.cpu_slots = [torch.empty(sample_shape, dtype=dtype, pin_memory=True) for _ in range(num_layers)]
+        # True two-slot alternating GPU prefetch ring buffer (slot = layer_idx % 2)
+        self.gpu_buffers = [
+            torch.empty(sample_shape, dtype=dtype, device="cuda"),
+            torch.empty(sample_shape, dtype=dtype, device="cuda"),
+        ]
 
     def offload_async(self, layer_idx: int, act: torch.Tensor):
         cur = torch.cuda.current_stream()
         self.d2h_stream.wait_stream(cur)
         with torch.cuda.stream(self.d2h_stream):
-            buf = torch.empty_like(act, device="cpu", pin_memory=True)
-            buf.copy_(act, non_blocking=True)
+            self.cpu_slots[layer_idx].copy_(act, non_blocking=True)
             # Keep tensor alive until copy finishes before PyTorch reuses act storage
             act.record_stream(self.d2h_stream)
-            self.cpu_slots[layer_idx] = buf
 
     def prefetch_async(self, layer_idx: int):
-        if layer_idx < 0 or self.cpu_slots[layer_idx] is None:
+        if layer_idx < 0:
             return
         with torch.cuda.stream(self.h2d_stream):
-            self.gpu_prefetch[layer_idx] = self.cpu_slots[layer_idx].to("cuda", non_blocking=True)
-            self.cpu_slots[layer_idx] = None
+            # Alternate between the two pre-allocated GPU buffers so prefetch overlaps compute
+            self.gpu_buffers[layer_idx % 2].copy_(self.cpu_slots[layer_idx], non_blocking=True)
 
     def get_prefetched(self, layer_idx: int) -> torch.Tensor:
         torch.cuda.current_stream().wait_stream(self.h2d_stream)
-        return self.gpu_prefetch.pop(layer_idx)
+        return self.gpu_buffers[layer_idx % 2]
 ```
 
 ## Practitioner Gotchas & Code-vs-Paper Divergences
 
-- **PCIe Saturation &NUMA Locality:** Multi-socket servers split GPUs across NUMA nodes. If GPU 0 transfers to pinned RAM allocated on CPU Socket 1, traffic crosses the slow QPI/UPI/xGMI link and cuts effective bandwidth in half! Always pin training ranks to their local NUMA node (`numactl` / `OMP_PROC_BIND`).
+- **PCIe Saturation & NUMA Locality:** Multi-socket servers split GPUs across NUMA nodes. If GPU 0 transfers to pinned RAM allocated on CPU Socket 1, traffic crosses the slow QPI/UPI/xGMI link and cuts effective bandwidth in half! Always pin training ranks to their local NUMA node (`numactl` / `OMP_PROC_BIND`).
 - **Pinned Memory Exhaustion (`OOM-killer`):** `pin_memory=True` allocates **non-swappable** kernel pages. Over-allocating pinned staging buffers silently crashes the host OS or causes silent `cudaErrorMemoryAllocation` errors. Pre-allocate a fixed ring pool of pinned buffers instead of allocating per step!
 - **Forgotten `grad_accum_steps` Scaling:** ZeRO-Offload looks 5× slower with `grad_accum_steps = 1` (paying full PCIe optimizer round-trip every micro-batch) and near-free with `grad_accum_steps = 16–32`.
 - **Hard CUDA Graph Conflict:** Dynamic host-pinned copy streams and mutable per-layer staging pointers cannot live inside static CUDA Graph capture (`cuda-graphs-and-expandable-segments`).

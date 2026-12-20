@@ -29,7 +29,6 @@ edges:
   synergizes_with:
     - causal-3d-spatiotemporal-vae
     - rectified-flow-and-logit-normal-sampling
-    - min-snr-gamma-loss-weighting
   conflicts_with: []
   evolved_from:
     - dit-and-mmdit-adaln-zero

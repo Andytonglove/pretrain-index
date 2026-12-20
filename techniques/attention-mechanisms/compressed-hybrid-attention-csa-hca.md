@@ -43,8 +43,8 @@ edges:
     - native-sparse-attention-nsa
     - multi-head-latent-attention
 observations:
-  - source_label: "DeepSeek-V4 Technical Report"
-    date: "2026-06"
+  - source_label: "DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence"
+    date: "2026-04"
     scale:
       params_total: "1.6T (Pro) / 284B (Flash)"
       params_active: "49B (Pro) / 13B (Flash)"
@@ -75,10 +75,10 @@ assumptions:
     - "Careful static assignment of Full / Reindex / Reuse layer modes so fine-grained retrieval heads are not starved."
   why_it_stalled: "Even with MLA compression and DSA top-k selection, serving 1M-context KV caches and running per-layer lightning indexers consumes substantial HBM capacity and memory bandwidth."
 sources:
-  - title: "DeepSeek-V4 Technical Report"
+  - title: "DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence"
     url: "https://arxiv.org/abs/2606.19348"
     kind: report
-  - title: "FlashMemory-DeepSeek-V4"
+  - title: "FlashMemory-DeepSeek-V4: Lightning Index Ultra-Long Context via Lookahead Sparse Attention"
     url: "https://arxiv.org/abs/2606.09079"
     kind: paper
   - title: "DeepSeek-V4 Hugging Face Collection"
@@ -120,12 +120,16 @@ def hca_dense_over_compressed(
     # Heavy compression (~128x) via block pooling/projection (learned compressor in production)
     k_comp = k.view(B, H, n_groups, group_size, D).mean(dim=3)  # [B, H, T/128, D]
     v_comp = v.view(B, H, n_groups, group_size, D).mean(dim=3)
-    # Causal block mask: query token t only sees completed groups strictly before t
+    # Strictly causal block mask: query token t only sees completed groups strictly <= t
     t_idx = torch.arange(T, device=q.device).unsqueeze(1)
     g_end = (torch.arange(n_groups, device=q.device) + 1) * group_size - 1
     mask = g_end.unsqueeze(0) <= t_idx  # [T, n_groups]
-    mask[:, 0] = True  # avoid all-masked row for t < group_size - 1
-    return F.scaled_dot_product_attention(q, k_comp, v_comp, attn_mask=mask)
+    has_completed = mask.any(dim=-1)  # False for t < group_size - 1
+    # Avoid NaN in softmax on rows with no completed group; zero out their HCA output afterward
+    safe_mask = mask.clone()
+    safe_mask[~has_completed, 0] = True
+    out = F.scaled_dot_product_attention(q, k_comp, v_comp, attn_mask=safe_mask)
+    return torch.where(has_completed.view(1, 1, T, 1), out, torch.zeros_like(out))
 
 def csa2_layer_dispatch(mode: str, q, k_self, v_self, indexer, shared_kv, shared_idx):
     if mode == "full":

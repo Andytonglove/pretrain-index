@@ -124,15 +124,15 @@ def build_radial_block_mask(num_frames: int, blocks_per_frame: int, device="cuda
     in_frame = b_idx % blocks_per_frame                                 # [B_tot]
 
     df = (frame_id[:, None] - frame_id[None, :]).abs()                  # temporal distance
-    # Band 0 (same frame) is always dense; stride grows as power-of-two with temporal distance
+    # Band 0 (same frame) is always dense; spatial group size halves geometrically as temporal distance doubles
     keep = (df == 0)
     max_band = int(df.max().item()) if total_blocks > 0 else 0
     band = 1
     while band <= max_band:
         in_band = (df >= band) & (df < 2 * band)
-        # Geometrically thinner attention sampling at farther temporal bands
-        stride = max(1, band)
-        keep_far = (in_frame[:, None] // stride) == (in_frame[None, :] // stride)
+        # Halve kept blocks per row each band (e.g., 16 -> 8 -> 4 -> 2 -> 1 for 16 blocks/frame)
+        group_size = max(1, blocks_per_frame // (2 * band))
+        keep_far = (in_frame[:, None] // group_size) == (in_frame[None, :] // group_size)
         keep |= (in_band & keep_far)
         band *= 2
     return keep                                                         # [B_tot, B_tot] bool

@@ -34,8 +34,7 @@ edges:
   synergizes_with:
     - time-series-foundation-pretraining
   conflicts_with: []
-  evolved_from:
-    - bpe-and-vocab-scaling
+  evolved_from: []
 observations:
   - source_label: "TabPFN v2 (Hollmann et al., Prior Labs / Univ. Freiburg, Nature 2025)"
     date: "2025-01"

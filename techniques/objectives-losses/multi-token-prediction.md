@@ -31,7 +31,8 @@ edges:
   synergizes_with:
     - multi-head-latent-attention
     - aux-loss-free-moe-balancing
-  conflicts_with: []
+  conflicts_with:
+    - masked-diffusion-lm-pretraining
   evolved_from: []
 observations:
   - source_label: "Better & Faster LLMs via Multi-token Prediction (Gloeckle et al., Meta)"

@@ -5,7 +5,7 @@ category: subquadratic-hybrids
 modalities:
   - text
   - multimodal
-era: 2025
+era: 2024
 summary: "Splits decaying linear attention into IO-aware intra-block quadratic matmuls in SRAM and inter-block decaying linear recurrences with fixed per-head slopes, enabling MiniMax-01 (456B MoE) to interleave 7 Lightning Attention layers per 1 full softmax layer and train natively to 1M context (4M extrapolation)."
 optimizes:
   - systems-throughput
@@ -57,6 +57,9 @@ assumptions:
     - "Custom IO-aware Triton/CUDA intra-block + inter-block chunked kernel"
   why_it_stalled: "Pure fixed-decay linear attention struggles with targeted key-value overwrite and verbatim copying relative to delta-rule hybrids (Gated DeltaNet, KDA), so later 2025-2026 frontier hybrids mostly adopted data-dependent gating + delta updates while keeping Lightning's chunked IO-aware interleaving blueprint."
 sources:
+  - title: "Lightning Attention-2: A Free Lunch for Handling Unlimited Sequence Lengths in Large Language Models"
+    url: "https://arxiv.org/abs/2401.04658"
+    kind: paper
   - title: "MiniMax-01: Scaling Foundation Models with Lightning Attention"
     url: "https://arxiv.org/abs/2501.08313"
     kind: paper

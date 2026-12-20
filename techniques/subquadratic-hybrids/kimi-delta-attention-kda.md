@@ -28,9 +28,9 @@ symptoms_addressed:
   - long-context-degradation
   - low-mfu
 edges:
-  requires:
-    - multi-head-latent-attention
+  requires: []
   synergizes_with:
+    - multi-head-latent-attention
     - hybrid-ssm-transformer-interleaving
     - qk-norm
     - fine-grained-and-shared-experts-moe
@@ -146,3 +146,4 @@ def kda_step_ref(
 
 - Stacks locked into pure FlashAttention-only inference frameworks that cannot maintain recurrent `[B, H, D_k, D_v]` state buffers alongside paged KV caches.
 - Ultra-short sequence workloads (`T <= 2K`) where kernel launch overhead of DPLR chunkwise WY inversions exceeds quadratic attention cost.
+- **Evidence caveat:** Current frontier validation (`scales-up`) comes from a single lab's 48B-A3B MoE model (1.4T tokens); independent dense and multi-lab frontier replications are still pending.

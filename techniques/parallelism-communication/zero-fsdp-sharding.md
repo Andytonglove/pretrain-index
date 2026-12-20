@@ -32,7 +32,8 @@ edges:
     - adamw-decoupled
     - tensor-sequence-parallelism
     - selective-activation-checkpointing
-  conflicts_with: []
+  conflicts_with:
+    - gradient-compression-powersgd-1bit-adam
   evolved_from: []
 observations:
   - source_label: "ZeRO: Memory Optimizations Toward Training Trillion Parameter Models (Rajbhandari et al., Microsoft)"
@@ -42,7 +43,7 @@ observations:
       precision: "fp16/fp32"
     outcome: positive
     metric: "memory_per_gpu_and_scaling"
-    delta: "Cut per-GPU static model state memory by 4x (ZeRO-1), 8x (ZeRO-2), and N_dp x (ZeRO-3) with identical communication volume to DDP for Stages 1-2 and 1.5x for Stage 3"
+    delta: "Cut per-GPU static model state memory asymptotically (as N_dp -> ∞) by 4x (ZeRO-1), 8x (ZeRO-2), and N_dp x (ZeRO-3) with identical communication volume to DDP for Stages 1-2 and 1.5x for Stage 3"
     notes: "For mixed-precision AdamW (16 bytes/param: 2B fp16 weight + 2B fp16 grad + 4B fp32 master + 8B fp32 m,v), ZeRO-1 alone eliminates 75% of static state memory."
     source_url: "https://doi.org/10.1109/sc41405.2020.00024"
     locator: "Section 3-5, Table 1-2"
@@ -69,9 +70,9 @@ sources:
 ## Mechanism
 
 Standard Distributed Data Parallel (DDP) replicates the entire 16-byte-per-parameter mixed-precision AdamW state (`2B` BF16 weights + `2B` BF16 grads + `4B` FP32 master weights + `8B` FP32 moments) on every GPU. ZeRO/FSDP shards these states progressively across `N_dp` ranks:
-- **ZeRO-1:** Shard FP32 master weights + optimizer states (`12B / N_dp`). Communication volume equals DDP (`2Ψ` bytes/step).
-- **ZeRO-2:** Also shard gradients (`(12B + 2B) / N_dp`). Still `2Ψ` bytes/step.
-- **ZeRO-3 / FSDP:** Also shard BF16 parameters (`16B / N_dp`), issuing an All-Gather just before each layer's forward and backward passes and freeing full weights immediately after (`3Ψ` bytes/step, overlapped with compute).
+- **ZeRO-1:** Shard FP32 master weights + optimizer states (`12B / N_dp`). Communication volume equals DDP (`2Ψ` elements/step, i.e., `4Ψ` bytes in BF16/FP16 or `8Ψ` bytes in FP32).
+- **ZeRO-2:** Also shard gradients (`(12B + 2B) / N_dp`). Still `2Ψ` elements/step (`4Ψ` bytes in BF16/FP16).
+- **ZeRO-3 / FSDP:** Also shard BF16 parameters (`16B / N_dp`), issuing an All-Gather just before each layer's forward and backward passes and freeing full weights immediately after (`3Ψ` elements/step, i.e., `6Ψ` bytes in BF16/FP16, overlapped with compute).
 - **HSDP (Hybrid Sharded DP):** Shard weights/states within a fast NVLink domain (e.g., 8–64 GPUs) and run DDP All-Reduce across nodes to keep ZeRO-3 All-Gathers off slower inter-node fabrics.
 
 ## Minimal Clean-Room Pseudocode

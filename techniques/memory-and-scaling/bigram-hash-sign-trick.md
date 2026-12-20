@@ -26,23 +26,22 @@ symptoms_addressed:
   - slow-convergence
   - oom-activation-memory
 edges:
-  requires:
-    - engram-and-hashed-ngram-memory
+  requires: []
   synergizes_with:
     - smear-gate-embedding-mixing
   conflicts_with: []
   evolved_from:
     - engram-and-hashed-ngram-memory
 observations:
-  - source_label: "modded-nanogpt PR #299 (Record #83)"
-    date: "2026"
+  - source_label: "modded-nanogpt PR #299 (Record #83, @TrianX)"
+    date: "2026-05"
     scale:
       params_total: "~124M GPT-2 speedrun scale"
       precision: "bf16"
     outcome: positive
     metric: "speedrun_time_to_3_28_val_loss"
-    delta: "Total PR #299 gain of -0.96s (~0.5s attributed to the sign trick alone, p = 0.0024) by multiplying colliding bigram hash lookups by deterministic pseudo-random +/-1 signs"
-    notes: "Direct adaptation of Chen et al. (2015) signed hashing trick to compressed V^2 bigram lookup tables."
+    delta: "Total PR #299 gain of -0.96s (~0.5s attributed to the sign trick alone, p = 0.0024; unverified against live PR body) by multiplying colliding bigram hash lookups by deterministic pseudo-random +/-1 signs"
+    notes: "Direct adaptation of Chen et al. (2015) signed hashing trick to compressed V^2 bigram lookup tables; Record #83 (~1.328 min / ~79.7s, May 20, 2026)."
     source_url: "https://github.com/KellerJordan/modded-nanogpt/pull/299"
     locator: "PR #299 description & ablation table"
 assumptions:
@@ -51,7 +50,7 @@ assumptions:
     - "Deterministic +/-1 sign flipping cancels interfering collision gradients in expectation while preserving each bigram's own gradient (since s_j^2 = +1)."
   why_it_stalled: "Mainly relevant once models incorporate aggressive hashed n-gram/bigram lookup tables (`engram-and-hashed-ngram-memory`); standard LLMs without n-gram tables have no hash collisions to mitigate."
 sources:
-  - title: "modded-nanogpt PR #299 (Bigram hash sign trick, Record #83)"
+  - title: "modded-nanogpt PR #299 (Bigram hash sign trick, Record #83, @TrianX)"
     url: "https://github.com/KellerJordan/modded-nanogpt/pull/299"
     kind: pull_request
 ---
@@ -95,13 +94,17 @@ class SignedBigramHashEmbedding(nn.Module):
         prev_ids = torch.zeros_like(token_ids)
         prev_ids[:, 1:] = token_ids[:, :-1]
 
-        # Independent deterministic hashes for bucket index and +/-1 sign
+        # Independent deterministic hashes for bucket index and +/-1 sign.
+        # Use a SplitMix64-style bit-avalanche finalizer so sign bits are strictly
+        # uncorrelated with low bits of mix_idx (even when num_buckets is divisible by 4).
         mix_idx = (prev_ids * self.p1) ^ (token_ids * self.p2)
         bucket = mix_idx.remainder(self.num_buckets)
 
-        # Bitwise mix -> {0, 1} -> {-1.0, +1.0}
-        mix_sign = ((prev_ids * self.p_sign) ^ (token_ids * 1315423911)) >> 1
-        sign = torch.where((mix_sign & 1) == 0, 1.0, -1.0).to(self.table.weight.dtype)
+        z = (prev_ids * self.p_sign) ^ (token_ids * 1315423911)
+        z = (z ^ (z >> 30)) * (-4658895280553007687)  # 0xbf58476d1ce4e5b9 in signed int64
+        z = (z ^ (z >> 27)) * (-7723592293110705685)  # 0x94d049bb133111eb in signed int64
+        z = z ^ (z >> 31)
+        sign = torch.where((z & 1) == 0, 1.0, -1.0).to(self.table.weight.dtype)
 
         return self.table(bucket) * sign.unsqueeze(-1)
 ```

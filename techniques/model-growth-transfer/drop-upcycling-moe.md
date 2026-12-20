@@ -27,8 +27,7 @@ symptoms_addressed:
   - slow-convergence
   - late-stage-plateau
 edges:
-  requires:
-    - dense-to-moe-upcycling
+  requires: []
   synergizes_with:
     - aux-loss-free-moe-balancing
     - moe-granularity-scaling-laws

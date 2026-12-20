@@ -6,7 +6,7 @@ modalities:
   - text
   - modality-agnostic
 era: 2023
-summary: "Maintains an infrequently updated diagonal Hessian estimate (Hutchinson or Gauss-Newton-Bartlett) to precondition momentum with element-wise clipping (`clip(m / max(h, eps), -rho, rho)`), targeting heterogeneous curvature across LLM layers with low memory overhead."
+summary: "Maintains an infrequently updated diagonal Hessian estimate (Hutchinson or Gauss-Newton-Bartlett) to precondition momentum with element-wise clipping (`clip(m / max(rho * h, eps), -1, 1)`), targeting heterogeneous curvature across LLM layers with low memory overhead."
 optimizes:
   - compute-efficiency
   - sample-efficiency
@@ -89,10 +89,10 @@ At every step $t$:
 3. Apply decoupled weight decay and **clipped diagonal Newton step**:
 
 $$
-\theta_{t+1} = \theta_t - \eta_t \lambda \theta_t - \eta_t \cdot \text{clip}\!\left(\frac{m_t}{\max(\gamma h_t,\; \epsilon)},\; -1,\; 1\right)
+\theta_{t+1} = \theta_t - \eta_t \lambda \theta_t - \eta_t \cdot \text{clip}\!\left(\frac{m_t}{\max(\rho h_t,\; \epsilon)},\; -1,\; 1\right)
 $$
 
-(Equivalently clipping `m_t / max(h_t, eps)` to `[-rho, rho]` with step scaled accordingly.)
+Note: in the paper $\rho$ is written as $\gamma$, with defaults `0.05` for Sophia-G and `0.01` for Sophia-H; the official `Liuhong99/Sophia` implementation uses `rho` in the denominator and omits `m_t` bias correction.
 
 ```python
 import torch
@@ -110,30 +110,31 @@ def sophia_step(params, grads, m_states, h_states, lr: float, wd: float, beta1: 
         m.mul_(beta1).add_(g, alpha=1.0 - beta1)
         if wd != 0.0:
             p.mul_(1.0 - lr * wd)
-        # Clipped preconditioned update (replaces Adam's m / sqrt(v))
-        ratio = m / h.clamp_min(eps)
-        p.add_(ratio.clamp_(-rho, rho), alpha=-lr)
+        # Clipped preconditioned update matching arXiv:2305.14342 & Liuhong99/Sophia
+        # (rho scales h inside the denominator; omits m bias correction)
+        ratio = (m / (rho * h).clamp_min(eps)).clamp_(-1.0, 1.0)
+        p.add_(ratio, alpha=-lr)
 ```
 
 ## Practitioner Gotchas & Code-vs-Paper Divergences
 
 - **Using ground-truth labels instead of sampled labels $\hat{y}$:** Passing true labels to `sophia_update_hessian_ema` computes the empirical Fisher (`g^2`, just like Adam!) instead of the Gauss-Newton diagonal Hessian (`E_{\hat{y} \sim p}[g_{\hat{y}}^2]`). Always draw $\hat{y} \sim \text{Categorical}(\text{softmax}(\text{logits}))$.
 - **Missing the `hess_bs` factor:** The exact GNB identity is $B_h \cdot \big(\frac{1}{B_h} \sum_i \nabla \ell_i\big)^2$. Forgetting the batch-size multiplier shrinks $h$ by $1/B_h$ and drives `ratio` straight into clipping on 100% of coordinates (degenerating into SignSGD/Lion!).
-- **Clipping fraction monitoring:** If `95%+` of entries hit `±rho`, Sophia silently degenerates into `lion-sign-momentum` / SignSGD. Healthy Sophia runs typically clip ~`10%–50%` of coordinates depending on phase.
+- **Clipping fraction monitoring:** If `95%+` of entries hit `±1`, Sophia silently degenerates into `lion-sign-momentum` / SignSGD. Healthy Sophia runs typically clip ~`10%–50%` of coordinates depending on phase.
 - **Fair-tuning warning (`2509.02046`):** Wen et al. (2025) showed that when AdamW receives the same hyperparameter tuning budget and evaluation is performed strictly post-cooldown, Sophia's 2× headline speedup narrows dramatically or disappears.
 
 ## Knobs & Hyperparameters
 
 | Knob | Safe Default | Typical Range | Coupling / Retuning Notes |
 |---|---|---|---|
-| `rho` (clip bound) | `0.04` (Sophia-G) | `0.01 – 0.1` | Directly multiplies effective step size when clipped — retune together with `lr`. |
+| `rho` (Hessian scale / clip threshold) | `0.04` (Sophia-G) | `0.01 – 0.1` | Scales `h` in the denominator (`clip(m / (rho * h), -1, 1)`): *smaller* `rho` yields *larger* unclipped steps and **more** clipping — retune together with `lr`. |
 | `k` (Hessian interval) | `10` | `5 – 20` | Larger `k` amortizes the extra sampled-label backward pass; too large makes `h` stale. |
 | `beta1`, `beta2` | `0.965`, `0.99` | `beta1: 0.9–0.98`, `beta2: 0.95–0.999` | Note higher `beta1` than AdamW's `0.9`. |
 | `wd` | `~2x` AdamW (e.g., `0.2`) | `0.1 – 0.3` | Paired with lower LR vs AdamW (`lr` tuned jointly with `rho`). |
 
 ## 100-Step Smoke Test
 
-1. Verify `h.min() >= 0.0` (GNB) and check the **clipped coordinate fraction** `mean(|ratio| >= rho)`: expect roughly `0.1 – 0.6` (if `>0.98` or `<0.01`, `hess_bs` scaling or `rho` is wrong!).
+1. Verify `h.min() >= 0.0` (GNB) and check the **clipped coordinate fraction** `mean(|ratio| >= 1.0)`: expect roughly `0.1 – 0.6` (if `>0.98` or `<0.01`, `hess_bs` scaling or `rho` is wrong!).
 2. Confirm the extra backward pass for $\hat{y}$ happens only when `step % k == 0` so average step time overhead stays `< ~10%`.
 3. Compare step 100 loss directly against an equally tuned `adamw-decoupled` run before committing compute.
 

@@ -120,7 +120,7 @@ def global_router_capacity_plan(
 
 - Log `(dropped_tokens / total_token_assignments)` per MoE layer with and without the EP `AllGather` offset; verify drop rate stays low and smooth (e.g., `<1–2%`) even when local micro-batch size is set to `1` sequence.
 - Measure `AllGather` latency via CUDA events; confirm it is tiny compared to the subsequent `AllToAll` token dispatch.
-- Assert `rank_offsets` match exact cumulative sums across all EP ranks (`rank_offsets[-1] + local_counts[-1] == global_counts`).
+- On the last EP rank (`rank == ep_size - 1`), assert `(rank_offsets + local_counts == global_counts).all()` (verifying exact prefix sums across all EP ranks).
 
 ## Tradeoffs, Failure Modes & Scale Behavior
 

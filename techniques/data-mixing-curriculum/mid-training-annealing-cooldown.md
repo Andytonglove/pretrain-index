@@ -28,9 +28,9 @@ symptoms_addressed:
   - late-stage-plateau
   - val-downstream-mismatch
 edges:
-  requires:
-    - wsd-schedule
+  requires: []
   synergizes_with:
+    - wsd-schedule
     - checkpoint-averaging-wsm
     - model-based-quality-filtering
     - synthetic-textbook-rephrasing

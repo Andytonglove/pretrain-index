@@ -85,7 +85,8 @@ def predict_precision_aware_loss(
     D: float,
     p_train: float,
     p_ptq: float | None = None,
-    # Illustrative conceptual Chinchilla + precision parameters (fit on your own ladder!)
+    # Illustrative Hoffmann et al. (2022) Approach 3 constants + precision terms
+    # (note Besiroglu et al., arXiv:2404.10102 replication revision — always refit on your own ladder!)
     E: float = 1.69,
     A: float = 406.4,
     B: float = 410.7,

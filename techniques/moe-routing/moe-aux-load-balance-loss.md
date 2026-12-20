@@ -32,6 +32,9 @@ edges:
     - z-loss
   conflicts_with:
     - aux-loss-free-moe-balancing
+    - base-layers-linear-assignment-routing
+    - expert-choice-routing
+    - soft-moe-differentiable-routing
   evolved_from: []
 observations:
   - source_label: "Switch Transformers (Fedus et al.)"
@@ -53,7 +56,7 @@ sources:
 
 ## Mechanism
 
-Without load balancing, sparse MoE routers self-reinforce: whichever experts receive slightly more tokens early train faster, attract even more tokens, and collapse the remaining experts to dead capacity. Switch Transformers adds `L_aux = alpha * N * sum_i (f_i * P_i)`, where `f_i` is the fraction of tokens dispatched to expert `i` and `P_i` is the average router probability mass assigned to expert `i`. The uniform minimum is `alpha`.
+Without load balancing, sparse MoE routers self-reinforce: whichever experts receive slightly more tokens early train faster, attract even more tokens, and collapse the remaining experts to dead capacity. Switch Transformers adds `L_aux = alpha * N * sum_i (f_i * P_i)`, where `f_i` is the fraction of tokens dispatched to expert `i` and `P_i` is the average router probability mass assigned to expert `i`. Under the normalized `1 / (T * K)` assignment convention (`sum_i f_i = 1`), the uniform minimum is `alpha`; under the classic Switch `1 / T` convention (`sum_i f_i = K`), the uniform minimum is `alpha * K` (e.g., `0.02` when `alpha = 0.01, K = 2`).
 
 ## Minimal Clean-Room Pseudocode
 
@@ -63,7 +66,7 @@ import torch
 def moe_aux_loss(router_probs: torch.Tensor, topk_indices: torch.Tensor, num_experts: int, alpha: float = 1e-2):
     # router_probs: [T, E], topk_indices: [T, K]
     one_hot = torch.nn.functional.one_hot(topk_indices, num_classes=num_experts).float()
-    f = one_hot.mean(dim=(0, 1)) * topk_indices.size(1)  # fraction dispatched per expert
+    f = one_hot.mean(dim=(0, 1))  # sum(f) = 1.0 (normalized by T * K), so uniform min is alpha
     P = router_probs.mean(dim=0)                         # mean gate probability per expert
     return alpha * num_experts * torch.sum(f * P)
 ```

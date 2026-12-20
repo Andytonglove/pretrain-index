@@ -34,7 +34,7 @@ edges:
   evolved_from:
     - rho1-selective-token-loss
 observations:
-  - source_label: "ESLM: Risk-Averse Selective Language Modeling for Efficient Pretraining (Bal et al., TMLR 2025)"
+  - source_label: "ESLM: Risk-Averse Selective Language Modeling with Hierarchical Batch Selection (Bal, Cevher & Muehlebach, TMLR 2026)"
     date: "2025-05"
     scale:
       params_total: "GPT-2 scale"
@@ -51,7 +51,7 @@ assumptions:
     - "Batch sizes are large enough to estimate VaR/CVaR quantiles stably."
   why_it_stalled: "Without a reference model (unlike Rho-1), online high-loss/CVaR selection is vulnerable to irreducible aleatoric noise on dirty web corpora; frontier validation at 7B-70B+ scale remains open."
 sources:
-  - title: "ESLM: Risk-Averse Selective Language Modeling for Efficient Pretraining"
+  - title: "ESLM: Risk-Averse Selective Language Modeling with Hierarchical Batch Selection"
     url: "https://arxiv.org/abs/2505.19893"
     kind: paper
 ---

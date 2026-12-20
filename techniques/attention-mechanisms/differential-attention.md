@@ -11,7 +11,7 @@ optimizes:
   - sample-efficiency
   - downstream-inference
   - stability
-evidence_tier: T1_replicated_ablation
+evidence_tier: T2_single_ablation
 aliases:
   - DiffAttn
   - Differential Attention
@@ -29,15 +29,14 @@ symptoms_addressed:
   - logit-explosion
   - val-downstream-mismatch
 edges:
-  requires:
-    - pre-ln-rmsnorm
+  requires: []
   synergizes_with:
+    - pre-ln-rmsnorm
     - qk-norm
     - rope-and-context-extension
     - massive-activations-outlier-kurtosis
   conflicts_with: []
-  evolved_from:
-    - grouped-query-attention
+  evolved_from: []
 observations:
   - source_label: "Differential Transformer (Ye et al., Microsoft Research, 2024)"
     date: "2024-10"
@@ -79,7 +78,7 @@ The scalar `lambda` is parameterized per layer as:
 `lambda = exp(lambda_q1 . lambda_k1) - exp(lambda_q2 . lambda_k2) + lambda_init`
 where `lambda_q1, lambda_k1, lambda_q2, lambda_k2` are learnable vectors of shape `(d,)` initialized around zero, and `lambda_init = 0.8 - 0.6 * exp(-0.3 * (layer_idx - 1))` (with 1-indexed `layer_idx`).
 
-Crucially, each differential head output is normalized independently by RMSNorm (`GroupNorm` across heads, no affine parameter or head-shared parameter) and multiplied by `(1 - lambda_init)` before concatenation and `W_O`. This compensates for the smaller variance of a difference of two sparse distributions and keeps gradient magnitudes consistent across depth.
+Crucially, each differential head output is normalized independently by RMSNorm (`GroupNorm` across heads, with a learnable head-shared affine parameter) and multiplied by `(1 - lambda_init)` before concatenation and `W_O`. This compensates for the smaller variance of a difference of two sparse distributions and keeps gradient magnitudes consistent across depth.
 
 ```python
 import math

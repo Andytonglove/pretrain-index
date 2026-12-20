@@ -28,9 +28,9 @@ symptoms_addressed:
   - val-downstream-mismatch
   - slow-convergence
 edges:
-  requires:
-    - cross-embodiment-robotics-pretraining
+  requires: []
   synergizes_with:
+    - cross-embodiment-robotics-pretraining
     - vla-action-tokenization-and-chunking
     - dinov2-self-distillation-vision
     - action-conditioned-world-models-genie

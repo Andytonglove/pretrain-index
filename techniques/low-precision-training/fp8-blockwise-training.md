@@ -33,7 +33,9 @@ edges:
   synergizes_with:
     - qk-norm
     - aux-loss-free-moe-balancing
-  conflicts_with: []
+  conflicts_with:
+    - compressed-activation-checkpointing-actnn
+    - fp8-delayed-vs-current-scaling-recipes
   evolved_from:
     - bf16-master-weights-stochastic-rounding
 observations:

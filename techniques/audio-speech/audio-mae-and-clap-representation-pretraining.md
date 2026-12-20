@@ -118,10 +118,13 @@ def clap_infonce_loss(audio_emb: torch.Tensor, text_emb: torch.Tensor, logit_sca
 
 def audio_feature_fusion_input(mel_full: torch.Tensor, target_frames: int) -> torch.Tensor:
     """LAION-CLAP 4-view input: 1 global downsampled spectrogram + 3 fixed-length crops."""
-    # mel_full: [B, 1, T, F] where T > target_frames
+    # mel_full: [B, 1, T, F] (zero-pads short clips where T < target_frames)
     global_view = F.interpolate(mel_full, size=(target_frames, mel_full.shape[-1]), mode="bilinear", align_corners=False)
     T = mel_full.shape[2]
-    starts = [0, max(0, (T - target_frames) // 2), max(0, T - target_frames)]
+    if T < target_frames:
+        mel_full = F.pad(mel_full, (0, 0, 0, target_frames - T))
+        T = target_frames
+    starts = [0, (T - target_frames) // 2, T - target_frames]
     crops = [mel_full[:, :, s : s + target_frames, :] for s in starts]
     return torch.cat([global_view] + crops, dim=1)                      # [B, 4, T_tgt, F]
 ```

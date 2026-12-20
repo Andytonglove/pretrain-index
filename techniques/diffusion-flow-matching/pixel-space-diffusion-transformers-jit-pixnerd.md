@@ -114,7 +114,7 @@ Latent Diffusion (`latent-diffusion-and-vae-kl-bottleneck`) was born out of nece
 
 **JiT ("Just image Transformers", Li & He 2025)** pinpoints the exact reason why—the **Manifold Assumption**:
 - **Clean data `x_0`** lives on a **low-dimensional manifold** inside the `3,072`-dim patch space (easily represented through a `768`-dim Transformer bottleneck!).
-- **Noise `eps` and velocity `v = (z_t - x_0)/t`** span **every single direction of the full `3,072`-dim ambient space**! A network whose bottleneck width `d_model < patch_dim` mathematically *cannot* regress full-rank noise without dropping critical off-manifold components—which then explode when integrated back to `x_0`!
+- **Noise `eps` and velocity `v = (x_0 - z_t) / (1 - t)`** span **every single direction of the full `3,072`-dim ambient space**! A network whose bottleneck width `d_model < patch_dim` mathematically *cannot* regress full-rank noise without dropping critical off-manifold components—which then explode when integrated back to `x_0`!
 
 ## Mechanism & Clean-Room Architecture
 

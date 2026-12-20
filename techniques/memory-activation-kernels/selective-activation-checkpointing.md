@@ -77,8 +77,15 @@ In a Transformer block, **not all saved activations have the same FLOP-per-byte 
 import torch
 from torch.utils.checkpoint import checkpoint, CheckpointPolicy, create_selective_checkpoint_contexts
 
+_SAVE_FLASH_OPS = (
+    torch.ops.aten._scaled_dot_product_flash_attention.default,
+    torch.ops.aten._scaled_dot_product_efficient_attention.default,
+)
+
 # PyTorch Op-Level SAC: save every 2nd mm/addmm + FlashAttention; recompute all elementwise/norm/RoPE ops!
 def sac_policy_fn(ctx, op, *args, **kwargs):
+    if op in _SAVE_FLASH_OPS:
+        return CheckpointPolicy.MUST_SAVE
     if op in (torch.ops.aten.mm.default, torch.ops.aten.addmm.default):
         ctx.mm_count = getattr(ctx, "mm_count", 0) + 1
         return CheckpointPolicy.MUST_SAVE if ctx.mm_count % 2 == 1 else CheckpointPolicy.PREFER_RECOMPUTE

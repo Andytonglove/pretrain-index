@@ -28,8 +28,7 @@ symptoms_addressed:
   - slow-convergence
   - late-stage-plateau
 edges:
-  requires:
-    - adamw-decoupled
+  requires: []
   synergizes_with:
     - cautious-weight-decay
     - lion-sign-momentum
@@ -45,7 +44,7 @@ observations:
     outcome: positive
     metric: "val_loss_and_convergence_speed"
     delta: "Reported up to ~1.47x speedup for C-AdamW and ~1.28x for C-Lion over vanilla baselines with zero extra optimizer state memory"
-    notes: "Provably preserves Hamiltonian/monotonic descent properties when rescaled by `d / (sum(mask) + 1)`."
+    notes: "Provably preserves Hamiltonian/monotonic descent properties when rescaled by `d / max(sum(mask), 1)` (paper also writes `d / (sum(mask) + 1)`; negligible difference at LLM tensor sizes)."
     source_url: "https://arxiv.org/abs/2411.16085"
     locator: "Abstract, Section 2-4"
   - source_label: "Fantastic Pretraining Optimizers and Where to Find Them (Wen et al., 2025)"

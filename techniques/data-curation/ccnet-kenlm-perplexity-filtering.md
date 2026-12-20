@@ -9,7 +9,7 @@ summary: "Trains a lightweight Kneser-Ney smoothed 5-gram KenLM model on clean r
 optimizes:
   - sample-efficiency
   - compute-efficiency
-evidence_tier: T1_replicated_ablation
+evidence_tier: T3_production_adopted
 aliases:
   - CCNet
   - KenLM Perplexity Filtering
@@ -110,7 +110,7 @@ def kenlm_perplexity_band_filter(
 
 - **Keeping only the lowest-perplexity tail destroys diversity:** A classic beginner mistake is sorting by `ppl` ascending and taking the lowest `X%`. Ultra-low perplexity overwhelmingly selects verbatim Wikipedia clones, repetitive legal disclaimers, and listicle templates ("Click here to continue..."). Always inspect samples across quantiles and apply a **lower floor** as well as an upper ceiling.
 - **Reference-corpus bias drops STEM and code:** A Wikipedia-trained KenLM assigns terrible perplexity scores to Python scripts, mathematical proofs, chemical formulas, Reddit/forum Q&A, and creative fiction. Never run prose KenLM globally without first separating code/math/markup streams or using it strictly as a **metadata signal** rather than a hard drop gate.
-- **Thresholds are non-transferable across languages:** Perplexity depends sharply on morphology, script, and SentencePiece vocabulary granularity. A cutoff calibrated on English (`ppl < 300`) will either nuke aggultinative languages or pass junk in analytic ones. Always bucket per language (e.g., quantile thresholds inside each language partition).
+- **Thresholds are non-transferable across languages:** Perplexity depends sharply on morphology, script, and SentencePiece vocabulary granularity. A cutoff calibrated on English (`ppl < 300`) will either nuke agglutinative languages or pass junk in analytic ones. Always bucket per language (e.g., quantile thresholds inside each language partition).
 - **Duplicate-line inflation:** Repeating a clean sentence 50 times artificially drives KenLM perplexity toward zero—run exact/line deduplication *before* or alongside perplexity scoring.
 - **Wikipedia leakage risk:** Scoring against Wikipedia naturally over-selects Wikipedia mirrors on the web; follow up with strict deduplication (`minhash-and-exact-deduplication`) and decontamination (`benchmark-decontamination-and-canary-probes`).
 

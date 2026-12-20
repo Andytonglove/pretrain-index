@@ -24,10 +24,10 @@ symptoms_addressed:
   - val-downstream-mismatch
   - oom-activation-memory
 edges:
-  requires:
+  requires: []
+  synergizes_with:
     - pre-ln-rmsnorm
     - sequence-length-curriculum
-  synergizes_with:
     - hybrid-ssm-transformer-interleaving
     - context-parallelism-ring-ulysses
     - fp8-blockwise-training
@@ -35,7 +35,7 @@ edges:
   conflicts_with:
     - bpe-and-vocab-scaling
   evolved_from:
-    - mamba-2-structured-state-space
+    - hyena-and-shortconv-hybrids
 observations:
   - source_label: "Evo 2 7B & 40B Multi-Domain Genomic Pre-training"
     date: "2025-02"

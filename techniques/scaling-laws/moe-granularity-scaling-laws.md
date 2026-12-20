@@ -82,11 +82,11 @@ Why does higher granularity win?
 ## Minimal Clean-Room Pseudocode
 
 ```python
-# Iso-FLOP & Iso-Param Fine-Grained MoE dimension calculation
+# Iso-FLOP & Iso-Param Fine-Grained MoE dimension calculation (accounting for n_shared)
 def fine_grained_moe_dims(d_ff_dense: int, expansion_ratio: int = 8, granularity: int = 4, top_k_base: int = 2, n_shared: int = 1):
     d_expert = d_ff_dense // granularity
     n_active_routed = top_k_base * granularity - n_shared
-    n_routed_total = expansion_ratio * granularity * top_k_base
+    n_routed_total = expansion_ratio * granularity * top_k_base - n_shared
     return {"d_expert": d_expert, "n_shared": n_shared, "n_routed": n_routed_total, "top_k": n_active_routed}
 ```
 

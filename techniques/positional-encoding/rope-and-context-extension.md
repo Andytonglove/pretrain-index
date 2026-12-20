@@ -35,7 +35,10 @@ edges:
     - grouped-query-attention
     - multi-head-latent-attention
     - qk-norm
-  conflicts_with: []
+  conflicts_with:
+    - absolute-sinusoidal-and-learned-pe
+    - alibi-linear-position-biases
+    - t5-relative-position-bias
   evolved_from: []
 observations:
   - source_label: "RoFormer (Su et al.)"
@@ -50,7 +53,7 @@ observations:
     source_url: "https://arxiv.org/abs/2104.09864"
     locator: "Section 3-4, Table 1-3"
   - source_label: "YaRN: Efficient Context Window Extension (Peng et al.)"
-    date: "2023-09"
+    date: "2023-08"
     scale:
       params_total: "7B / 13B Llama 2"
       seq_len: 131072
@@ -92,7 +95,7 @@ RoPE rotates adjacent feature pairs `(x_{2i}, x_{2i+1})` in `Q` and `K` by angle
 
 **Why naive `base = 10,000` fails past 8K:** Low-frequency dimensions complete less than one full cycle during 4K pre-training and extrapolate poorly when unseen distances appear. Modern pre-training solves this via:
 1. **ABF / Base Frequency Scaling (Llama 3 / Qwen):** Increase `base` from `10,000` → `500,000` or `1,000,000+` during long-context mid-training (or from step 0!).
-2. **YaRN (NTK-by-parts + Temperature):** Leaves high-frequency (local syntax) dimensions untouched, interpolates low-frequency (long-range) dimensions linearly, blends the middle smoothly, and scales attention logits by `t = 0.1 * ln(s) + 1` to preserve softmax entropy.
+2. **YaRN (NTK-by-parts + Temperature):** Leaves high-frequency (local syntax) dimensions untouched, interpolates low-frequency (long-range) dimensions linearly, blends the middle smoothly, and scales `Q` and `K` by `mscale = sqrt(1 / t) = 0.1 * ln(s) + 1` (equivalently multiplying pre-softmax logits by `1 / t = (0.1 * ln(s) + 1)^2`, or dividing logits by temperature `t = 1 / (0.1 * ln(s) + 1)^2 < 1`) to preserve softmax entropy.
 
 ## Minimal Clean-Room Pseudocode
 

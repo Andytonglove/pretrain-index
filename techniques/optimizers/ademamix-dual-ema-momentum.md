@@ -28,8 +28,7 @@ symptoms_addressed:
   - slow-convergence
   - late-stage-plateau
 edges:
-  requires:
-    - adamw-decoupled
+  requires: []
   synergizes_with:
     - cosine-lr-schedule
     - quantized-optimizer-states-8bit

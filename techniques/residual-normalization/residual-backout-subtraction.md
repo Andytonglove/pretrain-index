@@ -116,8 +116,8 @@ class GPTWithBackout(nn.Module):
         self.blocks = blocks
         self.final_norm = final_norm
         self.lm_head = lm_head
-        # Tap around 2/3 depth (e.g., layer 8 in a 12-layer model)
-        self.backout_layer = (2 * len(blocks)) // 3
+        # Tap around 2/3 depth (0-indexed: i == 7 taps after block 8 of 12)
+        self.backout_layer = (2 * len(blocks)) // 3 - 1
         self.backout_lambda = nn.Parameter(torch.tensor(0.5))
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
@@ -142,7 +142,7 @@ class GPTWithBackout(nn.Module):
 
 | Knob | Safe Default | Range / Notes | Effect |
 | --- | --- | --- | --- |
-| `backout_layer` | `(2 * L) // 3` | `0.5 * L` to `0.75 * L` | Depth whose workspace state is subtracted |
+| `backout_layer` | `(2 * L) // 3 - 1` (0-indexed) | `0.5 * L` to `0.75 * L` | Depth whose workspace state is subtracted (e.g., `i=7` taps after block 8 of 12) |
 | `backout_lambda_init` | `0.5` or `0.0` | Learnable scalar (`0.0` = exact step-0 parity) | Initial subtraction coefficient |
 | `weight_decay` | `0.0` | Strictly exclude | Prevents decaying learned backout back to zero |
 

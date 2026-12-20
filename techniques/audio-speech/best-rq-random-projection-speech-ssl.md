@@ -35,8 +35,7 @@ edges:
     - whisper-and-w2v-bert-speech-pretraining
     - single-codebook-semantic-speech-codecs
   conflicts_with: []
-  evolved_from:
-    - whisper-and-w2v-bert-speech-pretraining
+  evolved_from: []
 observations:
   - source_label: "BEST-RQ (Chiu et al., Google Research, ICML 2022)"
     date: "2022-02"

@@ -5,7 +5,7 @@ category: data-curation
 modalities:
   - text
   - multimodal
-era: 2023
+era: 2024
 summary: "Uses an existing LLM to rewrite noisy or information-dense web pages into clean Wikipedia, Q&A, textbook, or step-by-step reasoning formats grounded in real source documents, unlocking 2x-3x sample efficiency and expanding high-quality token supply without pure-synthetic model collapse."
 optimizes:
   - sample-efficiency
@@ -29,9 +29,9 @@ symptoms_addressed:
   - slow-convergence
   - late-stage-plateau
 edges:
-  requires:
-    - model-based-quality-filtering
+  requires: []
   synergizes_with:
+    - model-based-quality-filtering
     - mid-training-annealing-cooldown
     - data-constrained-epoch-scaling
   conflicts_with: []
@@ -49,6 +49,16 @@ observations:
     notes: "Crucial mechanism: grounding synthetic rewrites in diverse real web documents prevents the vocabulary/entropy collapse seen in prompt-only ungrounded synthetic generation."
     source_url: "https://doi.org/10.18653/v1/2024.acl-long.757"
     locator: "Section 3-5, Table 1-2"
+  - source_label: "Cosmopedia (HuggingFaceTB, 2024)"
+    date: "2024-02"
+    scale:
+      tokens: "~25B tokens (30M+ synthetic files)"
+    outcome: positive
+    metric: "open_synthetic_textbook_scale"
+    delta: "Generated ~25B tokens of synthetic textbooks, blog posts, stories, and WikiHow guides using Mixtral-8x7B-Instruct-v0.1 seeded from web topics and educational outlines (OpenStax, Khan Academy, Stanford courses)"
+    notes: "Inspired by Phi-1.5 'Textbooks Are All You Need'; released open-source generation pipeline and clustering recipes."
+    source_url: "https://huggingface.co/blog/cosmopedia"
+    locator: "Main post"
   - source_label: "Nemotron-CC (Su et al., NVIDIA, ACL 2025)"
     date: "2024-12"
     scale:
@@ -64,6 +74,9 @@ sources:
   - title: "Rephrasing the Web: A Recipe for Compute and Data-Efficient Language Modeling"
     url: "https://doi.org/10.18653/v1/2024.acl-long.757"
     kind: paper
+  - title: "Cosmopedia: how to create large-scale synthetic data for pre-training"
+    url: "https://huggingface.co/blog/cosmopedia"
+    kind: blog
   - title: "Nemotron-CC: Transforming Common Crawl into a Refined Long-Horizon Pretraining Dataset"
     url: "https://doi.org/10.18653/v1/2025.acl-long.123"
     kind: paper

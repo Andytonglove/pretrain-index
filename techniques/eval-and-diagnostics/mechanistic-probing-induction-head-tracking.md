@@ -95,12 +95,15 @@ import torch.nn.functional as F
 
 @torch.no_grad()
 def eval_induction_icl_score(model, vocab_size: int, seq_half: int = 256,
-                             batch_size: int = 8, device="cuda") -> dict:
+                             batch_size: int = 8, device="cuda",
+                             token_low: int | None = None,
+                             token_high: int | None = None) -> dict:
     """Synthetic repeated-random-token probe measuring induction-head emergence (zero corpus needed)."""
     model.eval()
-    # Avoid special tokens at low indices [0..99]
-    low = min(100, vocab_size // 4)
-    half = torch.randint(low, vocab_size, (batch_size, seq_half), device=device)
+    # Avoid special/glitch tokens at low indices [0..99] and high vocab tail IDs
+    low = min(100, vocab_size // 4) if token_low is None else token_low
+    high = min(vocab_size, max(low + 1, min(20000, vocab_size // 2))) if token_high is None else token_high
+    half = torch.randint(low, high, (batch_size, seq_half), device=device)
     tokens = torch.cat([half, half], dim=1)  # [B, 2*L]: exact repeat!
 
     logits = model(tokens[:, :-1]).float()
@@ -109,10 +112,12 @@ def eval_induction_icl_score(model, vocab_size: int, seq_half: int = 256,
         logits.reshape(-1, logits.size(-1)), targets.reshape(-1), reduction="none"
     ).view(batch_size, -1)
 
-    # Compare NLL on first occurrence [offset..L-1] vs second occurrence [L+offset..2L-2]
+    # Exact mirrored alignment:
+    # nll_first predicts tokens[offset+1 .. L-1] (len = L - 1 - offset)
+    # nll_second predicts tokens[L+offset+1 .. 2L-1] (len = L - 1 - offset)
     offset = min(32, seq_half // 4)
     nll_first = per_tok_nll[:, offset : seq_half - 1].mean().item()
-    nll_second = per_tok_nll[:, seq_half + offset - 1 :].mean().item()
+    nll_second = per_tok_nll[:, seq_half + offset :].mean().item()
     return {
         "nll_first_half": nll_first,
         "nll_second_half": nll_second,

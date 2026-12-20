@@ -31,6 +31,10 @@ edges:
     - fp8-blockwise-training
   conflicts_with:
     - moe-aux-load-balance-loss
+    - base-layers-linear-assignment-routing
+    - expert-choice-routing
+    - global-batch-moe-load-balancing
+    - soft-moe-differentiable-routing
   evolved_from:
     - moe-aux-load-balance-loss
 observations:

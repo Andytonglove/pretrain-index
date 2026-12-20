@@ -27,9 +27,9 @@ blast_radius: local-module
 symptoms_addressed:
   - val-downstream-mismatch
 edges:
-  requires:
-    - token-sum-gradient-accumulation-fix
+  requires: []
   synergizes_with:
+    - token-sum-gradient-accumulation-fix
     - benchmark-decontamination-and-canary-probes
     - minhash-and-exact-deduplication
   conflicts_with: []

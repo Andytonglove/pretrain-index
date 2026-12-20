@@ -36,6 +36,7 @@ edges:
   conflicts_with: []
   evolved_from:
     - mamba-2-structured-state-space
+    - gated-linear-attention-gla
 observations:
   - source_label: "Gated Delta Networks (Yang, Kautz & Hatamizadeh, ICLR 2025)"
     date: "2024-12"
@@ -49,6 +50,18 @@ observations:
     notes: "Uses WY-representation chunkwise parallelization (available in fla-org/flash-linear-attention) to run efficiently on Tensor Cores."
     source_url: "https://arxiv.org/abs/2412.06464"
     locator: "Section 3-5, Table 1-4"
+  - source_label: "Qwen3-Next (Alibaba Qwen, 2025)"
+    date: "2025-09"
+    scale:
+      params_total: "80B MoE (3B active)"
+      tokens: "15T"
+      seq_len: 262144
+      precision: "bf16"
+    outcome: positive
+    metric: "frontier_production_adoption_and_throughput"
+    delta: "Adopted Gated DeltaNet in a 3:1 hybrid with gated full attention across an 80B-A3B MoE trained on 15T tokens with native 256K context"
+    source_url: "https://huggingface.co/collections/Qwen/qwen3-next"
+    locator: "Qwen3-Next collection and architecture overview"
 sources:
   - title: "Gated Delta Networks: Improving Mamba2 with Delta Rule"
     url: "https://arxiv.org/abs/2412.06464"
@@ -56,11 +69,14 @@ sources:
   - title: "flash-linear-attention (fla-org)"
     url: "https://github.com/fla-org/flash-linear-attention"
     kind: repository
+  - title: "Qwen3-Next Hugging Face Collection"
+    url: "https://huggingface.co/collections/Qwen/qwen3-next"
+    kind: repository
 ---
 
 ## Mechanism
 
-Additive linear attention and `mamba-2-structured-state-space` only *decay* and *add* to their matrix state `S_t = alpha_t S_{t-1} + v_t k_t^T`, causing key collisions to pile up as noise. Vanilla DeltaNet fixes collisions via an online error-correcting write (`S_t = S_{t-1} (I - beta_t k_t k_t^T) + beta_t v_t k_t^T`), but cannot rapidly wipe outdated document segments. **Gated DeltaNet** fuses both mechanisms into a single clean recurrence:
+Additive linear attention and `mamba-2-structured-state-space` only *decay* and *add* to their matrix state `S_t = alpha_t S_{t-1} + v_t k_t^T`, causing key collisions to pile up as noise. Vanilla DeltaNet fixes collisions via an online error-correcting write (`S_t = S_{t-1} (I - beta_t k_t k_t^T) + beta_t v_t k_t^T`), but cannot rapidly wipe outdated document segments. **Gated DeltaNet** fuses both mechanisms into a single clean recurrence (written with `S_t in R^{D_v x D_k}` below; the reference snippet uses the equivalent transposed layout `S_t^T in R^{D_k x D_v}`):
 
 ```
 S_t = S_{t-1} * (alpha_t * (I - beta_t * k_t k_t^T)) + beta_t * v_t k_t^T
@@ -75,7 +91,8 @@ import torch
 import torch.nn.functional as F
 
 def gated_deltanet_step(S: torch.Tensor, q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, alpha: torch.Tensor, beta: torch.Tensor):
-    # S: [B, H, D_k, D_v]; L2-normalize q, k for Householder stability (||k|| = 1)
+    # S: [B, H, D_k, D_v] (transpose of the S_t in R^{D_v x D_k} equation above: (I - beta k k^T)(alpha S) + beta k v^T)
+    # L2-normalize q, k for Householder stability (||k|| = 1)
     q = F.normalize(q.float(), p=2, dim=-1)
     k = F.normalize(k.float(), p=2, dim=-1)
     S = S * alpha[..., None, None]                         # Global decay

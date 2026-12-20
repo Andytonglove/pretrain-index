@@ -31,8 +31,7 @@ symptoms_addressed:
   - loss-spike
   - slow-convergence
 edges:
-  requires:
-    - muon-optimizer
+  requires: []
   synergizes_with:
     - dion-and-dion2-distributed-orthonormalized
     - polar-express-and-normuon

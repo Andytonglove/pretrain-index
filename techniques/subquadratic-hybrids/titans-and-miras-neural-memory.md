@@ -39,7 +39,7 @@ edges:
     - gated-linear-attention-gla
 observations:
   - source_label: "Titans: Learning to Memorize at Test Time (Behrouz et al., Google Research, 2025)"
-    date: "2025-01"
+    date: "2024-12"
     scale:
       params_total: "170M-760M"
       seq_len: "Up to 2M+ needle-in-a-haystack"
@@ -111,17 +111,21 @@ def titans_mlp_chunk_step(
     real implementations use vmap + torch.func.grad or fused Triton kernels).
     """
     with torch.enable_grad():
-        w1 = W1.detach().requires_grad_(True)
-        w2 = W2.detach().requires_grad_(True)
+        # Keep W1, W2 attached to the autograd graph so meta-gradients flow back through g1, g2
+        # into W1_0, W2_0 and prior chunks (do NOT call .detach() here!)
+        if not W1.requires_grad:
+            W1 = W1.requires_grad_(True)
+        if not W2.requires_grad:
+            W2 = W2.requires_grad_(True)
         # Forward pass of 2-layer residual MLP memory M(k)
-        h = F.silu(torch.matmul(k, w1))
-        pred = torch.matmul(h, w2)
+        h = F.silu(torch.matmul(k, W1))
+        pred = torch.matmul(h, W2)
         if loss_type == "l2":
             loss = 0.5 * (pred - v).pow(2).sum()
         else:
             # MIRAS Yaad-style robust Huber attentional bias
             loss = F.huber_loss(pred, v, reduction="sum", delta=1.0)
-        g1, g2 = torch.autograd.grad(loss, (w1, w2), create_graph=True)
+        g1, g2 = torch.autograd.grad(loss, (W1, W2), create_graph=True)
 
     # Normalize by chunk size C to keep step magnitude stable across chunk lengths
     c_inv = 1.0 / k.shape[1]

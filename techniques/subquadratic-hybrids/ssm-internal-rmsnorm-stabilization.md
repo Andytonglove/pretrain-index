@@ -17,7 +17,7 @@ aliases:
 scale_regimes:
   - small-mid
   - large
-scaling_verdict: scales-up
+scaling_verdict: regime-dependent
 trades_off:
   - systems-throughput
 blast_radius: local-module

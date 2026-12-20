@@ -34,8 +34,7 @@ edges:
     - equivariant-3d-molecular-pretraining
     - protein-language-model-pretraining-esm
   conflicts_with: []
-  evolved_from:
-    - equivariant-3d-molecular-pretraining
+  evolved_from: []
 observations:
   - source_label: "AlphaFold 2 (Jumper et al., DeepMind, Nature 2021)"
     date: "2021-07"

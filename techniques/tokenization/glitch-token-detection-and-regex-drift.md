@@ -10,7 +10,7 @@ summary: "Detects vocabulary rows that entered the tokenizer merge table (e.g., 
 optimizes:
   - stability
   - downstream-inference
-evidence_tier: T1_replicated_ablation
+evidence_tier: T4_practitioner_lore
 aliases:
   - Glitch Tokens
   - Fishing for Magikarp

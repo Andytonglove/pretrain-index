@@ -32,8 +32,7 @@ edges:
     - value-residual-learning
     - partial-key-offset-1layer-induction
   conflicts_with: []
-  evolved_from:
-    - gated-attention
+  evolved_from: []
 observations:
   - source_label: "modded-nanogpt PR #264 (Record #82, 2026)"
     date: "2026"
@@ -47,15 +46,16 @@ observations:
     notes: "Uses a zero-initialized learnable per-(layer, head) scalar gate controlling subtraction of the v_i-aligned component of the head's attention output on non-paired attention layers."
     source_url: "https://github.com/KellerJordan/modded-nanogpt/pull/264"
     locator: "PR #264 description and diff"
-  - source_label: "modded-nanogpt PR #317 (Record #86, faster algebraic rewrite, 2026)"
-    date: "2026"
+  - source_label: "modded-nanogpt PR #317 (Record #86, Remove Sparse Attention Gates & Improve XSA Lowering, 2026)"
+    date: "2026-05"
     scale:
       params_total: "124M (GPT-2 speedrun)"
       tokens: "FineWeb (val_loss <= 3.28)"
-      hardware: "8xH100"
+      hardware: "8xH100 / 1xH100"
     outcome: positive
-    metric: "xsa_overhead_reduction"
-    delta: "Algebraic rewrite accelerated XSA execution while preserving the convergence gain (Record #86)"
+    metric: "wall_clock_and_xsa_overhead_reduction"
+    delta: "-2.17s WR (-17.33s on 1xH100) by removing sparse attention gates and improving XSA lowering (Record #86)"
+    notes: "Confounded change: PR #317 bundled removing sparse attention gates together with the improved algebraic XSA lowering."
     source_url: "https://github.com/KellerJordan/modded-nanogpt/pull/317"
     locator: "PR #317 description and diff"
 assumptions:
@@ -67,7 +67,7 @@ sources:
   - title: "modded-nanogpt PR #264: Learnable gated Exclusive Self-Attention (XSA)"
     url: "https://github.com/KellerJordan/modded-nanogpt/pull/264"
     kind: pull_request
-  - title: "modded-nanogpt PR #317: Faster algebraic formulation of XSA"
+  - title: "modded-nanogpt PR #317: Remove Sparse Attention Gates, Improve XSA Lowering"
     url: "https://github.com/KellerJordan/modded-nanogpt/pull/317"
     kind: pull_request
 ---

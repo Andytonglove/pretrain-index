@@ -65,7 +65,7 @@ observations:
     locator: "Section 2-5, Table 1-5, Figure 2-6"
 assumptions:
   relies_on:
-    - "Known data standard deviation sigma_data (typically 0.5 for [-1, 1]-scaled pixels or 1.0 for standardized latents)."
+    - "Known data standard deviation sigma_data (typically 0.5 for [-1, 1]-scaled pixels; EDM2 also rescales SD-VAE latents to sigma_data = 0.5, whereas unscaled unit-std latents use 1.0)."
     - "Variance-exploding continuous noise sigma sampled from a log-normal distribution concentrated around medium noise levels."
     - "Forced weight normalization after each optimizer step when using EDM2 Magnitude-Preserving layers (replacing explicit weight decay)."
   why_it_stalled: "Many large-scale 2024-2026 T2I/video foundation models shifted to Rectified Flow + AdaLN-Zero MMDiT for simpler straight-line trajectories; however, EDM2's Post-Hoc Power-EMA, adaptive loss weighting, and magnitude preservation remain directly transferable to flow-matching Transformers."
@@ -150,13 +150,13 @@ def mp_sum(a: torch.Tensor, b: torch.Tensor, t: float = 0.5) -> torch.Tensor:
 def force_weight_norm_(weight: torch.Tensor, eps: float = 1e-4):
     """EDM2 forced unit-norm weight projection per output channel (replaces weight decay)."""
     w = weight.float().flatten(1)
-    norm = w.norm(dim=1, keepdim=True).clamp_min(eps) * math.sqrt(w.size(1))
-    weight.copy_((w / norm * math.sqrt(w.size(1))).view_as(weight).to(weight.dtype))
+    norm = w.norm(dim=1, keepdim=True).clamp_min(eps)
+    weight.copy_((w / norm).view_as(weight).to(weight.dtype))
 ```
 
 ## Practitioner Gotchas & Code-vs-Paper Divergences
 
-- **Wrong `sigma_data` silently wrecks unit variance:** `sigma_data = 0.5` is for `[-1, 1]` raw RGB images; for standardized latent diffusion (`std ≈ 1.0`), you **must** set `sigma_data = 1.0` (or exact empirical dataset std!).
+- **Wrong `sigma_data` silently wrecks unit variance:** `sigma_data = 0.5` is for `[-1, 1]` raw RGB images; EDM2 (`2312.02696`) also scales SD-VAE latents to `sigma_data = 0.5`. For unscaled standardized latents (`std ≈ 1.0`), set `sigma_data = 1.0` (or the exact empirical dataset std!).
 - **Mixing `weight_decay > 0` with EDM2 forced weight norm:** Forced weight normalization already cancels radial weight growth; adding nonzero AdamW weight decay adds useless fighting drift and breaks LR invariance. Set `weight_decay = 0.0`!
 - **Forgetting `c_noise` scaling / FP32 precision:** Computing `c_skip/c_out/c_in` and `weight` in BF16 overflows at `sigma = 80` (`6400`) and underflows at `sigma = 0.002` (`4e-6`). Always compute preconditioning math and MSE loss in **FP32**.
 - **EDM2 LR schedule uses inverse sqrt (`1/sqrt(max(t/t_ref, 1))`) + Post-Hoc Power-EMA:** Using standard fixed cosine decay tied to a guessed horizon prevents flexibly extending runs and combining checkpoints post-hoc.
@@ -167,7 +167,7 @@ def force_weight_norm_(weight: torch.Tensor, eps: float = 1e-4):
 
 | Knob | Safe Default | Effect / Regime Notes |
 |---|---|---|
-| `sigma_data` | `0.5` (RGB `[-1, 1]`) / `1.0` (normalized latents) | Must match true empirical data std across channels |
+| `sigma_data` | `0.5` (RGB `[-1, 1]` / EDM2-scaled latents) / `1.0` (unit-std latents) | Must match true empirical data std across channels |
 | Log-normal `(P_mean, P_std)` | `(-1.2, 1.2)` (EDM pixel) / `(-0.4, 1.0)` (EDM2 latent) | Adjust `P_mean` upward for higher resolution / higher latent std |
 | `MP-SiLU` scale | `SiLU(x) / 0.596` | Preserves unit variance assuming standard normal inputs |
 | Weight decay (EDM2) | `0.0` (replaced by forced unit weight norm) | Prevents radial magnitude drift without hyperparameter entanglement |

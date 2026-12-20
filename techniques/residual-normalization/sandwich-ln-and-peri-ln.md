@@ -37,7 +37,8 @@ edges:
     - qk-norm
     - zero-centered-rmsnorm
     - fp8-blockwise-training
-  conflicts_with: []
+  conflicts_with:
+    - ngpt-hyperspherical-transformer
   evolved_from:
     - post-ln-and-deepnorm
 observations:

@@ -65,7 +65,7 @@ observations:
       seq_len: 131072
     outcome: positive
     metric: "frontier_production_adoption"
-    delta: "Shipped learned per-head attention sink logits directly in the softmax denominator across alternating dense and sliding-window attention layers"
+    delta: "Shipped learned per-head attention sink logits directly in the softmax denominator across 1:1 alternating dense and locally banded sliding-window (W = 128) GQA layers"
     notes: "Demonstrates that learned sink logits are preferred over a fixed constant 1 when training frontier MoEs with sliding windows."
     source_url: "https://arxiv.org/abs/2508.10925"
     locator: "Architecture / Attention specification"

@@ -33,7 +33,8 @@ edges:
     - multi-token-prediction
     - bpb-and-scaling-ladder-evals
     - glitch-token-detection-and-regex-drift
-  conflicts_with: []
+  conflicts_with:
+    - unigram-lm-and-subword-regularization
   evolved_from:
     - bpe-and-vocab-scaling
 observations:
@@ -48,15 +49,15 @@ observations:
     notes: "Must keep unmasked raw CE/BPB reported separately when comparing against external baselines."
     source_url: "https://arxiv.org/abs/2506.07956"
     locator: "Section 2-4"
-  - source_label: "modded-nanogpt PR #350 (Record #91, 2026)"
-    date: "2026-07"
+  - source_label: "modded-nanogpt PR #350 (Track 1, 2026)"
+    date: "2026-08"
     scale:
       params_total: "GPT-2 124M speedrun (8×H100, FineWeb 3.28 val loss)"
       precision: "bf16/fp8"
     outcome: positive
     metric: "steps_to_target_val_loss"
-    delta: "Masking non-canonical BPE next-token continuations saved -15 training steps toward the 3.28 FineWeb validation loss target"
-    notes: "Single-scale speedrun ablation; frontier-scale marginal gain remains open to test (must check apples-to-apples raw vs masked val loss)."
+    delta: "Eval/validation-only canonical BPE masking lowered validation loss by -0.0017 across 20 runs (e.g., 3.27836 -> 3.27664 at 1285 steps), avoiding ~15 steps toward the 3.28 target"
+    notes: "Single-scale speedrun ablation (eval/inference only); frontier-scale marginal gain remains open to test (must always report unmasked raw loss alongside masked loss)."
     source_url: "https://github.com/KellerJordan/modded-nanogpt/pull/350"
     locator: "PR #350 description & benchmark logs"
 assumptions:
@@ -84,7 +85,7 @@ Under standard unconstrained softmax cross-entropy, **the model wastes capacity 
 
 1. **Offline Pair-Legality Precomputation:** Given a frozen BPE merge table `merges` and vocabulary `V`:
    - For every pair `(a, b)` (or exact fast rule check over merge ranks touching the boundary of token `a` and token `b`!), check whether re-running BPE on `bytes(a) + bytes(b)` produces **strictly `[a, b]`** or triggers a cross-boundary merge!
-   - *(Note: exact multi-token canonicality can depend on earlier context `t_{i-1}`, so the **pairwise** check `(t_i, t_{i+1})` is a fast, sound **necessary condition**—it never masks any valid canonical continuation!)*
+   - *(Note: exact multi-token canonicality can depend on earlier context `t_{i-1}`, so the **pairwise** check `(t_i, t_{i+1})` is a fast local approximation—verify zero false-masked transitions on a real tokenized shard before enabling!)*
 2. **Sparse / Bitset Storage:**
    - For `V = 50,257` (GPT-2): a dense 1-bit bitset `[V, V]` is only **`~315 MB`**, fitting trivially in GPU HBM!
    - For `V = 128,256+`: store a compact CSR row table or hash of *disallowed* merge pairs (far fewer illegal pairs exist than legal ones in many subword regions) or apply a Triton masked-softmax lookup.
@@ -108,12 +109,14 @@ def build_pairwise_bpe_illegal_mask(decode_token_fn, encode_canonical_fn, vocab_
                 illegal[a, b] = True
     return illegal
 
-def apply_canonical_mask(logits: torch.Tensor, prev_tokens: torch.Tensor, illegal_bitset_lookup):
+def apply_canonical_mask(logits: torch.Tensor, input_ids: torch.Tensor, illegal_bitset_lookup):
     """Mask infeasible next-token logits before log_softmax / cross_entropy.
+    Alignment contract: `logits[:, t]` predicts `input_ids[:, t + 1]`, so the mask
+    is conditioned on the UNSHIFTED `input_ids[:, t]` (NOT `input_ids[:, t - 1]`).
     Always log UNMASKED loss separately for apples-to-apples comparisons!
     """
-    # illegal_row: [B, T, V] bool looked up by prev_tokens [B, T] (fused bit-unpack in Triton)
-    illegal_row = illegal_bitset_lookup(prev_tokens)
+    # illegal_row: [B, T, V] bool looked up by input_ids [B, T] (fused bit-unpack in Triton)
+    illegal_row = illegal_bitset_lookup(input_ids)
     return logits.masked_fill(illegal_row, float("-inf"))
 ```
 

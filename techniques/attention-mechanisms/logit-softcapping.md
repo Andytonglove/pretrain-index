@@ -34,7 +34,7 @@ edges:
   evolved_from: []
 observations:
   - source_label: "Gemma 2 Technical Report (Google DeepMind)"
-    date: "2024-08"
+    date: "2024-07"
     scale:
       params_total: "2B / 9B / 27B"
       tokens: "2T-13T"

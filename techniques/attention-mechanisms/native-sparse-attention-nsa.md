@@ -88,3 +88,4 @@ def nsa_combine(o_cmp, o_slc, o_win, gate_logits):
 
 - Only delivers wall-clock training speedups at **long context (`S >= 16K–64K`)**; at short `4K` sequences, full FlashAttention-3 is simpler and faster.
 - Requires specialized block-sparse Triton/CUDA backward kernels (non-trivial engineering blast radius compared to `sliding-window-and-hybrid-local-global-attention`).
+- **Evidence caveat:** Controlled public results come from a single lab's 27B-A3B MoE run (260B tokens); DeepSeek subsequently superseded NSA with `deepseek-sparse-attention-dsa` and `compressed-hybrid-attention-csa-hca` in later frontier generations.

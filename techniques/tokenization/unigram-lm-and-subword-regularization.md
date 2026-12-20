@@ -33,8 +33,7 @@ edges:
     - glitch-token-detection-and-regex-drift
   conflicts_with:
     - canonical-bpe-logit-masking
-  evolved_from:
-    - bpe-and-vocab-scaling
+  evolved_from: []
 observations:
   - source_label: "Subword Regularization (Kudo, ACL 2018)"
     date: "2018-04"
@@ -108,17 +107,8 @@ def bpe_dropout_encode(word_bytes: bytes, merge_rank: dict[tuple[bytes, bytes], 
         if not active:
             break
         _, best_i = min(active, key=lambda x: x[0])
-        pair = (tokens[best_i], tokens[best_i + 1])
-        # Merge leftmost occurrence of best pair
-        merged, j = [], 0
-        while j < len(tokens):
-            if j + 1 < len(tokens) and (tokens[j], tokens[j + 1]) == pair:
-                merged.append(pair[0] + pair[1])
-                j += 2
-            else:
-                merged.append(tokens[j])
-                j += 1
-        tokens = merged
+        # Merge ONLY the selected surviving occurrence (do not override dropped occurrences)
+        tokens = tokens[:best_i] + [tokens[best_i] + tokens[best_i + 1]] + tokens[best_i + 2 :]
     return tokens
 ```
 

@@ -36,6 +36,17 @@ edges:
   conflicts_with: []
   evolved_from: []
 observations:
+  - source_label: "Distilling the Knowledge in a Neural Network (Hinton et al., 2015)"
+    date: "2015-03"
+    scale:
+      params_total: "Ensembles -> single compact networks (MNIST & speech)"
+      precision: "fp32"
+    outcome: positive
+    metric: "soft_target_generalization"
+    delta: "Formalized temperature-scaled soft-target KL knowledge distillation, transferring dark knowledge from large teacher ensembles into smaller student models"
+    notes: "Foundational precursor to modern LLM online pre-training logit distillation."
+    source_url: "https://arxiv.org/abs/1503.02531"
+    locator: "Section 2-4"
   - source_label: "Gemma 2 Technical Report (Google DeepMind — 2B & 9B Distilled from 27B+)"
     date: "2024-08"
     scale:
@@ -47,19 +58,36 @@ observations:
     notes: "Soft teacher probabilities give the student dense gradient signal over all plausible continuations (dark knowledge) rather than a single noisy one-hot target."
     source_url: "https://arxiv.org/abs/2408.00118"
     locator: "Section 2.2, Table 2"
-  - source_label: "LLM Pruning and Distillation in Practice: Minitron (Muralidharan et al., NVIDIA, NeurIPS 2024)"
-    date: "2024-08"
+  - source_label: "Compact Language Models via Pruning and Knowledge Distillation (Muralidharan et al., NVIDIA, NeurIPS 2024)"
+    date: "2024-07"
     scale:
-      params_total: "15B -> 8B -> 4B & Llama 3.1 8B -> 4B"
+      params_total: "15B -> 8B / 4B"
       tokens: "94B-380B recovery tokens"
       precision: "bf16"
     outcome: positive
     metric: "compute_savings_and_mmlu"
     delta: "Structured width+depth pruning followed by logit-only KL distillation achieved up to 16% higher MMLU and 40x fewer training tokens than pre-training a 4B/8B model from scratch"
     notes: "Key ablation: pure forward-KL logit distillation beat mixing hard CE + KL, and width pruning beat depth pruning for single-axis reduction."
+    source_url: "https://arxiv.org/abs/2407.14679"
+    locator: "Abstract, Section 3-5, Table 1-4"
+  - source_label: "LLM Pruning and Distillation in Practice: The Minitron Approach (Sreenivas et al., NVIDIA, 2024)"
+    date: "2024-08"
+    scale:
+      params_total: "Llama 3.1 8B -> 4B & Mistral NeMo 12B -> 8B"
+      precision: "bf16"
+    outcome: positive
+    metric: "practical_pruning_and_teacher_correction"
+    delta: "Extended Minitron to Llama 3.1 8B -> 4B and Mistral NeMo 12B -> 8B with Teacher Correction and practical width-vs-depth pruning recipes"
+    notes: "Companion follow-up to arXiv:2407.14679 detailing Teacher Correction when recovery data differs from the teacher's original pre-training corpus."
     source_url: "https://arxiv.org/abs/2408.11796"
-    locator: "Section 3-5, Table 1-4"
+    locator: "Abstract & Teacher Correction Section"
 sources:
+  - title: "Distilling the Knowledge in a Neural Network"
+    url: "https://arxiv.org/abs/1503.02531"
+    kind: paper
+  - title: "Compact Language Models via Pruning and Knowledge Distillation"
+    url: "https://arxiv.org/abs/2407.14679"
+    kind: paper
   - title: "LLM Pruning and Distillation in Practice: The Minitron Approach"
     url: "https://arxiv.org/abs/2408.11796"
     kind: paper

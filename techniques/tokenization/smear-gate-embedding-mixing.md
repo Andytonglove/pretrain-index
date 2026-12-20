@@ -36,15 +36,15 @@ edges:
     - bpe-and-vocab-scaling
 observations:
   - source_label: "modded-nanogpt PR #130 (Record #34)"
-    date: "2025"
+    date: "2025-09"
     scale:
       params_total: "124M"
       precision: "bf16"
       hardware: "8xH100"
     outcome: positive
     metric: "steps_to_3_28_val_loss"
-    delta: "-15 steps to reach 3.28 FineWeb validation loss (Record #34)"
-    notes: "Mixes the previous token's embedding into the current position right after wte using a small gate over leading dims and a learned scalar lambda; later adopted in karpathy/nanochat."
+    delta: "-15 steps (152.7s WR, Record #34); author notes ~5 steps when controlling for prior WR's 3.2781 mean loss"
+    notes: "Mixes the previous token's embedding into the current position right after wte using a small gate over the first 12 dims and a learned scalar lambda (~0.07 effective weight); later adopted in karpathy/nanochat."
     source_url: "https://github.com/KellerJordan/modded-nanogpt/pull/130"
     locator: "PR #130 description & benchmark log"
   - source_label: "karpathy/nanochat (gpt.py reference adoption)"

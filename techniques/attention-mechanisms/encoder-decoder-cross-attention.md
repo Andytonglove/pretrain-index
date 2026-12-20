@@ -6,7 +6,7 @@ modalities:
   - text
   - multimodal
   - audio
-era: 2019
+era: 2017
 summary: "Pairs a bidirectional self-attention encoder with an autoregressive causal decoder connected via cross-attention layers (Q from decoder, K/V from encoder states), unlocking full bidirectional prompt conditioning that remains strong for translation, reranking, speech ASR, and multimodal conditioning."
 optimizes:
   - sample-efficiency
@@ -35,8 +35,7 @@ edges:
     - span-corruption-and-ul2-denoising
     - grouped-query-attention
   conflicts_with: []
-  evolved_from:
-    - absolute-sinusoidal-and-learned-pe
+  evolved_from: []
 observations:
   - source_label: "Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer (T5, Raffel et al., 2020)"
     date: "2019-10"

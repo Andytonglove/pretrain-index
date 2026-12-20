@@ -54,7 +54,7 @@ observations:
       precision: "bf16/fp8_comm"
     outcome: positive
     metric: "training_throughput_and_mfu"
-    delta: "1.41M tokens/s (1.88x vs Megatron-LM) on 1,440 NVIDIA Hopper GPUs; MFU 32.48% (dropping to 27.89% when scaling down micro-batches)"
+    delta: "1.41M tokens/s (1.88x vs Megatron-LM) on 1,440 NVIDIA Hopper GPUs; MFU 32.48% (dropping to 27.89% under strong scaling, which reduced the number of micro-batches per pipeline and enlarged pipeline bubbles)"
     notes: "Combines customized per-sublayer parallelism (Attention vs FFN), inter-/intra-operator comm-compute overlap, and FP8 E4M3 comm compression (FP8 all-to-all + FP32 final reduction, FP8 all-gather for backward grads)."
     source_url: "https://arxiv.org/abs/2505.11432"
     locator: "Abstract & Evaluation (v3 Oct 2025)"
@@ -122,7 +122,7 @@ def overlap_moe_dispatch_and_gemm(chunks_q, chunks_scale, expert_w, world_size):
 - **Chunk granularity:** Start with `num_chunks = EP_degree` or `2 * EP_degree` inside an NVLink node; overly tiny chunks increase synchronization barriers and hurt GEMM tile occupancy.
 - **FP8 comm accumulation:** Always perform the post-collective **final reduction in FP32** (never FP8 or BF16), and guard `amax` against zero-token chunks (`clamp(min=1e-12)`).
 - **SM partitioning:** Tune communication vs compute SM split so async copy / P2P waits do not starve Tensor Core waves; on Hopper, pair with `WGMMA` persistent kernels inside `bytedance/flux`.
-- **Micro-batch size:** Keep micro-batch size sufficiently large — MegaScale-MoE reports MFU dropping from `32.48% → 27.89%` when scaling down micro-batches because communication stops being fully hidden behind compute.
+- **Micro-batches per pipeline (strong scaling):** Keep the number of micro-batches per pipeline sufficiently large — MegaScale-MoE reports MFU dropping from `32.48% → 27.89%` under **strong scaling** (increasing GPU count at fixed global batch size), which reduced micro-batches per pipeline and enlarged pipeline bubbles.
 
 ## 100-Step Smoke Test
 
@@ -133,5 +133,5 @@ def overlap_moe_dispatch_and_gemm(chunks_q, chunks_scale, expert_w, world_size):
 ## Tradeoffs, Failure Modes & Scale Behavior
 
 - **FP8 outlier sensitivity:** Extreme activation spikes (common in early steps or layers lacking `qk-norm` / `z-loss`) can saturate per-tensor FP8 `E4M3` scaling during communication; use blockwise scaling or keep sensitive boundary layers in BF16.
-- **Small micro-batch regime:** When pushing context length up and shrinking micro-batch size to 1, intra-operator overlap shrinks and MFU degrades (explicitly measured in MegaScale-MoE: `32.48% → 27.89%`).
+- **Strong-scaling / low micro-batch-count regime:** Increasing GPU count at a fixed global batch size (or shrinking micro-batch count per pipeline) enlarges pipeline bubbles and cuts overlap efficiency (explicitly measured in MegaScale-MoE: `32.48% → 27.89%`).
 - **Kernel portability:** COMET/Flux relies on tuned CUDA/CUTLASS/NVLink primitives — non-NVIDIA accelerators (TPU, Trainium, Ascend) require equivalent platform-native overlapped collectives (`MegaScale XLA` / `Pallas` / `NKI`).

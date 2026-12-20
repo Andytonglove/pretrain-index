@@ -34,8 +34,7 @@ edges:
     - pretraining-checkpoint-merging-and-lmc
     - dense-to-moe-upcycling
   conflicts_with: []
-  evolved_from:
-    - dense-to-moe-upcycling
+  evolved_from: []
 observations:
   - source_label: "Branch-Train-Merge (Li et al., 2022)"
     date: "2022-08"
@@ -103,10 +102,11 @@ def btx_merge_checkpoints(branch_state_dicts: list[dict], ffn_key_markers=("mlp.
     keys = branch_state_dicts[0].keys()
 
     for key in keys:
-        if any(m in key for m in ffn_key_markers):
+        marker = next((m for m in ffn_key_markers if m in key), None)
+        if marker is not None:
             # Place each branch's specialized FFN into its dedicated MoE expert slot
             for e_idx, sd in enumerate(branch_state_dicts):
-                expert_key = key.replace("mlp.", f"moe.experts.{e_idx}.", 1)
+                expert_key = key.replace(marker, f"moe.experts.{e_idx}.", 1)
                 merged[expert_key] = sd[key].clone()
         else:
             # Average attention, norms, embeddings, and lm_head across branches

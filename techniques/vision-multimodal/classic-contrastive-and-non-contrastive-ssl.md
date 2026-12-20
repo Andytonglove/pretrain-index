@@ -172,7 +172,8 @@ class BYOLWrapper(nn.Module):
 @torch.no_grad()
 def sinkhorn_knopp(scores: torch.Tensor, eps: float = 0.05, iters: int = 3) -> torch.Tensor:
     """SwAV balanced soft-assignment solver over [B, K] prototype logits."""
-    Q = torch.exp(scores.float() / eps).T  # [K, B]
+    scaled = scores.float() / eps
+    Q = torch.exp(scaled - scaled.max()).T  # [K, B], max-shifted for overflow safety
     Q /= torch.sum(Q)
     K, B = Q.shape
     for _ in range(iters):

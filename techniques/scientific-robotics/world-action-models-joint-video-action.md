@@ -31,10 +31,10 @@ symptoms_addressed:
   - val-downstream-mismatch
   - slow-convergence
 edges:
-  requires:
+  requires: []
+  synergizes_with:
     - causal-3d-spatiotemporal-vae
     - dit-and-mmdit-adaln-zero
-  synergizes_with:
     - real-time-chunking-async-vla-execution
     - self-forcing-and-causvid-rollout-distillation
     - v-jepa-2-latent-video-world-models

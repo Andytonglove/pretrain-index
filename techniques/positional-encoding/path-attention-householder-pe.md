@@ -71,9 +71,9 @@ At each token `t`, project the hidden state to a unit-normalized reflection vect
 
 Notice that when `beta_t = 0`, `H_t = I` (skip/forget-free pass-through—allowing PaTH to **ignore irrelevant filler tokens** along the path!). When `beta_t = 2`, `H_t` is an exact orthogonal Householder reflection (eigenvalues `-1` and `+1`, preserving norms perfectly without vanishing/exploding!).
 
-The pairwise logit between query `i` and key `j` (`j <= i`) is:
+The pairwise logit between query `i` and key `j` (`j <= i`) uses the non-commutative ordered product `H_i H_{i-1} ... H_{j+1}`:
 
-`z_{i,j} = q_i^T ( prod_{t=j+1}^{i} H_t ) k_j / sqrt(d)`
+`z_{i,j} = q_i^T ( H_i H_{i-1} ... H_{j+1} ) k_j / sqrt(d)`
 
 In a naive implementation this takes `O(L^2 d^2)`. Using the **compact WY representation** of Householder products inside FlashAttention-style chunks (chunk size `C = 64`), the intra-chunk and inter-chunk products execute via dense matrix multiplies on Tensor Cores!
 
@@ -120,7 +120,7 @@ def path_attention_ref(
 - **Strictly require `beta_t in [0, 2]` and `||w_t||_2 = 1`:** If `||w_t||` is unnormalized or `beta_t > 2`, the product `prod H_t` has eigenvalues `|lambda| > 1` and **explodes exponentially** with sequence length! Use `F.normalize(w.float())` and `2.0 * torch.sigmoid(...)`.
 - **Initialization for RoPE uptraining:** Initializing `W_beta` bias negative (`beta_t ~ 0`) turns `H_t -> I` at step 0, allowing safe continued pre-training from a pretrained RoPE/NoPE model without shocking logits.
 - **No off-the-shelf FlashAttention path:** Without the chunkwise WY Triton kernel, PaTH is orders of magnitude slower than standard FlashAttention; always validate kernel parity against the reference loop above on short sequences (`T = 128`).
-- **FP32 WY accumulation:** Computing the triangular matrix inverse `(I + tril(W W^T, -1))^{-1}` in BF16 loses precision rapidly when `beta_t -> 2` across a chunk; keep the WY solve in FP32.
+- **FP32 WY accumulation:** Computing the UT/WY triangular matrix factor `(I + strict_tril(diag(beta) W W^T))^{-1} diag(beta)` (equivalently `(diag(1 / beta) + strict_tril(W W^T))^{-1}` for `beta_t > 0`) in BF16 loses precision rapidly when `beta_t -> 2` across a chunk; keep the WY solve in FP32 and preserve the `beta` factor so `beta_t = 0` reduces cleanly to the identity `I`.
 - **Self-token boundary (`j = i`):** The product runs from `t = j + 1` to `i` (empty product `= I` at `j = i`), NOT `t = j` to `i`! Off-by-one errors break identity retrieval on immediate neighbors.
 
 ## Knobs & Hyperparameters

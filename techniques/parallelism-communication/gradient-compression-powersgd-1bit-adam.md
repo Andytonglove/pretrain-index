@@ -107,7 +107,9 @@ def powersgd_allreduce_2d(grad: torch.Tensor, err_buf: torch.Tensor, prev_q: tor
     # 3. Reconstruct synchronized low-rank gradient & store local error residual
     approx = p @ q.T
     err_buf.copy_(m - approx)
-    prev_q.copy_(q)
+    # Orthonormalize warm-started Q to prevent scale drift/overflow (especially in FP16)
+    q_orth, _ = torch.linalg.qr(q, mode="reduced")
+    prev_q.copy_(q_orth)
     return approx
 ```
 

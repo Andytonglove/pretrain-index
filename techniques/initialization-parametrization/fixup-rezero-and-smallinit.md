@@ -77,7 +77,7 @@ observations:
       precision: "fp32"
     outcome: positive
     metric: "warmup_free_training"
-    delta: "Scaled Transformer Q/K/V/O/FFN weights by (9N)^(-1/4) (encoder) and (9N)^(-1/4) / (0.67 * N^(-1/4)) rules so deep Transformers train stably without LR warmup or LayerNorm"
+    delta: "Scaled encoder projection weights by 0.67 * N^(-1/4) and input embeddings plus decoder projection weights by (9N)^(-1/4) so deep Transformers train stably without LR warmup or LayerNorm"
     notes: "Directly inspired Microsoft's DeepNorm scaling constants."
     source_url: "https://proceedings.mlr.press/v119/huang20f.html"
     locator: "Section 3-4"
@@ -129,7 +129,7 @@ Between 2019 and 2020, deep Transformers routinely exploded at step 0 without de
 All five techniques enforce one core invariant at step 0: **the Jacobian of the entire residual stack stays close to the identity matrix (`d x_L / d x_0 ≈ I`), and the expected norm of every block's initial update `||F_l(x_l)||` shrinks with depth `L` so cumulative growth stays `O(1)`**.
 
 - **ReZero:** Adds one learnable scalar `alpha_l = 0` per sub-layer: `x = x + alpha_l * F_l(x)`. Trivial to implement, direct ancestor of `layerscale-cait` (`gamma` per channel initialized to `1e-5`) and DiT's `AdaLN-Zero`.
-- **T-Fixup:** Shrinks initialization std of attention value/output projections (`W_V, W_O`) and MLP weights (`W_1, W_2`) by `(9 * N)^(-1/4)` (for decoder-only/encoder blocks of depth `N`) while keeping `W_Q, W_K` scaled consistently—ensuring Adam step updates remain `O(1)` total across depth at step 0.
+- **T-Fixup:** For an encoder-decoder stack of depth `N` (Huang et al., ICML 2020), scales encoder projection weights (`W_V, W_O, W_1, W_2`) by `0.67 * N^(-1/4)` and scales input embeddings plus decoder projection weights (`W_V, W_O, W_1, W_2`) by `(9N)^(-1/4)`—ensuring Adam step updates remain `O(1)` total across depth at step 0. (In decoder-only stacks, apply `(9N)^(-1/4)` consistently to `embed` and `V, O, FFN` weights.)
 - **Fixup / SmallInit:** Scales branch weights down analytically by depth (`Fixup`) or initializes embedding/linear projections smaller than standard Xavier (`SmallInit`: `sqrt(2 / (5d))`).
 
 ```python
@@ -151,12 +151,13 @@ class ReZeroResidual(nn.Module):
 
 @torch.no_grad()
 def apply_t_fixup_init_(blocks: nn.ModuleList, embed: nn.Embedding | None = None):
-    """T-Fixup style decoder-depth scaling on V, O, and FFN weights (no LayerNorm / no warmup)."""
+    """T-Fixup style decoder-depth scaling on embeddings, V, O, and FFN weights (no LayerNorm / no warmup)."""
     n_layers = len(blocks)
     scale = (9.0 * max(1, n_layers)) ** -0.25
     if embed is not None:
         d = embed.embedding_dim
         nn.init.normal_(embed.weight, mean=0.0, std=d ** -0.5)
+        embed.weight.mul_(scale)
     for block in blocks:
         for attr in ("v_proj", "o_proj", "w_gate", "w_up", "w_down", "fc_in", "fc_out"):
             layer = getattr(block, attr, None)
@@ -170,14 +171,14 @@ def apply_t_fixup_init_(blocks: nn.ModuleList, embed: nn.Embedding | None = None
 - **Step-0 stability != Trillion-token stability:** Fixup, ReZero, and T-Fixup brilliantly stabilize *initialization*—but without online normalization (`RMSNorm`, `QK-Norm`, `Sandwich-LN`) or hyperspherical constraints (`nGPT`), activations and attention logits still drift unchecked over hundreds of billions of AdamW steps! Today, these ideas live on *inside* normalized models (`gpt2` residual init, `layerscale-cait`, `AdaLN-Zero`, `deepnorm`).
 - **Weight decay kills `ReZero.alpha`:** Just like `layerscale-cait`, exclude `alpha` from decoupled weight decay—otherwise decay constantly pulls every sub-layer gate back toward `0`.
 - **Zero-init inner dead step (`ReZero`):** When `alpha = 0.0`, on step 0 the gradients of all weights *inside* `F_l` are strictly `0.0` (only `alpha.grad` is non-zero). On step 1, `alpha` moves off zero and normal learning begins. Do NOT interpret zero step-0 gradients inside `F_l` as a broken backward graph!
-- **T-Fixup encoder vs encoder-decoder scaling:** The exact exponents `(9N)^(-1/4)` vs `(4N)^(-1/4)` and `(0.67 * N^(-1/4))` differ between encoder-only, decoder-only, and full encoder-decoder stacks—always double-check your stack topology before copying a constant.
+- **T-Fixup encoder vs encoder-decoder scaling:** For an `N`-layer encoder-decoder Transformer (Huang et al., ICML 2020), encoder projection weights use `0.67 * N^(-1/4)` while input embeddings and decoder projection weights use `(9N)^(-1/4)` (decoder-only stacks follow the `(9N)^(-1/4)` rule). Always double-check your stack topology before copying a constant.
 
 ## Knobs & Hyperparameters
 
 | Knob | Safe Default | Range / Notes | Effect |
 | --- | --- | --- | --- |
 | `ReZero alpha_init` | `0.0` | Scalar per sub-layer | Exact identity at step 0 |
-| `T-Fixup scale` | `(9 * N)^(-1/4)` | Decoder/encoder depth `N` | Keeps total Adam update `O(1)` |
+| `T-Fixup scale` | `(9 * N)^(-1/4)` (dec/embed) / `0.67 * N^(-1/4)` (enc) | Stack depth `N` | Keeps total Adam update `O(1)` |
 | `SmallInit std` | `sqrt(2 / (5 * d))` | Width `d` | Prevents early attention saturation |
 | `weight_decay` on `alpha` | `0.0` | Strictly exclude | Prevents gating blocks shut |
 

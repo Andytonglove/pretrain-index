@@ -28,8 +28,7 @@ symptoms_addressed:
   - late-stage-plateau
   - val-downstream-mismatch
 edges:
-  requires:
-    - peer-product-key-million-experts
+  requires: []
   synergizes_with:
     - pre-ln-rmsnorm
     - qk-norm
@@ -96,16 +95,18 @@ import torch.nn.functional as F
 class UltraMemBlockRef(nn.Module):
     """Conceptual TDQKR + Implicit Value Expansion memory layer."""
 
-    def __init__(self, d_model: int, d_mem: int = 256, n_sub: int = 256, top_k: int = 8, n_virt: int = 4):
+    def __init__(self, d_model: int, d_mem: int = 256, n_sub: int = 256, top_k: int = 8, tucker_rank: int = 2):
         super().__init__()
         self.n_sub = n_sub
         self.top_k = top_k
-        self.n_virt = n_virt
+        self.tucker_rank = tucker_rank
         self.q_proj = nn.Linear(d_model, d_mem * 2, bias=False)
-        self.q_norm = nn.LayerNorm(d_mem * 2)
-        self.k1 = nn.Parameter(torch.randn(n_sub, d_mem) * (d_mem ** -0.5))
-        self.k2 = nn.Parameter(torch.randn(n_sub, d_mem) * (d_mem ** -0.5))
-        # Tucker core coupling the two sub-key spaces (simplified rank-1 scalar matrix example)
+        self.q1_norm = nn.LayerNorm(d_mem)
+        self.q2_norm = nn.LayerNorm(d_mem)
+        # Split keys per Tucker rank component so TDQKR couples both sub-key spaces via core C
+        self.k1 = nn.Parameter(torch.randn(tucker_rank, n_sub, d_mem) * (d_mem ** -0.5))
+        self.k2 = nn.Parameter(torch.randn(tucker_rank, n_sub, d_mem) * (d_mem ** -0.5))
+        self.tucker_core = nn.Parameter(torch.eye(tucker_rank))
         self.values = nn.Embedding(n_sub * n_sub, d_mem)
         # Shared value-expansion projections (IVE) increase effective capacity cheaply
         self.value_expand = nn.Linear(d_mem, d_model, bias=False)
@@ -113,13 +114,20 @@ class UltraMemBlockRef(nn.Module):
         nn.init.normal_(self.values.weight, std=0.02)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        b, t, _ = x.shape
-        q1, q2 = self.q_norm(self.q_proj(x)).chunk(2, dim=-1)
-        s1, s2 = q1 @ self.k1.T, q2 @ self.k2.T
-        v1, i1 = torch.topk(s1, k=self.top_k, dim=-1)
-        v2, i2 = torch.topk(s2, k=self.top_k, dim=-1)
-
-        cand_s = (v1.unsqueeze(-1) + v2.unsqueeze(-2)).flatten(-2)
+        q1, q2 = self.q_proj(x).chunk(2, dim=-1)
+        q1, q2 = self.q1_norm(q1), self.q2_norm(q2)
+        # Per-rank sub-key scores: [..., R, n_sub]
+        s1 = torch.einsum("...d,rnd->...rn", q1, self.k1)
+        s2 = torch.einsum("...d,rnd->...rn", q2, self.k2)
+        # Shortlist top_k candidates per sub-key using marginal max scores, then apply Tucker core
+        _, i1 = torch.topk(s1.mean(dim=-2), k=self.top_k, dim=-1)  # [..., top_k]
+        _, i2 = torch.topk(s2.mean(dim=-2), k=self.top_k, dim=-1)  # [..., top_k]
+        gather_i1 = i1.unsqueeze(-2).expand(*i1.shape[:-1], self.tucker_rank, self.top_k)
+        gather_i2 = i2.unsqueeze(-2).expand(*i2.shape[:-1], self.tucker_rank, self.top_k)
+        v1 = s1.gather(-1, gather_i1)  # [..., R, top_k]
+        v2 = s2.gather(-1, gather_i2)  # [..., R, top_k]
+        # Tucker-decomposed interaction: sum_{a,b} C_{a,b} * v1_a[i] * v2_b[j]
+        cand_s = torch.einsum("...ai,ab,...bj->...ij", v1, self.tucker_core, v2).flatten(-2)
         cand_i = (i1.unsqueeze(-1) * self.n_sub + i2.unsqueeze(-2)).flatten(-2)
         scores, sel = torch.topk(cand_s, k=self.top_k, dim=-1)
         idx = cand_i.gather(-1, sel)

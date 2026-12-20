@@ -5,7 +5,7 @@ category: tokenization
 modalities:
   - text
   - multimodal
-era: 2025
+era: 2026
 summary: "Practitioner techniques optimizing the two massive V × d vocabulary tables: sharing embeddings early and untying lm_head at ~2/3 of training for free capacity specialization, plus updating only batch-touched embedding rows sparsely to slash AdamW bandwidth and inter-GPU All-Reduce traffic."
 optimizes:
   - systems-throughput

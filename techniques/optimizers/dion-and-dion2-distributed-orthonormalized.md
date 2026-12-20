@@ -28,8 +28,7 @@ symptoms_addressed:
   - low-mfu
   - slow-convergence
 edges:
-  requires:
-    - muon-optimizer
+  requires: []
   synergizes_with:
     - zero-fsdp-sharding
     - tensor-sequence-parallelism
@@ -64,7 +63,7 @@ assumptions:
   relies_on:
     - "Hidden 2D linear layers are optimized with Dion/Dion2 while embeddings, LM head, norms, and 1D parameters remain on AdamW/Lion."
     - "Distributed error-feedback buffer is persisted cleanly inside checkpoints for exact resumption."
-  why_it_stalled: "Dion's power-iteration path remains the only variant in `microsoft/dion` supporting simultaneous FSDP2+TP, while the unpublished Dion2 draft was formally superseded in August 2026 by `dion3-nordion2-full-stack-orthogonal` (`arXiv:2608.11612`), which adds NorMuon row normalization, FP16 restarted Gram Newton-Schulz, CuteDSL symmetric kernels, and megabatching."
+  why_it_stalled: "Dion's power-iteration path remains the only variant in `microsoft/dion` supporting simultaneous FSDP2+TP, while the Dion2 preprint (`arXiv:2512.16928`) was formally superseded in August 2026 by `dion3-nordion2-full-stack-orthogonal` (`arXiv:2608.11612`), which adds NorMuon row normalization, FP16 restarted Gram Newton-Schulz, CuteDSL symmetric kernels, and megabatching."
 sources:
   - title: "Dion: Distributed Orthonormalized Updates"
     url: "https://arxiv.org/abs/2504.05295"
@@ -118,7 +117,7 @@ def dion2_submatrix_update(
     sub = M[idx]                   # [k, n] — shrunken matrix entering Newton-Schulz!
     orth = newton_schulz_fn(sub)   # [k, n] orthonormalized submatrix
     # Error feedback: keep residual information, decay selected slice by mu
-    M[idx].mul_(mu)
+    M[idx] = M[idx] * mu
     update = torch.zeros_like(M)
     update[idx] = orth
     return update

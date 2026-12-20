@@ -16,8 +16,6 @@ optimizes:
 evidence_tier: T1_replicated_ablation
 aliases:
   - I-JEPA
-  - V-JEPA
-  - V-JEPA 2
   - Joint-Embedding Predictive Architecture
 scale_regimes:
   - small-mid
@@ -70,6 +68,8 @@ sources:
 ---
 
 ## Mechanism
+
+*(For the full video-scale architecture, V-JEPA 2-AC robotics planning, and V-JEPA 2.1 dense/deep supervision details, see `v-jepa-2-latent-video-world-models`.)*
 
 Generative pixel models (`masked-autoencoders-mae`, pixel video diffusion) must predict exact grass-blade jitter and camera sensor noise—information irrelevant to physical understanding or planning. **JEPA** predicts missing blocks **strictly in abstract representation space**:
 1. **Context Encoder `f_θ`:** Encodes only the visible context patches `x_ctx`.

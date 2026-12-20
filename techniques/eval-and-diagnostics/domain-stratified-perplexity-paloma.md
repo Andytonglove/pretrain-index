@@ -9,7 +9,7 @@ summary: "Evaluates pre-training checkpoints across 500+ fine-grained language, 
 optimizes:
   - sample-efficiency
   - downstream-inference
-evidence_tier: T1_replicated_ablation
+evidence_tier: T2_single_ablation
 aliases:
   - Paloma
   - Stratified Perplexity
@@ -27,15 +27,14 @@ symptoms_addressed:
   - val-downstream-mismatch
   - late-stage-plateau
 edges:
-  requires:
-    - bpb-and-scaling-ladder-evals
+  requires: []
   synergizes_with:
+    - bpb-and-scaling-ladder-evals
     - midrun-branching-annealing-ab-eval
     - automated-domain-mixing-doremi-regmix
     - benchmark-decontamination-and-canary-probes
   conflicts_with: []
-  evolved_from:
-    - bpb-and-scaling-ladder-evals
+  evolved_from: []
 observations:
   - source_label: "Paloma (Magnusson et al., AI2, 2023 / ICML 2024)"
     date: "2023-12"

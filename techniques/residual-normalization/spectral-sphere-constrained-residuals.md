@@ -27,12 +27,11 @@ symptoms_addressed:
   - grad-norm-explosion
   - logit-explosion
 edges:
-  requires:
-    - hyper-connections-mhc
-    - muon-optimizer
+  requires: []
   synergizes_with:
     - mup-and-completep
     - gated-attention
+    - muon-optimizer
   conflicts_with: []
   evolved_from:
     - hyper-connections-mhc
@@ -72,15 +71,13 @@ Modern stability stacks patch divergence with separate local band-aids (`qk-norm
 ```python
 import torch
 
-def spectral_sphere_project(M: torch.Tensor, power_iters: int = 3, eps: float = 1e-8) -> torch.Tensor:
+def spectral_sphere_project(M: torch.Tensor) -> torch.Tensor:
     # Projects a small n x n residual mixing matrix M onto the spectral unit ball ||M||_2 <= 1
     # (Unlike Birkhoff/Sinkhorn, permits negative off-diagonal cancellation between streams!)
-    u = torch.ones(M.shape[:-1] + (1,), device=M.device, dtype=torch.float32)
+    # Use exact spectral norm for tiny stream-mixing matrices (e.g. n = 4) because constant
+    # power-iteration seeds like `ones` lie in the null space of signed difference matrices (M @ 1 = 0).
     M_f = M.float()
-    for _ in range(power_iters):
-        v = torch.nn.functional.normalize(M_f.transpose(-2, -1) @ u, dim=-2, eps=eps)
-        u = torch.nn.functional.normalize(M_f @ v, dim=-2, eps=eps)
-    sigma_max = (u.transpose(-2, -1) @ M_f @ v).squeeze(-1).squeeze(-1).abs()
+    sigma_max = torch.linalg.matrix_norm(M_f, ord=2)
     scale = torch.clamp(sigma_max, min=1.0).unsqueeze(-1).unsqueeze(-1)
     return (M_f / scale).to(M.dtype)
 ```

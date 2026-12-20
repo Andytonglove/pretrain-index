@@ -93,7 +93,11 @@ Four core architectural innovations define FA4:
 
 ```python
 def fa4_conditional_online_softmax_step(s_tile, m_prev, l_prev, o_acc, v_tile, tau: float = 0.0):
-    """Conceptual FA4 conditional rescaling + FMA-friendly exp2 online softmax."""
+    """Conceptual FA4 conditional rescaling + FMA-friendly exp2 online softmax.
+
+    Note: `s_tile` (and `m_prev`, `tau`) must already be pre-scaled by `(1 / sqrt(head_dim)) * log2(e)`
+    so `exp2(s_tile - m_eff)` matches `exp((q @ k^T) / sqrt(head_dim) - m_eff_ln)`.
+    """
     m_tile = s_tile.max(dim=-1, keepdim=True)
     m_new = torch.maximum(m_prev, m_tile)
 

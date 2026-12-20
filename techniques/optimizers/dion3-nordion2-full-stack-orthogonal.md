@@ -30,8 +30,7 @@ symptoms_addressed:
   - low-mfu
   - slow-convergence
 edges:
-  requires:
-    - muon-optimizer
+  requires: []
   synergizes_with:
     - zero-fsdp-sharding
     - muon-rms-matching-and-split-qkv
@@ -97,7 +96,7 @@ sources:
 
 ## Problem & Motivation
 
-Standard `muon-optimizer` and `polar-express-and-normuon` require cubic-time (`O(n² m)`) dense Newton-Schulz iterations over full 2D parameter matrices at every step — consuming anywhere from `1%` to `17%` of total training wall time depending on architecture, aspect ratio, and FSDP shard communication. Earlier `dion-and-dion2-distributed-orthonormalized` addressed the algorithmic side (low-rank power iteration in Dion; fractional row selection in the unpublished Dion2 draft), but still left major FLOP, kernel-symmetry, numerical-precision, and distributed all-to-all overheads on the table.
+Standard `muon-optimizer` and `polar-express-and-normuon` require cubic-time (`O(n² m)`) dense Newton-Schulz iterations over full 2D parameter matrices at every step — consuming anywhere from `1%` to `17%` of total training wall time depending on architecture, aspect ratio, and FSDP shard communication. Earlier `dion-and-dion2-distributed-orthonormalized` addressed the algorithmic side (low-rank power iteration in Dion; fractional row selection in the Dion2 preprint, `arXiv:2512.16928`), but still left major FLOP, kernel-symmetry, numerical-precision, and distributed all-to-all overheads on the table.
 
 **Dion3** — implemented and aliased in `microsoft/dion` as **`NorDion2`** (`Dion3 is NorDion2`, `algorithm="nordion2"`) — attacks Muon's overhead across **all four layers of the stack**: algorithm, precision/numerics, GPU kernels, and distributed communication.
 
@@ -120,12 +119,13 @@ This requires only **two rectangular GEMMs** ($X X^\top$ at the start and $Q_T X
 Because $R_t$, $Z_t$, and $Q_t$ are symmetric $n \times n$ matrices, Dion3 ships custom **CuteDSL** kernels (`nvidia-cutlass-dsl==4.5.2`) for $A B$ and $\alpha A B + \beta C$ that compute only the **lower triangle** and mirror to the upper triangle, cutting symmetric GEMM FLOPs roughly in half. Combined with Gram NS, this yields a **1.5×+ free-lunch speedup** on dense Transformers and **2.0× on high-aspect-ratio ($\alpha=8$) MoEs and Gemma** with zero trajectory change.
 
 ### 3. Fractional Top-ℓ₁ Selection + NorMuon Per-Neuron Normalization + Error Feedback
-Formally superseding the unpublished Dion2 report, the Dion3 (`NorDion2`) update rule selects only a fraction $f \in (0, 1]$ (recommended `f = 1/4` or `1/8`) of rows/columns of the momentum buffer $M$ (aligned to the FSDP-sharded dimension) by largest $\ell_1$ norm, runs Gram NS only on the $k \times m$ submatrix, applies **NorMuon's row-wise 2nd-moment normalization** with Frobenius-norm preservation, updates only those selected rows of $W$, and decays only those selected rows of $M$ by $\mu$ (preserving unselected gradients via error feedback).
+Formally superseding the Dion2 preprint (`arXiv:2512.16928`), the Dion3 (`NorDion2`) update rule selects only a fraction $f \in (0, 1]$ (recommended `f = 1/4` or `1/8`) of rows/columns of the momentum buffer $M$ (aligned to the FSDP-sharded dimension) by largest $\ell_1$ norm, runs Gram NS only on the $k \times m$ submatrix, applies **NorMuon's row-wise 2nd-moment normalization** with Frobenius-norm preservation, updates only those selected rows of $W$, and decays only those selected rows of $M$ by $\mu$ (preserving unselected gradients via error feedback).
 
 ### 4. Shape-Grouped Megabatched FSDP2 Communication
 Rather than running all-to-all collectives on mini-batches of size `shard_count`, Dion3 packs all same-shape matrices across layers into a **single megabatch** per all-to-all collective, amortizing launch latency and improving NIC utilization (`-35%` optimizer step time on 1B/8-shard FSDP2).
 
 ```python
+import math
 import torch
 
 def stabilized_gram_ns_fp16(X: torch.Tensor, coeffs: list[tuple[float, float, float]], eps: float = 1e-7):
@@ -153,20 +153,21 @@ def stabilized_gram_ns_fp16(X: torch.Tensor, coeffs: list[tuple[float, float, fl
 def dion3_nordion2_step(W, G, M, v_row, coeffs, lr=0.02, f=0.25, mu=0.9, beta2=0.95, wd=0.01, eps=1e-8):
     """Clean-room sketch of Algorithm 4 (Dion3 / NorDion2 single-matrix update)."""
     M.add_(G)
-    k = max(1, int((M.shape[0] * f) + 0.999999))
+    k = max(1, math.ceil(M.shape[0] * f))
     idx = torch.topk(M.abs().sum(dim=1), k=k, largest=True).indices
     O = stabilized_gram_ns_fp16(M[idx], coeffs).to(M.dtype)      # [k, m] orthogonal submatrix
 
-    # NorMuon per-neuron (row-wise) adaptive normalization with Frobenius norm preservation
-    row_mean_sq = (O * O).mean(dim=1)
+    # NorMuon per-neuron (row-wise) adaptive normalization in FP32 with Frobenius norm preservation
+    O_f = O.float()
+    row_mean_sq = (O_f * O_f).mean(dim=1)
     v_row[idx] = beta2 * v_row[idx] + (1.0 - beta2) * row_mean_sq
-    O_hat = O / (v_row[idx].sqrt().unsqueeze(1) + eps)
-    O_hat = O_hat * (O.norm() / (O_hat.norm() + eps))
+    O_hat = O_f * torch.rsqrt(v_row[idx].unsqueeze(1) + eps)
+    O_hat = (O_hat * (O_f.norm() / (O_hat.norm() + eps))).to(W.dtype)
 
     if wd > 0:
-        W.mul_(1.0 - lr * wd)
-    W[idx].add_(O_hat, alpha=-lr)
-    M[idx].mul_(mu)                                               # error feedback on selected rows only
+        W.mul_(1.0 - lr * wd)  # Applied to all rows of W (Alg. 4, arXiv:2608.11612)
+    W[idx] = W[idx] - lr * O_hat
+    M[idx] = M[idx] * mu                                          # error feedback on selected rows only
 ```
 
 ## Practitioner Gotchas & Code-vs-Paper Divergences

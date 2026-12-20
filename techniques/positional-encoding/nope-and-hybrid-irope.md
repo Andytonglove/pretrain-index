@@ -45,10 +45,23 @@ observations:
     notes: "Later production models (SmolLM3 3B, Llama 4 Scout/Maverick, Nemotron-H) adopted hybrid RoPE/NoPE (iRoPE) because pure NoPE can slightly trail RoPE on short-context retrieval unless paired with local RoPE or SSM layers."
     source_url: "https://doi.org/10.52202/075280-1082"
     locator: "Section 3-5, Table 1-2"
+  - source_label: "Llama 4 Multimodal Intelligence Blog (Meta AI, 2025)"
+    date: "2025-04"
+    scale:
+      params_total: "109B-400B MoE (Scout/Maverick)"
+      seq_len: "1M-10M"
+    outcome: positive
+    metric: "frontier_long_context_production_adoption"
+    delta: "Adopted interleaved RoPE/NoPE (iRoPE) with chunked attention and inference-time temperature scaling on NoPE global layers to support 1M-10M contexts"
+    source_url: "https://ai.meta.com/blog/llama-4-multimodal-intelligence/"
+    locator: "Architecture / iRoPE section"
 sources:
   - title: "The Impact of Positional Encoding on Length Generalization in Transformers"
     url: "https://doi.org/10.52202/075280-1082"
     kind: paper
+  - title: "The Llama 4 herd: The beginning of a new era of natively multimodal AI innovation"
+    url: "https://ai.meta.com/blog/llama-4-multimodal-intelligence/"
+    kind: blog
 ---
 
 ## Mechanism

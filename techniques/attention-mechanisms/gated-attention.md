@@ -36,7 +36,7 @@ edges:
     - rope-and-context-extension
   conflicts_with: []
   evolved_from:
-    - grouped-query-attention
+    - swiglu-and-gated-ffns
 observations:
   - source_label: "Gated Attention for LLMs (Qiu et al., Qwen / NeurIPS 2025 Best Paper)"
     date: "2025-05"
@@ -59,7 +59,7 @@ observations:
     outcome: positive
     metric: "wall_clock_to_3.28_val_loss"
     delta: "Adopted sparse attention gating directly in speedrun records to accelerate convergence"
-    notes: "Confirms gains hold even at 124M speedrun scale as well as 15B/3.5T production scale."
+    notes: "Confirms gains hold even at 124M speedrun scale as well as 15B/3.5T production scale. Note: modded-nanogpt PR #317 (2026-05-28) later removed sparse attention gates alongside XSA lowering improvements (-2.17s WR)."
     source_url: "https://github.com/KellerJordan/modded-nanogpt"
     locator: "README techniques list"
 sources:

@@ -33,8 +33,7 @@ edges:
     - sequence-length-curriculum
     - rope-and-context-extension
     - repository-level-code-packing-toposort
-  conflicts_with:
-    - document-packing-intra-doc-masking
+  conflicts_with: []
   evolved_from: []
 observations:
   - source_label: "In-context Pretraining: Language Modeling Beyond Document Boundaries (Shi et al., ICLR 2024)"
@@ -64,7 +63,7 @@ sources:
 
 During pre-training, unrelated documents are concatenated end-to-end into fixed-length context blocks (`8K–128K`). Under naive cross-document attention, random neighbors act as pure distraction noise, which motivated strict intra-document attention masking (`document-packing-intra-doc-masking`). However, strict per-document isolation prevents the model from ever practicing **multi-document reading, cross-referencing, retrieval-augmented generation (RAG), and in-context learning** across distinct document boundaries during base pre-training.
 
-**In-Context Pretraining (ICPT)** turns document boundaries into a feature: it packs semantically related *non-duplicate* documents into coherent sequences using dense embedding nearest neighbors.
+**In-Context Pretraining (ICP)** turns document boundaries into a feature: it packs semantically related *non-duplicate* documents into coherent sequences using dense embedding nearest neighbors.
 
 ## Mechanism & Clean-Room Architecture
 

@@ -28,9 +28,9 @@ symptoms_addressed:
   - slow-convergence
   - val-downstream-mismatch
 edges:
-  requires:
-    - causal-3d-spatiotemporal-vae
+  requires: []
   synergizes_with:
+    - causal-3d-spatiotemporal-vae
     - diffusion-forcing-and-causal-world-rollout
     - jepa-latent-predictive-pretraining
     - cross-embodiment-robotics-pretraining

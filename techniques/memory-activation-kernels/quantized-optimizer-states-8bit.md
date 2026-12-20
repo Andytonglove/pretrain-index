@@ -28,7 +28,8 @@ edges:
     - adamw-decoupled
   synergizes_with:
     - zero-fsdp-sharding
-  conflicts_with: []
+  conflicts_with:
+    - coat-fp8-optimizer-activation-compression
   evolved_from:
     - adamw-decoupled
 observations:

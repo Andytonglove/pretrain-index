@@ -34,7 +34,9 @@ edges:
   synergizes_with:
     - fused-chunked-cross-entropy
     - bpb-and-scaling-ladder-evals
-  conflicts_with: []
+  conflicts_with:
+    - byte-latent-and-dynamic-patching
+    - genomics-long-context-dna-pretraining
   evolved_from: []
 observations:
   - source_label: "Scaling Laws with Vocabulary (Tao et al., NeurIPS 2024)"
@@ -44,7 +46,7 @@ observations:
       precision: "bf16"
     outcome: positive
     metric: "isoflop_bytes_per_token_and_loss"
-    delta: "Proved optimal vocabulary size grows sub-linearly with compute (N_nv^0.83 vs N_v^0.78), showing older 32K vocabs (Llama 2) were severely under-sized for 7B-70B models"
+    delta: "Optimal vocabulary parameters scale as a sub-linear power law of non-vocabulary parameters (N_v^opt ∝ N_nv^γ with γ ≈ 0.83 < 1), showing older 32K vocabs were severely under-sized (e.g., predicting >=216K for Llama 2 70B vs 32K; raising 3B vocab from 32K to 43K at 2.3e21 FLOPs lifted ARC-Challenge 29.1 -> 32.0)"
     notes: "Larger vocabularies shorten sequence lengths (fewer attention FLOPs and decode steps per document) while improving multilingual and code fertility."
     source_url: "https://doi.org/10.52202/079017-3626"
     locator: "Section 3-5, Figure 1-4"
@@ -61,6 +63,9 @@ observations:
     source_url: "https://arxiv.org/abs/2407.21783"
     locator: "Section 3.2"
 sources:
+  - title: "Neural Machine Translation of Rare Words with Subword Units"
+    url: "https://arxiv.org/abs/1508.07909"
+    kind: paper
   - title: "Scaling Laws with Vocabulary: Larger Models Deserve Larger Vocabularies"
     url: "https://doi.org/10.52202/079017-3626"
     kind: paper

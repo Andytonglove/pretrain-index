@@ -94,4 +94,4 @@ def resolve_resume_step(ckpt_step: int, skip_batches: int = 0) -> int:
 
 ## Tradeoffs, Failure Modes & Scale Behavior
 
-- **Emergency bandage, NOT a cure:** Modern 2024–2026 architectures (`qk-norm`, `z-loss`, `adam-beta2-095-eps-tuning`, `adaptive-grad-clipping-zclip`, `qk-clip-muonclip`) eliminate 95%+ of the spikes that plagued 2022 PaLM/OPT runs (DeepSeek-V3 and Kimi K2 both reported **zero** irrecoverable loss spikes across `14.8T–15.5T` tokens!). Still keep rollback+skip wired into your cluster runner as an operational seatbelt.
+- **Emergency bandage, NOT a cure:** Modern 2024–2026 architectures (`qk-norm`, `z-loss`, `adam-beta2-095-eps-tuning`, `adaptive-grad-clipping-zclip`, `qk-clip-muonclip`) eliminate the vast majority of the spikes that plagued 2022 PaLM/OPT runs (DeepSeek-V3 and Kimi K2 both reported **zero** irrecoverable loss spikes across `14.8T–15.5T` tokens!). Still keep rollback+skip wired into your cluster runner as an operational seatbelt.

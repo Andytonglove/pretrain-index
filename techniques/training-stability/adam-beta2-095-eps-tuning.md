@@ -31,18 +31,30 @@ edges:
   conflicts_with: []
   evolved_from: []
 observations:
-  - source_label: "2 OLMo 2 Furious / Llama 3 / GPT-3 Frontier Practice"
+  - source_label: "2 OLMo 2 Furious (AdamW beta2=0.95 Stability Practice)"
     date: "2025-01"
     scale:
-      params_total: "7B-405B"
-      tokens: "4T-15T"
+      params_total: "7B-32B"
+      tokens: "4T-6T"
       precision: "bf16"
     outcome: positive
     metric: "spike_recovery"
-    delta: "Widely adopted universal default (beta1=0.9, beta2=0.95, eps=1e-8) across GPT-3, Chinchilla, Llama 1-3, DeepSeek-V3, and OLMo 2"
-    notes: "Tagged T4 practitioner lore because exact controlled beta2=0.95 vs 0.999 multi-trillion ablations are rarely isolated in public reports, though small-scale studies (e.g. OLMo 2 / Wortsman et al.) confirm faster spike damping."
+    delta: "Used beta1=0.9, beta2=0.95, eps=1e-8 across OLMo 2 runs; the same setting is widely adopted in DeepSeek-V3 and other frontier LLMs"
+    notes: "Tagged T4 practitioner lore because exact controlled beta2=0.95 vs 0.999 multi-trillion ablations are rarely isolated in public reports."
     source_url: "https://arxiv.org/abs/2501.00656"
     locator: "Section 3.1, Table 3"
+  - source_label: "DeepSeek-V3 Technical Report (AdamW Hyperparameters)"
+    date: "2024-12"
+    scale:
+      params_total: "671B MoE (37B active)"
+      tokens: "14.8T"
+      precision: "fp8"
+    outcome: positive
+    metric: "training_stability"
+    delta: "Trained 14.8T tokens with AdamW beta1=0.9, beta2=0.95"
+    notes: "Corroborates OLMo 2's beta2=0.95 default at frontier MoE scale."
+    source_url: "https://arxiv.org/abs/2412.19437"
+    locator: "Section 4.2 (Hyper-Parameters)"
 sources:
   - title: "2 OLMo 2 Furious"
     url: "https://arxiv.org/abs/2501.00656"

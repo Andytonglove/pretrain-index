@@ -54,16 +54,49 @@ sources:
 Classic momentum tracks a moving average of *gradients*; **Schedule-Free Optimization** replaces momentum with an online **interpolation between two weight iterates** (`z` updated by base optimizer steps, and `x` the running average of `z`):
 1. Evaluate forward/backward gradients at the interpolated point `y_t = (1 - beta) * z_t + beta * x_t`.
 2. Update `z_{t+1}` via standard AdamW (without `beta1` momentum!) using `grad(y_t)` at constant LR (after linear warmup).
-3. Update the averaged iterate `x_{t+1} = (1 - c_{t+1}) * x_t + c_{t+1} * z_{t+1}` with `c_{t+1} = lr_t^2 / sum_{i<=t} lr_i^2`.
+3. Update the averaged iterate `x_{t+1} = (1 - c_{t+1}) * x_t + c_{t+1} * z_{t+1}` with `c_{t+1} = lr_{t+1}^2 / sum_{i=1}^{t+1} lr_i^2` (using the step's LR; in the unweighted special case `c_{t+1} = 1 / (t + 1)`).
 4. At evaluation or checkpoint export, switch model parameters from `y` to **`x`**!
 
 ## Minimal Clean-Room Pseudocode
 
 ```python
-# Key usage rule for Schedule-Free AdamW (missing .eval()/.train() silently evaluates the WRONG weights!)
-# optimizer.train()  # sets model params -> y_t before training loop
-# ... training steps ...
-# optimizer.eval()   # sets model params -> averaged x_t before validation & final checkpoint save!
+import math
+import torch
+
+@torch.no_grad()
+def schedule_free_adamw_step(
+    y: torch.Tensor,          # model param (holds y_t during train, swap to x_t on .eval())
+    z: torch.Tensor,          # primal iterate state (replaces Adam m buffer)
+    v: torch.Tensor,          # Adam second moment buffer
+    grad: torch.Tensor,       # gradient evaluated at y_t
+    step: int,                # 1-indexed step (t + 1)
+    lr: float,                # current scheduled LR (linear warmup -> constant peak)
+    weight_sum: float,        # running sum_{i=1}^{step} lr_i^2
+    beta: float = 0.9,
+    beta2: float = 0.95,
+    wd: float = 0.1,
+    eps: float = 1e-8,
+) -> float:
+    # 1. Update second moment and apply decoupled WD to primal iterate z
+    v.mul_(beta2).addcmul_(grad, grad, value=1.0 - beta2)
+    denom = (v.sqrt() / math.sqrt(1.0 - beta2 ** step)).add_(eps)
+
+    # 2. Recover x_t from y_t = (1 - beta) * z_t + beta * x_t
+    weight_sum_new = weight_sum + lr * lr
+    ckp1 = (lr * lr) / weight_sum_new  # c_{t+1} = lr_{t+1}^2 / sum_{i<=t+1} lr_i^2
+    x = (y - (1.0 - beta) * z) / beta
+
+    # 3. Step primal iterate z_{t+1} (decoupled WD applied to z) and update average x_{t+1}
+    if wd != 0.0:
+        z.mul_(1.0 - lr * wd)
+    z.addcdiv_(grad, denom, value=-lr)
+    x_next = x.mul(1.0 - ckp1).add_(z, alpha=ckp1)
+
+    # 4. Set model params to next train iterate: y_{t+1} = (1 - beta) * z_{t+1} + beta * x_{t+1}
+    y.copy_(x_next.mul(beta).add_(z, alpha=1.0 - beta))
+    return weight_sum_new
+# Usage rule: call optimizer.eval() to swap y -> x before validation/checkpointing,
+# and optimizer.train() to restore y before resuming training!
 ```
 
 ## Hyperparameter Knobs & Safe Defaults

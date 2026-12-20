@@ -38,7 +38,9 @@ edges:
     - latent-diffusion-and-vae-kl-bottleneck
     - repa-representation-alignment-diffusion
     - progressive-resolution-fps-video-curriculum
-  conflicts_with: []
+  conflicts_with:
+    - min-snr-gamma-loss-weighting
+    - zero-terminal-snr-and-v-prediction
   evolved_from:
     - ddpm-and-score-based-diffusion
 observations:
@@ -108,7 +110,7 @@ def rectified_flow_loss(model, x0: torch.Tensor, cond, shift: float = 3.0, logit
 ## Hyperparameter Knobs & Safe Defaults
 
 - **Shift `s`:** `s = 1.0` for `256px` images, `s = 3.0` for `1024px` images (SD3/Flux), `s = 5.0–12.0` for `480p–1080p` multi-second video (`progressive-resolution-fps-video-curriculum`).
-- **Sign convention consistency (notorious bug!):** Some repos define `t = 0` as clean (`x_t = (1-t)x_0 + t*eps`, `v = eps - x_0`, SD3/Flux) while others define `t = 1` as clean (`x_t = t*x_0 + (1-t)*eps`, `v = x_0 - eps`, SiT/REPA). Never mix conventions between training loss and ODE sampler!
+- **Sign convention consistency (notorious bug!):** Canonical SD3/Flux and SiT (`arXiv:2401.08740`) define `t = 0` as clean (`x_t = (1-t)x_0 + t*eps`, `v = eps - x_0`), whereas JiT (and certain SiT/REPA forks) define `t = 1` as clean (`x_t = t*x_0 + (1-t)*eps`, `v = x_0 - eps`). Never mix conventions between training loss and ODE sampler!
 
 ## 100-Step Smoke Test
 

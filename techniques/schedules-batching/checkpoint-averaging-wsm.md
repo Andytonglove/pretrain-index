@@ -34,8 +34,7 @@ edges:
     - adamw-decoupled
     - muon-optimizer
   conflicts_with: []
-  evolved_from:
-    - wsd-schedule
+  evolved_from: []
 observations:
   - source_label: "WSM: Decay-Free Learning Rate Schedule via Checkpoint Merging (ICLR 2026)"
     date: "2025-07"

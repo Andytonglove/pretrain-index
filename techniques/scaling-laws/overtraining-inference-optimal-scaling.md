@@ -62,6 +62,8 @@ sources:
 import numpy as np
 
 def lifecycle_optimal_ND(target_loss: float, D_inf: float, E=1.69, A=406.4, B=410.7, alpha=0.34, beta=0.28):
+    # Note: defaults are Hoffmann et al. (2022) Approach 3 published constants;
+    # Besiroglu et al. (arXiv:2404.10102) revised these intervals/fits — refit on your own ladder.
     # Numerical search minimizing C_total(N, D) = 6*N*D + 2*N*D_inf subject to L(N, D) == target_loss
     best = None
     for N in np.geomspace(1e8, 1e12, 4000):

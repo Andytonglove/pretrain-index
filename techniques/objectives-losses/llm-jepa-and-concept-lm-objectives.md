@@ -106,7 +106,9 @@ def llm_jepa_dual_loss(
     if mode == "cosine":
         jepa_loss = (1.0 - F.cosine_similarity(pred_f, target_sg, dim=-1)).mean()
     else:
-        jepa_loss = F.mse_loss(F.normalize(pred_f, dim=-1), F.normalize(target_sg, dim=-1))
+        # Sum over D (not mean) so unit-norm squared L2 = 2 * (1 - cos) matches cosine scale
+        diff = F.normalize(pred_f, dim=-1) - F.normalize(target_sg, dim=-1)
+        jepa_loss = diff.pow(2).sum(dim=-1).mean()
     return ce_loss + jepa_lambda * jepa_loss
 ```
 

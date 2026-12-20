@@ -37,7 +37,8 @@ edges:
     - dit-and-mmdit-adaln-zero
     - rectified-flow-and-logit-normal-sampling
     - repa-representation-alignment-diffusion
-  conflicts_with: []
+  conflicts_with:
+    - pixel-space-diffusion-transformers-jit-pixnerd
   evolved_from:
     - ddpm-and-score-based-diffusion
 observations:

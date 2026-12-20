@@ -89,9 +89,9 @@ Standard NLP Transformers break down on genomic DNA for three fundamental reason
 - **HyenaDNA (Causal Single-Nucleotide Implicit Long Convolutions):** Uses a tiny 4-base vocab (`A, C, G, T, N`) and stacks `Hyena` operators (elementwise multiplicative gating + FFT-based implicit long convolutions parameterized by positional MLPs). Complexity scales `O(L log L)`, reaching 1M-bp contexts for next-nucleotide pre-training.
 - **Caduceus (RC-Equivariant Bidirectional Mamba, `RCPS`):**
   - **RC Operator `RC(x)`:** Reverses the sequence along the length axis (`flip(dim=1)`) *and* swaps embedding channels paired according to Watson-Crick complements (`A↔T`, `C↔G` — generalized inside hidden layers by splitting channels into `(h, h_rc)` or reversing channel order!).
-  - **RC-Equivariant Embedding:** Embed `x` and `RC(x)` using shared weights and concatenate along channels: `E_rc(x) = [Embed(x), RC_seq(Embed(RC(x)))]`.
+  - **RC-Equivariant Embedding:** Embed `x` and `RC(x)` using shared weights and concatenate along channels with sequence + channel reversal on the second half: `E_rc(x) = [Embed(x), RC_hidden(Embed(RC(x)))]` (where `RC_hidden` flips both the sequence axis and channel order, matching `_rc_hidden` below).
   - **RC-Equivariant `BiMamba` Block:** Share a single **bidirectional Mamba** module `M` across both views so that reversing and complementing the input yields the **exact mathematically reversed/channel-swapped hidden state**:
-    `y = M(x) + RC_seq(M(RC_seq(x)))` (plus symmetric forward+backward scans inside `M`!).
+    `y = 0.5 * (M(x) + RC_hidden(M(RC_hidden(x))))` (plus symmetric forward+backward scans inside `M`!).
   - **Invariant vs. Equivariant Heads:** Pool with RC-invariant summing for sequence-level classification (e.g., enhancer activity), or apply RC-equivariant projection for base-pair-level variant scoring/MLM.
 
 ```python

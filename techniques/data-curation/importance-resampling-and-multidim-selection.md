@@ -35,8 +35,7 @@ edges:
     - softdedup-and-d4-diversification
     - mid-training-annealing-cooldown
   conflicts_with: []
-  evolved_from:
-    - model-based-quality-filtering
+  evolved_from: []
 observations:
   - source_label: "DSIR: Data Selection for Language Models via Importance Resampling (Xie et al., NeurIPS 2023)"
     date: "2023-02"

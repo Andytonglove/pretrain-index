@@ -25,15 +25,14 @@ symptoms_addressed:
   - slow-convergence
   - val-downstream-mismatch
 edges:
-  requires:
-    - pre-ln-rmsnorm
+  requires: []
   synergizes_with:
+    - pre-ln-rmsnorm
     - ddpm-and-score-based-diffusion
     - dit-and-mmdit-adaln-zero
     - protein-language-model-pretraining-esm
   conflicts_with: []
-  evolved_from:
-    - ddpm-and-score-based-diffusion
+  evolved_from: []
 observations:
   - source_label: "MACE Higher-Order Equivariant MPNN (NeurIPS 2022)"
     date: "2022-06"

@@ -31,8 +31,7 @@ edges:
     - adamw-decoupled
     - wsd-schedule
   conflicts_with: []
-  evolved_from:
-    - adamw-decoupled
+  evolved_from: []
 observations:
   - source_label: "Shampoo: Preconditioned Stochastic Tensor Optimization (Gupta et al., Google, ICML 2018)"
     date: "2018-02"
@@ -84,13 +83,17 @@ AdamW preconditions each matrix entry independently (diagonal curvature), ignori
 ## Minimal Clean-Room Pseudocode
 
 ```python
+import math
+
 # Conceptual SOAP step for a 2D weight matrix (update Q_L, Q_R every `precond_freq` steps)
-def soap_step(G, Q_L, Q_R, m, v, beta1=0.95, beta2=0.95, eps=1e-8):
+def soap_step(G, Q_L, Q_R, m, v, step: int, beta1=0.95, beta2=0.95, eps=1e-8):
     G_rot = Q_L.T @ G @ Q_R
     m.mul_(beta1).add_(G_rot, alpha=1.0 - beta1)
     v.mul_(beta2).addcmul_(G_rot, G_rot, value=1.0 - beta2)
-    U_rot = m / (v.sqrt() + eps)
-    return Q_L @ U_rot @ Q_R.T  # Rotate Adam update back to parameter space
+    bc1 = 1.0 - beta1 ** step
+    bc2 = 1.0 - beta2 ** step
+    U_rot = (m / bc1) / ((v.sqrt() / math.sqrt(bc2)) + eps)
+    return Q_L @ U_rot @ Q_R.T  # Rotate bias-corrected Adam update back to parameter space
 ```
 
 ## Hyperparameter Knobs & Safe Defaults

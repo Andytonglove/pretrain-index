@@ -28,8 +28,7 @@ symptoms_addressed:
   - moe-router-collapse
   - val-downstream-mismatch
 edges:
-  requires:
-    - moe-aux-load-balance-loss
+  requires: []
   synergizes_with:
     - fine-grained-and-shared-experts-moe
     - dropless-moe-megablocks
@@ -122,6 +121,8 @@ def global_batch_aux_loss(
             dist.all_reduce(local_counts, op=dist.ReduceOp.SUM, group=sync_group)
         curr_global_freq = local_counts / (local_counts.sum() + 1e-9)
 
+    # Note: when prev_global_freq is None (step 0 or single-micro-batch fallback),
+    # curr_global_freq is synchronized across DP ranks only, not across gradient accumulation steps.
     f_coeff = prev_global_freq.detach() if prev_global_freq is not None else curr_global_freq.detach()
     p_mean = router_probs.float().mean(dim=0)
     loss = alpha * n_experts * torch.sum(f_coeff * p_mean)

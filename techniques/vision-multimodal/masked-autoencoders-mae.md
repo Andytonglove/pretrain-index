@@ -15,8 +15,7 @@ optimizes:
 evidence_tier: T1_replicated_ablation
 aliases:
   - MAE
-  - VideoMAE
-  - AudioMAE
+  - Asymmetric Masked Autoencoder
 scale_regimes:
   - tiny-speedrun
   - small-mid

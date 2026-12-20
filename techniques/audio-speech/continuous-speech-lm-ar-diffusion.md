@@ -28,9 +28,9 @@ symptoms_addressed:
   - val-downstream-mismatch
   - late-stage-plateau
 edges:
-  requires:
-    - rectified-flow-and-logit-normal-sampling
+  requires: []
   synergizes_with:
+    - rectified-flow-and-logit-normal-sampling
     - dit-and-mmdit-adaln-zero
     - mar-masked-autoregressive-diffusion-loss
   conflicts_with:

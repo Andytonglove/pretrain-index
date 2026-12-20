@@ -45,7 +45,7 @@ observations:
       params_total: "2.6B UNet + dual CLIP/OpenCLIP text encoders (1024px multi-aspect)"
     outcome: positive
     metric: "dataset_retention_crop_artifacts_and_highres_sharpness"
-    delta: "Conditioning on original image resolution retained ~39% of previously discarded sub-512px web images while enabling crisp high-res generation; crop-coordinate conditioning eliminated random cropped-head/cutoff defects; multi-aspect ratio bucketing unlocked native portrait/landscape synthesis across 1024px-equivalent pixel areas"
+    delta: "Conditioning on original image resolution retained ~39% of previously discarded sub-256px web images (for SDXL's 256×256 base stage) while enabling crisp high-res generation; crop-coordinate conditioning eliminated random cropped-head/cutoff defects; multi-aspect ratio bucketing unlocked native portrait/landscape synthesis across 1024px-equivalent pixel areas"
     notes: "Adopted nearly verbatim across PixArt, Kolors, SD3, Flux-style aspect bucket data loaders, and production T2I/video pipelines."
     source_url: "https://arxiv.org/abs/2307.01952"
     locator: "Section 2.2-2.4, Figure 2-7, Appendix"
@@ -64,7 +64,7 @@ sources:
 ## Problem & Motivation
 
 Web-scale image datasets contain wildly varying resolutions and aspect ratios. Legacy fixed-`512×512` diffusion training pipelines caused three silent disasters:
-1. **Throwing away ~40% of training data:** Filtering out images below `512px` discarded huge amounts of rare objects, historical photos, and concepts—yet keeping them upscaled taught the model to generate blurry, JPEG-upsampled outputs!
+1. **Throwing away ~39% of training data:** Filtering out images below `256px` (for SDXL's `256×256` base stage; even more at `512px`) discarded huge amounts of rare objects, historical photos, and concepts—yet keeping them upscaled taught the model to generate blurry, JPEG-upsampled outputs!
 2. **Severe cropped-head / cutoff framing artifacts:** Center- or random-cropping tall portraits into a square chopped off heads, feet, and edges—so the model faithfully learned to randomly cut off subjects at inference!
 3. **Aspect-ratio bias:** Generating `16:9` landscapes or `9:16` phone wallpapers from a square-trained model tiled duplicate subjects (two heads, double horizons) or stretched proportions.
 

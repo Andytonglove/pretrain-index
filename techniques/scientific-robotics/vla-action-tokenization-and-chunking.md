@@ -27,8 +27,8 @@ symptoms_addressed:
 edges:
   requires:
     - vit-and-navit-native-resolution
-    - clip-and-siglip-contrastive-pretraining
   synergizes_with:
+    - clip-and-siglip-contrastive-pretraining
     - rectified-flow-and-logit-normal-sampling
     - cross-embodiment-robotics-pretraining
     - bpe-and-vocab-scaling
@@ -110,7 +110,7 @@ Modern VLA pre-training resolves these issues through two complementary action-c
 ### 1. Continuous Flow-Matching Action Expert ($\pi_0$ Style)
 - **Dual-expert Mixture-of-Transformers (MoT):** Keep a frozen or slow-LR pre-trained VLM backbone (e.g., 3B PaliGemma) that processes images + text instructions, and attach a smaller dedicated **Action Expert** (~300M params, narrower width, same layer count) that processes proprioceptive state $q_t$ and noisy action chunk $A_t^\tau \in \mathbb{R}^{H \times D}$.
 - **Shared full attention with causal block mask:** Images and language tokens attend bidirectionally to each other (prefix); proprioception and noisy action chunks attend causally to the VLM KV cache and bidirectionally within the action chunk, while VLM tokens **cannot** attend to action tokens (preventing noisy action representations from polluting visual/text KV states).
-- **Beta-weighted Rectified Flow loss:** Sample flow time $\tau \in [0, 1]$ from a shifted Beta distribution $\text{Beta}(1.5, 1)$ skewed toward higher-noise regions (where coarse trajectory decisions occur), interpolate $A_t^\tau = \tau A_t + (1 - \tau)\epsilon$ (or convention-matched sign), and regress velocity $u_t = \epsilon - A_t$.
+- **Beta-weighted Rectified Flow loss:** Sample flow time $\tau \in [0, 1]$ from a shifted Beta distribution $\text{Beta}(1.5, 1)$ skewed toward higher-noise regions (where coarse trajectory decisions occur), interpolate $A_t^\tau = \tau A_t + (1 - \tau)\epsilon$ ($\tau = 1$ clean, $\tau = 0$ noise), and regress velocity $u_t = A_t - \epsilon$ (matching `target_velocity = target_chunk - eps` below).
 
 ### 2. Frequency-Domain Discrete Tokenization (FAST: DCT + BPE)
 - Normalize each action dimension using robust `[1%, 99%]` dataset quantiles to `[-1, 1]` (never min/max, which gets crushed by teleoperation sensor spikes).

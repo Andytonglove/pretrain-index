@@ -29,8 +29,7 @@ symptoms_addressed:
   - late-stage-plateau
   - val-downstream-mismatch
 edges:
-  requires:
-    - checkpoint-averaging-wsm
+  requires: []
   synergizes_with:
     - wsd-schedule
     - branch-train-merge-and-mix

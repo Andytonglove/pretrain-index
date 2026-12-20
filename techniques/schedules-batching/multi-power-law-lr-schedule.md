@@ -68,10 +68,10 @@ Choosing a learning-rate schedule (`cosine-lr-schedule` vs. `wsd-schedule` vs. `
 MPL expresses validation loss at step $t$ as the sum of:
 1. **Primary progress term:** A power law in the cumulative learning rate $S_t = \sum_{s=1}^{t} \eta_s$, given by $L_0 + A \cdot \big(S_t + S_0\big)^{-\alpha}$.
 
-2. **Decay-triggered drop terms (multi-power law):** Every step $s$ where the learning rate decreases ($\Delta \eta_s = \eta_{s-1} - \eta_s > 0$) kicks off a transient annealing drop governed by how much LR dropped and how much momentum/time elapsed since $s$:
+2. **Decay-triggered drop terms (multi-power law):** Every step $k$ where the learning rate decreases ($\Delta \eta_k = \eta_{k-1} - \eta_k > 0$) kicks off a transient annealing drop governed by how much LR dropped and the rescaled cumulative LR elapsed $\eta_k^{-\gamma} S_k(t)$ where $S_k(t) = \sum_{\tau=k}^{t} \eta_\tau$:
 
 $$
-L_{\text{MPL}}(t) = L_0 + A \cdot (S_t + S_0)^{-\alpha} - \sum_{s=1}^{t} \Delta \eta_s \cdot \mathcal{K}\big(\text{area}(s, t)\big)
+L_{\text{MPL}}(t) = L_0 + A \cdot (S_t + S_0)^{-\alpha} - B \sum_{k=1}^{t} (\eta_{k-1} - \eta_k) \cdot G\!\left(\eta_k^{-\gamma} S_k(t)\right), \qquad G(x) = 1 - (C x + 1)^{-\beta}
 $$
 
 Fitting the compact set of scalar parameters $(L_0, A, S_0, \alpha, \dots)$ via nonlinear least squares on a handful of logged `(lr_curve, loss_curve)` traces allows zero-shot prediction of unseen schedules (including variable warmup, decay start, decay duration, and horizon). Minimizing $L_{\text{MPL}}(T)$ w.r.t. $\{\eta_t\}$ discovers a near-optimal schedule closely resembling WSD with a smooth non-linear decay phase.
@@ -81,22 +81,24 @@ import numpy as np
 
 def mpl_predict_loss(lr_curve: np.ndarray, params: dict) -> np.ndarray:
     """Clean-room illustrative Multi-Power Law forward model over a discrete LR sequence."""
-    # params: L0, A, S0, alpha, B, c, gamma (fit via scipy.optimize.least_squares on 3-6 runs)
+    # params: L0, A, S0, alpha, B, C, beta, gamma (fit via scipy.optimize.least_squares on 3-6 runs)
     S = np.cumsum(lr_curve)
     base = params["L0"] + params["A"] * np.power(S + params["S0"], -params["alpha"])
 
-    # Positive LR drops triggered at decay steps s <= t
+    # Positive LR drops triggered at decay steps k <= t
     d_lr = np.zeros_like(lr_curve)
     d_lr[1:] = np.maximum(lr_curve[:-1] - lr_curve[1:], 0.0)
     active = np.nonzero(d_lr > 0.0)[0]
 
     drop = np.zeros_like(lr_curve)
-    for s in active:
-        # Cumulative LR elapsed since drop s governs annealing saturation
-        elapsed = S[s:] - S[s]
-        # Bounded power-law saturation kernel G(elapsed) = B * (1 - (1 + c * elapsed)^(-gamma))
-        sat = params["B"] * (1.0 - np.power(1.0 + params["c"] * elapsed, -params["gamma"]))
-        drop[s:] += d_lr[s] * sat
+    for k in active:
+        # Cumulative LR S_k(t) = sum_{tau=k}^{t} eta_tau, rescaled by eta_k^(-gamma)
+        s_prev = S[k - 1] if k > 0 else 0.0
+        elapsed = S[k:] - s_prev
+        x = (lr_curve[k] ** (-params["gamma"])) * elapsed
+        # Bounded power-law saturation kernel G(x) = 1 - (1 + C * x)^(-beta)
+        sat = params["B"] * (1.0 - np.power(1.0 + params["C"] * x, -params["beta"]))
+        drop[k:] += d_lr[k] * sat
 
     return base - drop
 ```
@@ -114,7 +116,7 @@ def mpl_predict_loss(lr_curve: np.ndarray, params: dict) -> np.ndarray:
 |---|---|---|---|
 | `fit_runs` | `3 – 6` short proxy runs | Constant + Cosine + Step/WSD | Ensure at least 2 distinct decay start times to identify drop saturation. |
 | `max_lr_constraint` | Stability-validated peak LR | Fixed from proxy stability sweep | Optimizing unconstrained `L_MPL(T)` pushes peak LR arbitrarily high unless stability-bounded! |
-| `loss_eval_cadence` | Every `50 – 200` steps | Dense enough around decay knees | High resolution near decay onset sharpens `c` and `gamma` fits. |
+| `loss_eval_cadence` | Every `50 – 200` steps | Dense enough around decay knees | High resolution near decay onset sharpens `C`, `beta`, and `gamma` fits. |
 
 ## 100-Step Smoke Test
 

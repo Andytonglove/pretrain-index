@@ -60,11 +60,11 @@ observations:
     delta: "Decoupled a compact 64-dim RoPE slice (qk_rope_head_dim) alongside unrotated content channels (qk_nope_head_dim=128) inside MLA, unlocking matrix-absorption decode with strong long-context quality"
     source_url: "https://arxiv.org/abs/2405.04434"
     locator: "Section 2.1.3 (Decoupled Rotary Position Embedding)"
-  - source_label: "Partial RoPE / NoPE-slice Analysis (2026)"
+  - source_label: "Fractional Rotation, Full Potential? Investigating Performance and Convergence of Partial RoPE (2026)"
     date: "2026-03"
     outcome: positive
-    metric: "extrapolation_and_content_capacity"
-    delta: "Analyzed fractional head-dimension rotation as a tunable balance between local phase resolution and position-invariant semantic matching"
+    metric: "convergence_and_rope_memory_savings"
+    delta: "Found that rotating ~10% of head dimensions matches full RoPE convergence while cutting RoPE memory overhead by ~10x, reframing partial rotation as a trade between local phase resolution and position-invariant semantic matching"
     source_url: "https://arxiv.org/abs/2603.11611"
     locator: "Abstract and experimental analysis"
 assumptions:
@@ -79,7 +79,7 @@ sources:
   - title: "DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model"
     url: "https://arxiv.org/abs/2405.04434"
     kind: paper
-  - title: "Partial RoPE Analysis (arXiv:2603.11611)"
+  - title: "Fractional Rotation, Full Potential? Investigating Performance and Convergence of Partial RoPE"
     url: "https://arxiv.org/abs/2603.11611"
     kind: paper
 ---
@@ -131,7 +131,7 @@ def apply_partial_rope(
 - **Interleaved vs `rotate_half` silent weight-conversion bug:** DeepSeek MLA / GPT-J rotate adjacent pairs `(2i, 2i+1)` while HuggingFace Llama / GPT-NeoX rotate split halves `[0:d_rot/2]` and `[d_rot/2:d_rot]`. Loading a checkpoint with the wrong flag produces gibberish with zero shape errors!
 - **Ordering with `qk-norm`:** Decide and document clearly whether `qk-norm` wraps the full `[q_rot, q_nope]` head (most common) or normalizes `q_rot` and `q_nope` separately. Note that `qk-norm` applied *before* vs *after* RoPE differs only up to BF16 rounding (RoPE is orthogonal and preserves L2 norm).
 - **Frequency base (`theta`) scaling vs `d_rot`:** Frequencies are computed over `d_rot` (NOT full `D`!): `inv_freq = 1.0 / (theta ** (torch.arange(0, d_rot, 2) / d_rot))`. Accidentally passing full `D` in the denominator truncates the high-to-low frequency spectrum prematurely!
-- **Too small `rotary_pct` (`< 10%`):** Pushing `d_rot` below ~16–32 channels impairs exact token counting, copy-offset tasks, and algorithmic state tracking even though short-context natural language perplexity looks similar.
+- **Very small `rotary_pct` (`<= 10%`):** While `arXiv:2603.11611` shows ~10% fractional rotation can match full RoPE convergence with ~10x RoPE memory savings on standard LM benchmarks, pushing `d_rot` below ~16–32 channels can still warrant testing on exact token counting, copy-offset tasks, and algorithmic state tracking.
 - **FP32 RoPE math:** Compute `cos/sin` and the rotation multiply in FP32 to prevent long-context (`> 8K`) phase drift in BF16.
 
 ## Knobs & Hyperparameters

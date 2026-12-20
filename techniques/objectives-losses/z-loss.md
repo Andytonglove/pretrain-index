@@ -11,8 +11,9 @@ optimizes:
   - stability
 evidence_tier: T1_replicated_ablation
 aliases:
-  - router-z-loss
+  - output-z-loss
   - auxiliary-z-loss
+  - softmax-z-loss
 scale_regimes:
   - small-mid
   - large
@@ -49,10 +50,21 @@ observations:
       precision: "bf16"
     outcome: positive
     metric: "logit_drift"
-    delta: "Prevented final logit baseline drift over multi-trillion tokens with coeff 1e-4"
-    notes: "Neutral at tiny scale but consistently protective over multi-T horizons."
+    delta: "Prevented final logit baseline drift over multi-trillion tokens with coeff 1e-5"
+    notes: "Neutral at tiny scale but consistently protective over multi-T horizons; 10x smaller than PaLM's 1e-4 output z-loss."
     source_url: "https://arxiv.org/abs/2501.00656"
     locator: "Section 3.1"
+  - source_label: "Chameleon: Mixed-Modal Early-Fusion Foundation Models (Meta)"
+    date: "2024-05"
+    scale:
+      params_total: "7B & 34B"
+      precision: "bf16"
+    outcome: positive
+    metric: "logit_drift_and_stability"
+    delta: "Applied output softmax z-loss with coeff 1e-5 (alone on 34B, with dropout on 7B) to prevent mixed-modal logit divergence"
+    notes: "Matches OLMo 2's 1e-5 output z-loss coefficient."
+    source_url: "https://arxiv.org/abs/2405.09818"
+    locator: "Section 2.2 (Stability)"
 sources:
   - title: "ST-MoE: Designing Stable and Transferable Sparse Expert Models"
     url: "https://arxiv.org/abs/2202.08906"
@@ -60,6 +72,9 @@ sources:
   - title: "2 OLMo 2 Furious"
     url: "https://arxiv.org/abs/2501.00656"
     kind: report
+  - title: "Chameleon: Mixed-Modal Early-Fusion Foundation Models"
+    url: "https://arxiv.org/abs/2405.09818"
+    kind: paper
 ---
 
 ## Mechanism
@@ -83,8 +98,8 @@ def cross_entropy_with_z_loss(logits: torch.Tensor, targets: torch.Tensor, z_coe
 
 ## Hyperparameter Knobs & Safe Defaults
 
-- Output vocabulary `z_coeff`: `1e-4` (standard across PaLM, OLMo 2, Chameleon).
-- MoE router `z_coeff`: `1e-3` to `1e-2` when used on gating logits.
+- Output vocabulary `z_coeff`: `1e-5` (OLMo 2, Chameleon) to `1e-4` (PaLM).
+- MoE router z-loss (distinct from output-vocabulary z-loss; applied to gating logits): `1e-3` to `1e-2`.
 
 ## 100-Step Smoke Test
 

@@ -40,7 +40,7 @@ observations:
       hardware: "8xH100"
     outcome: positive
     metric: "wall_clock_time_to_target_val_loss"
-    delta: "Reached target validation loss in 148.3s by removing the .float() cast before F.cross_entropy during training while keeping FP32 validation CE"
+    delta: "Reached target validation loss in 148.98s (2.483 min) by removing the .float() cast before F.cross_entropy during training while keeping FP32 validation CE"
     notes: "Practitioner speedrun finding on ~50K vocab size; removes a full [B*T, V] FP32 logit tensor allocation and bandwidth pass. Untested at V >= 128K + 100B+ frontier scale."
     source_url: "https://github.com/KellerJordan/modded-nanogpt/pull/133"
     locator: "PR #133 (Record #37, modded-nanogpt)"
@@ -59,7 +59,7 @@ sources:
 
 Standard LLM training recipes treat casting `lm_head` logits from `BF16` to `FP32` right before `F.cross_entropy` as an inviolable rule. For large batch-sequence products `B*T` and vocabularies `V = 50K–256K`, that single `.float()` cast allocates and reads/writes an enormous `[B*T, V]` tensor (e.g., `65,536 × 128,256 × 4 bytes ≈ 33.6 GB` in FP32 vs `16.8 GB` in BF16—doubling both peak HBM footprint and memory traffic right at the end of the network).
 
-In `modded-nanogpt` PR #133, dropping `.float()` **strictly on the training path** (keeping FP32 for validation loss reporting) saved significant HBM bandwidth and helped push the 8×H100 speedrun record down to `148.3s` without hurting speedrun convergence.
+In `modded-nanogpt` PR #133, dropping `.float()` **strictly on the training path** (keeping FP32 for validation loss reporting) saved significant HBM bandwidth and helped push the 8×H100 speedrun record down to `148.98s` (`2.483 min`) without hurting speedrun convergence.
 
 ## Mechanism & Clean-Room Architecture
 
@@ -91,7 +91,7 @@ def compute_ce_loss(
 ## Practitioner Gotchas & Code-vs-Paper Divergences
 
 - **Kernel-dependent behavior (`PyTorch` vs `Triton` vs `CUTLASS`)**: Some fused CUDA/PyTorch `cross_entropy_loss` implementations silently accumulate `logsumexp` in FP32 registers even when given `BF16` inputs—meaning the speedup comes purely from halving `[B*T, V]` HBM reads/writes. Other custom kernels accumulate in BF16 and suffer severe gradient bias! Always inspect or unit-test the exact kernel backing `F.cross_entropy`.
-- **Untested at `V >= 128K` and frontier horizons**: With `V = 128K–256K` and long overtraining runs, rare tail tokens contribute tiny gradients that sit near BF16's `1/256` rounding floor relative to `sum(exp)`. Do not assume a 124M `V = 50K` speedrun win generalizes blindly to a 70B `V = 152K` run.
+- **Untested at `V >= 128K` and frontier horizons**: With `V = 128K–256K` and long overtraining runs, rare tail tokens contribute tiny gradients that sit near BF16's `2^-8 = 1/256` half-ULP round-to-nearest threshold (full ULP `2^-7 = 1/128`) relative to `sum(exp)`. Do not assume a 124M `V = 50K` speedrun win generalizes blindly to a 70B `V = 152K` run.
 - **Keep validation CE in FP32**: Never compare BF16 training/val CE directly against FP32 runs—rounding differences in the reported scalar loss can mimic fake `0.002–0.01` regressions or improvements.
 - **Logit explosion risk**: If logits aren't bounded (no `logit-softcapping` or `z-loss`), extreme logit magnitudes combined with BF16 rounding amplify softmax saturation.
 - **Superior alternative if memory-bound**: For large `V`, `fused-chunked-cross-entropy` (e.g., Liger / Cut Cross-Entropy) keeps internal `logsumexp` in **FP32** while never even materializing the `[B*T, V]` matrix in HBM at all—beating BF16 CE on *both* memory and numerical accuracy.
@@ -114,4 +114,4 @@ def compute_ce_loss(
 
 - At `V >= 128K` or `100B+` frontier runs without first running a controlled long-horizon A/B—especially when `fused-chunked-cross-entropy` eliminates the entire logit buffer in FP32 anyway.
 - If your run uses auxiliary **z-loss** (`logsumexp^2`) or distillation KL losses sensitive to exact tail probability normalization without FP32 accumulation inside the fused kernel.
-- Never cast logits to **FP16** (5-bit exponent overflows easily on `exp(logit)` > `11`).
+- Never cast logits to **FP16** (5-bit exponent overflows easily when `logit > 11`, since `exp(11.09) ≈ 65,513 > 65,504`).

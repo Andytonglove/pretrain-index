@@ -31,13 +31,12 @@ symptoms_addressed:
   - low-mfu
   - late-stage-plateau
 edges:
-  requires:
-    - equivariant-3d-molecular-pretraining
+  requires: []
   synergizes_with:
+    - equivariant-3d-molecular-pretraining
     - ddpm-and-score-based-diffusion
   conflicts_with: []
-  evolved_from:
-    - equivariant-3d-molecular-pretraining
+  evolved_from: []
 observations:
   - source_label: "EquiformerV2 (Liao et al., Meta FAIR, ICLR 2024)"
     date: "2023-06"
@@ -121,6 +120,7 @@ def periodic_wrapped_coord_noise(frac_coords: torch.Tensor, sigma: torch.Tensor)
     # Minimum-image displacement score target (handles wrap boundary 0.99 <-> 0.01!)
     delta = noisy - frac_coords
     delta = delta - torch.round(delta)                                  # in [-0.5, 0.5]
+    # Small-sigma leading-order wrapped-normal score approximation (exact wrapped normal sums over periodic images for large sigma)
     return noisy, -delta / (sigma ** 2 + 1e-8)
 
 def conservative_mlip_forces(energy_fn, pos: torch.Tensor, *args) -> tuple[torch.Tensor, torch.Tensor]:

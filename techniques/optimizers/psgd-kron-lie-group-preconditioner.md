@@ -88,7 +88,7 @@ $$
 \min_{P \succ 0}\; \mathbb{E}\!\left[ \text{tr}(P\, g g^T) + \text{tr}(P^{-1}) \right] \quad \text{parameterized as } P = Q^T Q
 $$
 
-With the **Lie-group update**, $Q$ is updated multiplicatively via a small tangent step $Q \leftarrow Q - \eta_Q (Q\, \nabla_Q)$ that stays strictly invertible and preserves positive-definiteness without ever computing `inv()` or `eigh()`.
+With the **Lie-group update**, $Q$ is updated via a left-multiplicative tangent step $Q \leftarrow Q - \eta_Q (\nabla_Q\, Q)$ that stays strictly invertible and preserves positive-definiteness (and upper-triangular structure when projected via `torch.triu`) without ever computing `inv()` or `eigh()`.
 
 For a 2D weight gradient $G \in \mathbb{R}^{m \times n}$, **PSGD-Kron** stores two small factors $Q_L \in \mathbb{R}^{m \times m}$ and $Q_R \in \mathbb{R}^{n \times n}$ (or triangular/diagonal variants when $m$ or $n$ is huge, e.g., vocabulary embeddings), so the preconditioned update is simply:
 
@@ -110,20 +110,24 @@ def psgd_kron_update_factors_sketch(
     Q_L: torch.Tensor, Q_R: torch.Tensor, G: torch.Tensor,
     precond_lr: float = 0.05, damping: float = 1e-6,
 ):
-    """Whitening-form Lie-group step sketch (use lixilinx/psgd_torch or kron_torch for production triangular solves)."""
+    """Whitening-form Lie-group step sketch (Q_L, Q_R both upper triangular; see lixilinx/psgd_torch or kron_torch)."""
     V = torch.randn_like(G)
     # In PSGD whitening, (A, B) compare preconditioned gradient norm vs dual inverse probe
     A = Q_L @ (G + damping * V) @ Q_R.T
-    # Approximate inverse probe factor (production impl solves triangular Q_L, Q_R efficiently)
-    B = torch.linalg.solve_triangular(Q_L.T, torch.linalg.solve_triangular(Q_R.T, V.T, upper=False).T, upper=True)
+    # Both Q_L and Q_R are upper triangular, so Q_L.T and Q_R.T are lower triangular (upper=False)
+    B = torch.linalg.solve_triangular(
+        Q_L.T,
+        torch.linalg.solve_triangular(Q_R.T, V.T, upper=False).T,
+        upper=False,
+    )
 
-    # Lie-group symmetric gradients for left & right factors (normalized by max abs / spectral norm)
+    # Lie-group symmetric gradients projected to upper triangle to preserve triangular invariant
     grad_L = (A @ A.T - B @ B.T) / G.shape[1]
     grad_R = (A.T @ A - B.T @ B) / G.shape[0]
     step_L = precond_lr / (grad_L.abs().max().clamp_min(1e-8))
     step_R = precond_lr / (grad_R.abs().max().clamp_min(1e-8))
-    Q_L.sub_(step_L * (grad_L @ Q_L))
-    Q_R.sub_(step_R * (grad_R @ Q_R))
+    Q_L.sub_(step_L * (torch.triu(grad_L) @ Q_L))
+    Q_R.sub_(step_R * (torch.triu(grad_R) @ Q_R))
 ```
 
 ## Practitioner Gotchas & Code-vs-Paper Divergences

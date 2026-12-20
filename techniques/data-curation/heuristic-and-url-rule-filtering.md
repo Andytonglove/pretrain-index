@@ -128,7 +128,7 @@ def gopher_fineweb_doc_pass(text: str, stopwords: set[str], cfg: dict) -> tuple[
 
     # Ratio of hash/ellipsis symbols to words catches scraped UI & SEO soup
     n_hashes = text.count("#")
-    n_ellipsis = text.count("...")
+    n_ellipsis = text.count("...") + text.count("…")
     if (n_hashes + n_ellipsis) / n_words > cfg["max_symbol_to_word"]:
         return False, "symbol_ratio"
 

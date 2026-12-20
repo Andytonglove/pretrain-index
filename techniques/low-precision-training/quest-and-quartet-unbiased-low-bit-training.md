@@ -38,7 +38,6 @@ edges:
     - precision-aware-scaling-laws
   conflicts_with: []
   evolved_from:
-    - nvfp4-fp4-pretraining
     - bitnet-158-qat-from-scratch
 observations:
   - source_label: "QuEST (2025)"
@@ -121,16 +120,26 @@ def fwht_last_dim(x: torch.Tensor) -> torch.Tensor:
         h *= 2
     return y / (d ** 0.5)
 
-def eden_unbiased_correction(x: torch.Tensor, q_rtn: torch.Tensor, eps: float = 1e-12) -> torch.Tensor:
-    """Conceptual illustration of EDEN-style unbiased scaling correction.
-    Scales RTN-quantized vector so E[s_corr * q_rtn] == x with lower variance than elementwise SR.
+def eden_quantize_with_rht(x: torch.Tensor, qmax: int = 3, eps: float = 1e-12) -> torch.Tensor:
+    """Clean-room EDEN-style quantization using randomized Hadamard rotation + reciprocal scale.
+
+    Applies randomized sign flips + FWHT (R = H @ D), round-to-nearest quantization to a
+    symmetric integer grid, and the EDEN reciprocal scale s = ||x_rot||^2 / <x_rot, q_rtn>
+    (so <x_rot, s * q_rtn> == ||x_rot||^2 exactly). Exact unbiasedness holds under isotropic
+    random rotation (and closely under RHT on multi-level grids such as FP4 E2M1); Quartet II
+    (MS-EDEN) refines this further by shifting stochastic rounding onto the microscale factors.
     """
-    # Optimal projection scale aligning q_rtn with x
-    denom = (q_rtn * q_rtn).sum(dim=-1, keepdim=True).clamp(min=eps)
-    alpha = (x * q_rtn).sum(dim=-1, keepdim=True) / denom
-    # Notice alpha * q_rtn matches x in inner-product energy; Quartet II (MS-EDEN)
-    # refines this jointly with micro-scale stochastic rounding for NVFP4 blocks.
-    return q_rtn * alpha
+    signs = torch.randint(0, 2, x.shape, device=x.device, dtype=x.dtype) * 2 - 1
+    x_rot = fwht_last_dim(x * signs)
+    # Symmetric RTN grid (stand-in for FP4 E2M1 quantization)
+    grid_scale = x_rot.abs().amax(dim=-1, keepdim=True).clamp(min=eps) / float(qmax)
+    q_rtn = (x_rot / grid_scale).round().clamp(-qmax, qmax) * grid_scale
+    # True EDEN reciprocal scale factor (unlike biased LS projection <x, q> / ||q||^2)
+    num = (x_rot * x_rot).sum(dim=-1, keepdim=True)
+    denom = (x_rot * q_rtn).sum(dim=-1, keepdim=True).clamp(min=eps)
+    eden_scale = num / denom
+    # Rotate back via inverse R^T = D @ H
+    return fwht_last_dim(eden_scale * q_rtn) * signs
 ```
 
 ## Practitioner Gotchas & Code-vs-Paper Divergences

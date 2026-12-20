@@ -76,7 +76,7 @@ sources:
 
 ## Mechanism
 
-When scaling discriminative self-supervised vision transformers (`dinov2-self-distillation-vision`) to `7B` parameters and ultra-long iteration budgets (`LVD-1689M`, `>1M` steps), a subtle **val-downstream mismatch** emerges: global image-level `[CLS]` metrics continue climbing, **while dense spatial tasks** (semantic segmentation, monocular depth, 3D point correspondence) steadily degrade past `~200K–1M` iterations as local patch embeddings drift toward excessive global uniformity.
+When scaling discriminative self-supervised vision transformers (see `dinov2-self-distillation-vision` for the base DINO+iBOT+KoLeo+Sinkhorn-Knopp recipe) to `7B` parameters and ultra-long iteration budgets (`LVD-1689M`, `>1M` steps), a subtle **val-downstream mismatch** emerges: global image-level `[CLS]` metrics continue climbing, **while dense spatial tasks** (semantic segmentation, monocular depth, 3D point correspondence) steadily degrade past `~200K–1M` iterations as local patch embeddings drift toward excessive global uniformity.
 
 **Gram Anchoring** decouples **global semantic improvement** from **local geometric preservation** by anchoring pairwise patch *relationships*—not raw embedding coordinates—to an earlier crisp EMA snapshot called the **Gram teacher**:
 

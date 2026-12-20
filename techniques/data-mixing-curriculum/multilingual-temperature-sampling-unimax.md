@@ -29,9 +29,9 @@ symptoms_addressed:
   - late-stage-plateau
   - val-downstream-mismatch
 edges:
-  requires:
-    - ccnet-kenlm-perplexity-filtering
+  requires: []
   synergizes_with:
+    - ccnet-kenlm-perplexity-filtering
     - data-constrained-epoch-scaling
     - cross-tokenizer-embedding-transfer
     - heuristic-and-url-rule-filtering

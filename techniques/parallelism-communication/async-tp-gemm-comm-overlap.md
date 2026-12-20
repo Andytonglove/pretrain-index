@@ -33,7 +33,8 @@ edges:
     - 5d-parallelism-topology-mapping
     - fp8-blockwise-training
     - fused-transformer-block-kernels-liger
-  conflicts_with: []
+  conflicts_with:
+    - batch-invariant-deterministic-kernels
   evolved_from:
     - tensor-sequence-parallelism
 observations:

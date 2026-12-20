@@ -50,12 +50,22 @@ observations:
     locator: "Section 3-4"
   - source_label: "AICC / MinerU-HTML (Ma et al., 2025)"
     date: "2025-11"
+    scale:
+      params_total: "0.6B (LM HTML parser) -> 62B-token controlled pretraining"
+    outcome: positive
+    metric: "html_extraction_f1_and_downstream_avg"
+    delta: "MinerU-HTML achieved 81.8% ROUGE-N F1 on MainWebBench vs Trafilatura's 63.6% (90.9% code blocks, 94.0% formulas); 7.3T-token AICC reached 50.8% avg across 13 benchmarks (+1.08pp over Trafilatura-extracted TfCC at 62B tokens) and surpassed RefinedWeb/FineWeb on key tasks"
+    notes: "Reformulates HTML extraction as sequence labeling with a 0.6B-parameter LM rather than text-density heuristics."
+    source_url: "https://arxiv.org/abs/2511.16397"
+    locator: "Abstract / Main Results"
+  - source_label: "Beyond a Single Extractor (Li et al., Findings of EACL 2026)"
+    date: "2026-02"
     outcome: positive
     metric: "table_code_accuracy_and_token_yield"
-    delta: "Preserving HTML tables/code/formulas recovers up to 10-point WikiTQ drops and 3-point HumanEval swings; unioning diverse extractors boosts surviving DCLM-Baseline token yield up to 71%"
-    notes: "Highlights HTML extraction as one of the highest-leverage overlooked stages in web pre-training."
-    source_url: "https://arxiv.org/abs/2511.16397"
-    locator: "Main Results / Ablations"
+    delta: "Unioning diverse HTML extractors boosted surviving DCLM-Baseline token yield by up to 71% while preserving benchmark performance; extractor choice on tables and code caused swings of up to 10 p.p. on WikiTQ and 3 p.p. on HumanEval"
+    notes: "Demonstrates that different heuristic extractors succeed on disjoint subsets of web pages."
+    source_url: "https://aclanthology.org/2026.findings-eacl.307/"
+    locator: "Abstract / Main Results"
 assumptions:
   relies_on:
     - "Access to raw WARC/HTML payloads rather than pre-extracted plain-text WET files"
@@ -67,6 +77,9 @@ sources:
     kind: paper
   - title: "AICC: Parse HTML Finer, Make Models Better"
     url: "https://arxiv.org/abs/2511.16397"
+    kind: paper
+  - title: "Beyond a Single Extractor: Re-thinking HTML-to-Text Extraction for LLM Pretraining"
+    url: "https://aclanthology.org/2026.findings-eacl.307/"
     kind: paper
 ---
 

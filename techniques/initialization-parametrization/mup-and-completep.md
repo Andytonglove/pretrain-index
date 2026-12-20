@@ -50,7 +50,7 @@ observations:
   - source_label: "Don't be lazy: CompleteP (Dey et al., Cerebras)"
     date: "2025-05"
     scale:
-      params_total: "50M -> 14B dense Transformers"
+      params_total: "50M, 300M, and 1.5B dense Transformers (non-embedding params)"
       precision: "bf16"
     outcome: positive
     metric: "isoflop_compute_efficiency_and_depth_transfer"

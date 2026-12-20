@@ -36,8 +36,7 @@ edges:
     - tabular-prior-fitted-networks-tabpfn
     - bpe-and-vocab-scaling
   conflicts_with: []
-  evolved_from:
-    - bpe-and-vocab-scaling
+  evolved_from: []
 observations:
   - source_label: "Chronos (Ansari et al., Amazon Science, 2024) & Chronos-2 (2025)"
     date: "2024-03"

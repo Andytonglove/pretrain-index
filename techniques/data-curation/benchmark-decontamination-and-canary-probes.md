@@ -5,7 +5,7 @@ category: data-curation
 modalities:
   - text
   - multimodal
-era: 2023
+era: 2024
 summary: "Practitioner hygiene protocol removing exact/fuzzy 13-gram and embedding overlaps against held-out eval benchmarks before pre-training—and injecting private synthetic canary strings—so internal scaling-ladder gains reflect genuine generalization rather than accidental test-set memorization."
 optimizes:
   - downstream-inference
@@ -40,13 +40,19 @@ observations:
       precision: "bf16"
     outcome: positive
     metric: "eval_signal_integrity"
-    delta: "Standard 13-gram exact match + fuzzy Jaccard/embedding decontamination prevents false +5% to +20% benchmark spikes caused by leaked GitHub/HuggingFace eval JSONs in Common Crawl"
+    delta: "Standard 13-gram exact match + fuzzy Jaccard/embedding decontamination prevents large false benchmark spikes caused by leaked GitHub/HuggingFace eval JSONs in Common Crawl"
     notes: "Practitioner lore (T4): modern Common Crawl snapshots contain massive amounts of benchmark discussions, paraphrased MMLU/GSM8K questions, and HuggingFace dataset viewers—13-gram exact match alone misses paraphrases!"
     source_url: "https://arxiv.org/abs/2407.21783"
     locator: "Section 3.1, Section 5"
 sources:
+  - title: "Language Models are Few-Shot Learners (GPT-3)"
+    url: "https://arxiv.org/abs/2005.14165"
+    kind: paper
   - title: "The Llama 3 Herd of Models"
     url: "https://arxiv.org/abs/2407.21783"
+    kind: report
+  - title: "2 OLMo 2 Furious"
+    url: "https://arxiv.org/abs/2501.00656"
     kind: report
   - title: "The FineWeb Datasets: Decanting the Web for the Finest Text Data at Scale"
     url: "https://doi.org/10.52202/079017-0970"

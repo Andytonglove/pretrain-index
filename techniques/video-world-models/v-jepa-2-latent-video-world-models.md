@@ -96,7 +96,7 @@ sources:
 
 Pixel-reconstruction video SSL (`videomae-tube-and-dual-masking`) and video diffusion models burn the vast majority of their gradient budget memorizing **stochastic, high-frequency pixel noise** (swaying leaves, water ripples, compression artifacts, exact camera sensor grain). Yet physical understanding and robotic planning only require predicting **abstract, task-relevant dynamics** (object permanence, collisions, gravity, affordances).
 
-**V-JEPA / V-JEPA 2** extends latent Joint-Embedding Predictive Architecture (`jepa-latent-predictive-pretraining`) to 1M+ hours of unlabeled web video:
+**V-JEPA / V-JEPA 2** extends latent Joint-Embedding Predictive Architecture (`jepa-latent-predictive-pretraining` — which covers the foundational image I-JEPA recipe) to 1M+ hours of unlabeled web video:
 - Encode context video tubelets with a student **context encoder**.
 - Encode target masked video tubelets with an **EMA teacher** (stop-gradient).
 - Train a lightweight **predictor** to forecast the teacher's latent embeddings of masked spatiotemporal blocks using L1 loss in latent space.

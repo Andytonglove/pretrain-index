@@ -124,22 +124,40 @@ Across the four main variants, the controller runs every `M` steps (e.g., `M = 1
 import math
 
 class OnlineDomainMixer:
-    def __init__(self, n_domains: int, p_init: list[float], lr: float = 0.05, p_min: float = 0.02):
+    def __init__(
+        self,
+        n_domains: int,
+        p_init: list[float],
+        lr: float = 0.05,
+        p_min: float = 0.02,
+        irreducible_loss: list[float] | None = None,
+    ):
         self.K = n_domains
         self.p = list(p_init)
         self.lr = lr
         self.p_min = p_min
+        self.irreducible_loss = irreducible_loss
         self.ema_loss: list[float | None] = [None] * n_domains
+        self.prev_ema_loss: list[float | None] = [None] * n_domains
 
     def update(self, domain_losses: dict[int, float], ema_beta: float = 0.9) -> list[float]:
-        # Reward = higher current smoothed loss (focus compute where headroom remains),
-        # or replace with delta_loss / grad-alignment score (DoGE/Aioli).
+        # Default reward: learning progress (EMA loss drop) or excess loss over baseline entropy,
+        # avoiding raw-loss hijacking by noisy/incompressible domains.
         scores = []
         for i in range(self.K):
             if i in domain_losses:
                 val = domain_losses[i]
+                self.prev_ema_loss[i] = self.ema_loss[i]
                 self.ema_loss[i] = val if self.ema_loss[i] is None else ema_beta * self.ema_loss[i] + (1 - ema_beta) * val
-            scores.append(self.ema_loss[i] if self.ema_loss[i] is not None else 0.0)
+            cur = self.ema_loss[i]
+            if cur is None:
+                scores.append(0.0)
+            elif self.irreducible_loss is not None:
+                scores.append(max(0.0, cur - self.irreducible_loss[i]))
+            elif self.prev_ema_loss[i] is not None:
+                scores.append(self.prev_ema_loss[i] - cur)  # positive = faster recent drop
+            else:
+                scores.append(0.0)
 
         # Normalize reward scale so LR decay / loss magnitudes don't swing softmax wildly
         mean_s = sum(scores) / max(1, self.K)

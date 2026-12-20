@@ -31,6 +31,7 @@ edges:
     - flash-attention-training-backward
     - grouped-query-attention
   conflicts_with:
+    - absolute-sinusoidal-and-learned-pe
     - rope-and-context-extension
     - t5-relative-position-bias
   evolved_from:
@@ -47,6 +48,16 @@ observations:
     notes: "Adopted in major 2022-2023 models (BLOOM-176B, MPT-7B/30B); later superseded by RoPE + YaRN/ABF because static linear decay penalizes very distant needle retrieval."
     source_url: "https://arxiv.org/abs/2108.12409"
     locator: "Section 3-4, Figure 1-5"
+  - source_label: "BLOOM: A 176B-Parameter Open-Access Multilingual Language Model (BigScience, 2022)"
+    date: "2022-11"
+    scale:
+      params_total: "176B"
+      seq_len: "2048 (trained)"
+    outcome: positive
+    metric: "production_adoption_and_multilingual_lm"
+    delta: "Adopted ALiBi across all 176B parameters trained on the ROOTS multilingual corpus (46 natural and 13 programming languages), validating zero-parameter positional biases at frontier 2022 scale"
+    source_url: "https://arxiv.org/abs/2211.05100"
+    locator: "Section 2.2 (Architecture / ALiBi)"
 assumptions:
   relies_on:
     - "Local recency prior is sufficient for target perplexity and downstream tasks"
@@ -55,6 +66,9 @@ assumptions:
 sources:
   - title: "Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation"
     url: "https://arxiv.org/abs/2108.12409"
+    kind: paper
+  - title: "BLOOM: A 176B-Parameter Open-Access Multilingual Language Model"
+    url: "https://arxiv.org/abs/2211.05100"
     kind: paper
 ---
 
@@ -68,7 +82,7 @@ Early Transformers using absolute sinusoidal or learned positional embeddings su
 
 For each attention head `h in {1, ..., H}`, assign a fixed positive slope `m_h` from a geometric sequence:
 - For power-of-two `H`: `m_h = 2^{-8h / H}` (e.g., for `H = 8`, slopes are `1/2, 1/4, ..., 1/256`).
-- For non-power-of-two `H`: take the largest power-of-two `n = 2^{floor(log2(H))}` with ratio `2^{-8/n}`, then interleave the remaining `H - n` slopes from ratio `2^{-4/n}` starting at `2^{-4/n}` every other step.
+- For non-power-of-two `H`: take the largest power-of-two `n = 2^{floor(log2(H))}` with ratio `2^{-8/n}`, then **append** the first `H - n` slopes taken from the even indices (`0::2`) of the `2n`-head schedule (starting at `2^{-4/n}` with effective ratio `2^{-8/n}`).
 
 Add `-m_h * (i - j)` to pre-softmax logits `(q_i . k_j) / sqrt(d)` for all causal pairs `j <= i` (or `-m_h * |i - j|` in bidirectional encoders). Different slopes naturally specialize heads into local syntax trackers (steep slope) and long-range semantic aggregators (gentle slope).
 

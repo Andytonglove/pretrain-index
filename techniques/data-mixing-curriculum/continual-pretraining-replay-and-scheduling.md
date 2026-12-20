@@ -31,9 +31,9 @@ symptoms_addressed:
   - loss-spike
   - late-stage-plateau
 edges:
-  requires:
-    - cosine-lr-schedule
+  requires: []
   synergizes_with:
+    - cosine-lr-schedule
     - wsd-schedule
     - cross-tokenizer-embedding-transfer
     - plasticity-loss-in-extended-pretraining

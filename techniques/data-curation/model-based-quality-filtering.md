@@ -53,7 +53,7 @@ observations:
   - source_label: "The FineWeb Datasets / FineWeb-Edu (HuggingFace, NeurIPS 2024)"
     date: "2024-06"
     scale:
-      params_total: "1.7B"
+      params_total: "1.82B"
       tokens: "350B"
       precision: "bf16"
     outcome: positive

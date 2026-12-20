@@ -84,9 +84,10 @@ def sinkhorn_balanced_assign(scores: torch.Tensor, iters: int = 10, tau: float =
     """
     t, e = scores.shape
     log_p = scores.float() / tau
-    # Target uniform column marginals (t/e) and unit row marginals (1)
+    # Target uniform column marginals (t/e) and unit row marginals (1).
+    # Marginals are feasible iff sum(exp(log_row)) == sum(exp(log_col)), i.e. t * 1 == e * (t/e).
     log_row = torch.zeros(t, device=scores.device, dtype=torch.float32)
-    log_col = torch.full((e,), -torch.log(torch.tensor(float(t) / e, device=scores.device)), dtype=torch.float32)
+    log_col = torch.full((e,), torch.log(torch.tensor(float(t) / e, device=scores.device)), dtype=torch.float32)
 
     for _ in range(iters):
         log_p = log_p - torch.logsumexp(log_p, dim=1, keepdim=True) + log_row[:, None]

@@ -28,8 +28,7 @@ symptoms_addressed:
   - loss-spike
   - logit-explosion
 edges:
-  requires:
-    - qk-norm
+  requires: []
   synergizes_with: []
   conflicts_with:
     - dynamic-tanh-and-derf-norm-free
@@ -46,7 +45,7 @@ observations:
     outcome: positive
     metric: "steps_to_target_loss"
     delta: "Converged in 4x to 20x fewer training steps to reach identical validation loss compared to standard GPT baselines depending on sequence length, with zero LayerNorm/RMSNorm affine gains or weight decay needed"
-    notes: "Per-step wall-clock overhead is substantially higher (~60-80% slower without custom fused kernels) due to frequent vector and matrix normalizations, so net wall-clock speedup narrows unless fused."
+    notes: "Per-step wall-clock overhead is substantially higher (~60% slower at 8k and ~80% slower at 4k context without custom fused kernels, Appendix A.4) due to frequent vector and matrix normalizations, so net wall-clock speedup narrows unless fused."
     source_url: "https://arxiv.org/abs/2410.01131"
     locator: "Sections 2-4"
 assumptions:
@@ -125,7 +124,7 @@ def normalize_ngpt_weights_(model: nn.Module, embed_dim_map: dict[str, int]):
 
 ## Practitioner Gotchas & Code-vs-Paper Divergences
 
-- **High per-step wall-clock overhead without custom kernels:** Naively adding L2 normalizations on every residual update, Q/K, and every weight matrix after `optimizer.step()` frequently makes each step **60%–80% slower** than a fused RMSNorm Transformer! Always fuse `h + alpha * (Norm(branch) - h)` and measure wall-clock tokens/sec—not just step count—when comparing against baselines.
+- **High per-step wall-clock overhead without custom kernels:** Naively adding L2 normalizations on every residual update, Q/K, and every weight matrix after `optimizer.step()` frequently makes each step **60% slower at `8k` context and 80% slower at `4k` context** (`arXiv:2410.01131`, Appendix A.4) than a fused RMSNorm Transformer! Always fuse `h + alpha * (Norm(branch) - h)` and measure wall-clock tokens/sec—not just step count—when comparing against baselines.
 - **Weight re-normalization under FSDP/ZeRO:** Sharding matrices along the embedding dimension breaks naive local `param.norm(dim=...)` unless you shard perpendicular to the normalized axis or run an `all_reduce` norm check inside the optimizer hook.
 - **Forgetting `ScaledParam` reparameterization ruins convergence:** Storing raw `s_qk` at `sqrt(d_head)` or `alpha` at `0.05` directly breaks AdamW's uniform effective step scale across layers and dimensions—use the `init_val / base_scale` factor specified in the paper.
 - **No weight decay, no warmup, zero LayerNorms:** Leaving standard AdamW `weight_decay=0.1` enabled actively fights the unit-norm projection on every step. Set `weight_decay = 0.0` for all parameters.

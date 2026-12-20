@@ -29,11 +29,11 @@ symptoms_addressed:
   - val-downstream-mismatch
   - late-stage-plateau
 edges:
-  requires:
-    - bpb-and-scaling-ladder-evals
+  requires: []
   synergizes_with:
     - chinchilla-isoflop-scaling
     - observational-and-downstream-scaling-laws
+    - bpb-and-scaling-ladder-evals
   conflicts_with: []
   evolved_from:
     - chinchilla-isoflop-scaling

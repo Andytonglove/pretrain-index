@@ -112,6 +112,7 @@ Given `PP = p` pipeline ranks, `M = m` micro-batches per global step, and `t_f, 
 ```python
 def schedule_1f1b(stage_id: int, pp_size: int, num_microbatches: int, step_fns):
     """Clean-room synchronous 1F1B pipeline schedule for a single rank."""
+    is_last = stage_id == pp_size - 1
     warmup = min(pp_size - stage_id - 1, num_microbatches)
     remaining = num_microbatches - warmup
     saved_inputs, saved_outputs = [], []
@@ -131,14 +132,18 @@ def schedule_1f1b(stage_id: int, pp_size: int, num_microbatches: int, step_fns):
         saved_inputs.append(inp)
         saved_outputs.append(out)
 
-        # Overlap send_forward with recv_backward via batched P2P ops in production
-        grad_out = step_fns.send_forward_recv_backward(out, stage_id)
+        if is_last:
+            # Last stage computes loss directly (no downstream send_forward / recv_backward)
+            grad_out = step_fns.compute_loss_grad(out, warmup + mb)
+        else:
+            # Overlap send_forward with recv_backward via batched P2P ops in production
+            grad_out = step_fns.send_forward_recv_backward(out, stage_id)
         b_inp = saved_inputs.pop(0)
         b_out = saved_outputs.pop(0)
         grad_in = step_fns.backward(b_inp, b_out, grad_out)
         step_fns.send_backward(grad_in, stage_id)
 
-    # 3. Cooldown phase: drain remaining backwards
+    # 3. Cooldown phase: drain remaining backwards (warmup == 0 on last stage)
     for _ in range(warmup):
         grad_out = step_fns.recv_backward(stage_id)
         b_inp = saved_inputs.pop(0)

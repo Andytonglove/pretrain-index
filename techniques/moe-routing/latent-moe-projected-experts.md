@@ -71,6 +71,7 @@ observations:
     scale:
       params_total: "550B"
       params_active: "55B"
+      tokens: "20T"
       seq_len: 1048576
       precision: "fp4"
     outcome: positive
@@ -85,11 +86,11 @@ observations:
       params_total: "2.8T"
       params_active: "104B"
       seq_len: 1048576
-      precision: "bf16"
+      precision: "bf16/mxfp4-qat"
     outcome: positive
     metric: "scaling_efficiency"
     delta: "Stable LatentMoE (alpha=2 latent projection, 896 routed / 16 active + 2 shared experts) + RMSNorm before up-proj + SiTU-GLU + Quantile Balancing reported ~2.5x scaling efficiency vs Kimi K2"
-    notes: "Replaces fixed-step bias nudges with dynamic expert biases derived from router-score quantiles over the global batch."
+    notes: "Uses MXFP4 weights / MXFP8 activations QAT alongside BF16 master/comm/non-MoE precision; replaces fixed-step bias nudges with dynamic expert biases derived from router-score quantiles over the global batch."
     source_url: "https://arxiv.org/abs/2607.24653"
     locator: "Technical Report Overview"
 assumptions:
@@ -177,7 +178,9 @@ def update_quantile_bias(
     blend: float = 0.1,
 ) -> None:
     # router_scores: [T_global, E] gathered/synced across DP ranks in FP32
-    # Shift each expert bias toward the negative score quantile matching target load
+    # Shift each expert bias toward the negative score quantile matching target load.
+    # NOTE: torch.quantile() throws RuntimeError when input exceeds 2^24 (~16.7M) elements;
+    # for large frontier [T_global, E] batches, use a histogram/kthvalue/subsampling approximation.
     q = torch.quantile(router_scores.float(), q=max(0.0, min(1.0, 1.0 - target_frac)), dim=0)
     target_bias = -q
     bias.lerp_(target_bias - target_bias.mean(), weight=blend)
@@ -187,7 +190,7 @@ def update_quantile_bias(
 
 - **Compression ratio `alpha = d / l`:** `alpha = 2` (conservative, Kimi K3 `2.8T`) to `alpha = 4` (aggressive bandwidth savings, NVIDIA Nemotron 3 `16B–550B`). `alpha = 8` is exploratory and risks latent bottlenecking on dense knowledge tasks.
 - **Reinvesting savings:** Keep active FLOPs roughly constant by scaling `num_experts` and/or `top_k` upward by `~2x–4x` inside the compressed latent space.
-- **Router & bias precision:** Always compute routing logits, sigmoid affinities, and quantile bias updates in **FP32**.
+- **Router & bias precision:** Always compute routing logits, sigmoid affinities, and quantile bias updates in **FP32**. For frontier batches where `T_global * E > 2^24` (~16.7M elements), avoid raw `torch.quantile()` (which throws `RuntimeError: quantile() input tensor is too large`); use a histogram, `kthvalue`, or random-subsample estimator instead.
 - **Shared expert path:** Retain 1–2 shared experts to absorb common syntax/routing signals so routed latent experts specialize cleanly.
 
 ## 100-Step Smoke Test

@@ -29,8 +29,7 @@ symptoms_addressed:
   - val-downstream-mismatch
   - slow-convergence
 edges:
-  requires:
-    - bpe-and-vocab-scaling
+  requires: []
   synergizes_with:
     - rope-and-context-extension
     - reasoning-cot-midtraining-corpora
@@ -45,8 +44,8 @@ observations:
       params_total: "frontier APIs (GPT-3.5/4, Claude, PaLM 2, Llama 2)"
     outcome: positive
     metric: "multi_digit_arithmetic_accuracy"
-    delta: "Right-to-left (single-digit) tokenization systematically outperforms left-to-right multi-digit BPE chunking across frontier models because it preserves digit place-value alignment"
-    notes: "Also examined separator/comma effects and demonstrated how arbitrary 3-digit chunking breaks carry alignment."
+    delta: "Enforcing right-to-left 3-digit grouping (e.g., via comma separators) substantially outperforms left-to-right 3-digit BPE chunking across frontier LLMs by aligning token boundaries with carry place values; single-digit tokenization (e.g., PaLM, Llama 1/2) is a separate symmetric alternative that eliminates multi-digit chunking artifacts"
+    notes: "Single-digit tokenization itself predates 2024 (PaLM 2022, Llama 1 2023). Singh & Strouse show L2R 3-digit chunking induces stereotyped arithmetic errors, and that gap narrows with scale or CoT."
     source_url: "https://arxiv.org/abs/2402.14903"
     locator: "Section 3-4"
   - source_label: "Transformers Can Do Arithmetic with the Right Embeddings (McLeish et al., 2024)"
@@ -98,8 +97,7 @@ class AbacusEmbedding(nn.Module):
     def forward(self, input_ids: torch.Tensor, is_digit_mask: torch.Tensor) -> torch.Tensor:
         # is_digit_mask: bool [B, T], True where token is a single digit [0-9]
         B, T = input_ids.shape
-        pos = torch.zeros((B, T), dtype=torch.long, device=input_ids.device)
-        # Compute 1-based offset within each contiguous digit span (vectorized cumsum reset)
+        # Compute 1-based offset within each contiguous digit span (vectorized cummax reset)
         idx = torch.arange(1, T + 1, device=input_ids.device).unsqueeze(0).expand(B, T)
         non_digit_pos = torch.where(is_digit_mask, torch.zeros_like(idx), idx)
         last_non_digit = torch.cummax(non_digit_pos, dim=1).values

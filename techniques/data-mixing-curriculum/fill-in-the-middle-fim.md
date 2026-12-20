@@ -8,7 +8,7 @@ era: 2022
 summary: "Randomly splits a fraction of documents/code files into (Prefix, Middle, Suffix) spans and rearranges them as [PRE] Prefix [SUF] Suffix [MID] Middle <EOS> during autoregressive pre-training, teaching strong infilling and code-completion ability at virtually zero left-to-right perplexity cost."
 optimizes:
   - downstream-inference
-evidence_tier: T1_replicated_ablation
+evidence_tier: T2_single_ablation
 aliases:
   - FIM
   - Prefix-Suffix-Middle
@@ -61,10 +61,10 @@ Standard causal pre-training predicts strictly left-to-right, making models help
 import random
 
 def fim_transform(text: str, p_fim: float = 0.5, spm_prob: float = 0.5, rng=random) -> str:
-    if len(text) < 4 or rng.random() > p_fim:
+    if len(text) < 4 or rng.random() >= p_fim:
         return text
     # Character-level split BEFORE tokenization avoids subword boundary artifacts
-    i, j = sorted(rng.sample(range(len(text)), 2))
+    i, j = sorted(rng.sample(range(len(text) + 1), 2))
     pre, mid, suf = text[:i], text[i:j], text[j:]
     if rng.random() < spm_prob:
         return f"<|fim_prefix|><|fim_suffix|>{suf}<|fim_middle|>{pre}{mid}"

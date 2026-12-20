@@ -26,8 +26,7 @@ blast_radius: optimizer-loop
 symptoms_addressed:
   - slow-convergence
 edges:
-  requires:
-    - progressive-depth-width-growth
+  requires: []
   synergizes_with:
     - hypercloning-width-expansion
     - solar-depth-up-scaling

@@ -92,7 +92,9 @@ Rather than relying on reactive human Slack debugging at 3 AM, frontier labs run
 
 ```python
 # Conceptual pre-flight gate policy checking per-node telemetry before releasing a gang job
-FATAL_XIDS = {48, 63, 64, 79, 92, 94, 95, 119, 120}  # Double-bit ECC, fallen off bus, NVLink/GSP fatal
+# Double-bit ECC (48), row-remap failure (64), fallen off bus (79), NVLink/GSP fatal (92, 94, 95, 119, 120)
+# Note: XID 63 is an informational ECC page-retirement / row-remap recording event (pending reboot), not a hard fatal fault.
+FATAL_XIDS = {48, 64, 79, 92, 94, 95, 119, 120}
 
 def evaluate_node_preflight(stats: dict, min_busbw_gbps: float, min_gemm_tflops: float) -> tuple[bool, str]:
     if stats["ecc_uncorrectable"] > 0 or stats["row_remap_failed"]:

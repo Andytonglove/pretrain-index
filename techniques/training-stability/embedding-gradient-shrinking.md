@@ -72,7 +72,7 @@ $$
 $$
 
 - **Forward pass:** $\tilde{x} = x$ (**bit-identical** values and activations!).
-- **Backward pass:** $\frac{\partial \mathcal{L}}{\partial E} = \alpha \cdot \frac{\partial \mathcal{L}}{\partial x}$ (every gradient entering the embedding table is multiplied cleanly by $\alpha$, e.g. `0.1`, while gradients flowing *past* $x$ into deeper layers remain untouched? **Careful:** check the subtle code detail below!).
+- **Backward pass:** $\frac{\partial \mathcal{L}}{\partial E} = \alpha \cdot \frac{\partial \mathcal{L}}{\partial x}$ (backward gradients flowing from deeper layers into $x$ are unaffected; only the gradient entering the embedding table $E$ is scaled by $\alpha$, e.g. `0.1`).
 
 ```python
 import torch
@@ -89,8 +89,7 @@ def apply_embedding_gradient_shrink(word_embeds: torch.Tensor, alpha: float = 0.
 ## Practitioner Gotchas & Code-vs-Paper Divergences
 
 - **Tied weights (`wte == lm_head`) caveat:** If `lm_head` shares weight storage with `word_embeds`, EGS placed right after `wte(input_ids)` shrinks **only the input-embedding gradient branch** by `alpha`, while the **output `lm_head` gradient branch** stays at `1.0x`! That asymmetric gradient ratio is completely safe (even desirable to keep logits responsive!), though it can surprise engineers expecting total `wte.grad` to shrink strictly by `0.1x`.
-- **Under-training rare tokens if `alpha` is too small:** Setting `alpha = 0.01` or `0.0` (freezing embeddings) starves rare vocabulary items and new multilingual/special tokens — especially with adaptive optimizers? Wait: **crucial AdamW insight!**
-  - Under **AdamW** (ignoring `eps`), scaling a tensor's gradient by a constant $\alpha = 0.1$ cancels out in $m_t / \sqrt{v_t}$! In practice, EGS still helps by **preventing the embedding gradient from hijacking global gradient-norm clipping** (`clip_grad_norm_(1.0)`) and suppressing sudden transient spike ratios relative to running $v_t$!
+- **Under-training rare tokens if `alpha` is too small:** Setting `alpha = 0.01` or `0.0` (freezing embeddings) starves rare vocabulary items and new multilingual/special tokens. Under **AdamW** (ignoring `eps`), scaling a tensor's gradient by a constant $\alpha = 0.1$ cancels out in $m_t / \sqrt{v_t}$! In practice, EGS still helps by **preventing the embedding gradient from hijacking global gradient-norm clipping** (`clip_grad_norm_(1.0)`) and suppressing sudden transient spike ratios relative to running $v_t$.
 - **Interaction with global clipping:** Before EGS, a single embedding spike of norm `100` triggers global clipping that scales down *every* Transformer block's gradient by `0.01x`! EGS prevents embeddings from drowning out the rest of the model during clipping.
 - **Scale check:** Because EGS shrinks rare-token signal slightly relative to AdamW `eps` and `wd`, re-check embedding norms after 500–2000 steps if using high `eps` (e.g., `1e-5`).
 

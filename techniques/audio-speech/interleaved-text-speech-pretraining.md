@@ -27,9 +27,9 @@ symptoms_addressed:
   - val-downstream-mismatch
   - slow-convergence
 edges:
-  requires:
-    - neural-audio-codecs-rvq-mimi
+  requires: []
   synergizes_with:
+    - neural-audio-codecs-rvq-mimi
     - whisper-and-w2v-bert-speech-pretraining
     - delay-pattern-and-hierarchical-audio-lm
     - full-duplex-streaming-speech-moshi

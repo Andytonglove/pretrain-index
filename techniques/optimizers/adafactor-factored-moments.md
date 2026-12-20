@@ -27,8 +27,7 @@ edges:
   synergizes_with:
     - pre-ln-rmsnorm
   conflicts_with: []
-  evolved_from:
-    - adamw-decoupled
+  evolved_from: []
 observations:
   - source_label: "Adafactor: Adaptive Learning Rates with Sublinear Memory Cost (Shazeer & Stern, ICML 2018)"
     date: "2018-04"
@@ -67,11 +66,20 @@ To survive dropping first-moment momentum (or using low-bit momentum), Adafactor
 ```python
 import torch
 
-def adafactor_factored_rms(G: torch.Tensor, R: torch.Tensor, C: torch.Tensor, beta2: float, eps1: float = 1e-30):
+def adafactor_factored_rms(
+    G: torch.Tensor,
+    R: torch.Tensor,
+    C: torch.Tensor,
+    step: int,
+    beta2: float | None = None,
+    eps1: float = 1e-30,
+):
     # G: [m, n], R: [m], C: [n] in FP32
+    # Default growing schedule from Shazeer & Stern (2018) Alg. 4: beta2_t = 1 - t^(-0.8)
+    beta2_t = (1.0 - max(step, 1) ** -0.8) if beta2 is None else beta2
     G_sq = G.float().pow(2) + eps1
-    R.mul_(beta2).add_(G_sq.mean(dim=1), alpha=1.0 - beta2)
-    C.mul_(beta2).add_(G_sq.mean(dim=0), alpha=1.0 - beta2)
+    R.mul_(beta2_t).add_(G_sq.mean(dim=1), alpha=1.0 - beta2_t)
+    C.mul_(beta2_t).add_(G_sq.mean(dim=0), alpha=1.0 - beta2_t)
     v_hat = torch.outer(R, C) / R.mean().clamp(min=eps1)
     u = G.float() * torch.rsqrt(v_hat)
     # RMS update clipping prevents sudden spikes when beta1 = 0

@@ -129,8 +129,10 @@ def qat_distill_loss(
     """Gemma-3-style logit probability distillation during late-stage QAT."""
     loss = 0.0
     if kl_weight > 0:
-        p_t = F.softmax(teacher_logits.detach() / temp, dim=-1)
-        log_p_s = F.log_softmax(student_logits / temp, dim=-1)
+        # Flatten [B, T, V] -> [B*T, V] so reduction="batchmean" divides by B*T (matching F.cross_entropy)
+        vocab = student_logits.size(-1)
+        p_t = F.softmax(teacher_logits.detach().view(-1, vocab).float() / temp, dim=-1)
+        log_p_s = F.log_softmax(student_logits.view(-1, vocab).float() / temp, dim=-1)
         kl = F.kl_div(log_p_s, p_t, reduction="batchmean") * (temp ** 2)
         loss = loss + kl_weight * kl
     if ce_weight > 0:

@@ -31,12 +31,13 @@ symptoms_addressed:
   - low-mfu
   - val-downstream-mismatch
 edges:
-  requires:
-    - whisper-and-w2v-bert-speech-pretraining
+  requires: []
   synergizes_with:
+    - whisper-and-w2v-bert-speech-pretraining
     - interleaved-text-speech-pretraining
     - bpe-and-vocab-scaling
   conflicts_with:
+    - continuous-speech-lm-ar-diffusion
     - delay-pattern-and-hierarchical-audio-lm
   evolved_from:
     - neural-audio-codecs-rvq-mimi
@@ -112,7 +113,11 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 class SingleCodebookSemanticQuantizer(nn.Module):
-    """Factorized L2-normalized single-codebook VQ fusing acoustic + SSL semantic features."""
+    """Factorized L2-normalized single-codebook VQ fusing acoustic + SSL semantic features.
+
+    Note: Implements cosine L2-normalized VQ (as used in WavTokenizer / BigCodec);
+    X-Codec2 replaces this learned codebook lookup with Finite Scalar Quantization (FSQ).
+    """
     def __init__(self, acoustic_dim: int, semantic_dim: int, vq_dim: int = 16, vocab_size: int = 65536):
         super().__init__()
         self.proj_in = nn.Linear(acoustic_dim + semantic_dim, vq_dim)

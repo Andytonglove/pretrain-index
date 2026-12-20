@@ -122,11 +122,13 @@ def sit_velocity_loss(model, x_star: torch.Tensor, cond, path: str = "linear") -
 
 def velocity_to_score(v: torch.Tensor, x: torch.Tensor, t: torch.Tensor, path: str = "linear") -> torch.Tensor:
     """Closed-form velocity -> score conversion enabling SDE sampling from a velocity model."""
-    alpha, sigma, d_alpha, d_sigma = interpolant_coeffs(t.float(), path=path)
+    t_f = t.float()
+    if t_f.ndim == 1 and x.ndim > 1:
+        t_f = t_f.view(t_f.size(0), *([1] * (x.ndim - 1)))
+    alpha, sigma, d_alpha, d_sigma = interpolant_coeffs(t_f, path=path)
     denom = sigma * (d_alpha * sigma - alpha * d_sigma)
-    return (alpha * v.float() - d_alpha * x.float()) / denom.clamp_min(1e-6) if denom.mean() > 0 else (
-        (alpha * v.float() - d_alpha * x.float()) / denom.clamp_max(-1e-6)
-    )
+    safe_denom = torch.where(denom >= 0, denom.clamp_min(1e-6), denom.clamp_max(-1e-6))
+    return (alpha * v.float() - d_alpha * x.float()) / safe_denom
 ```
 
 *(Note the sign of `denom`! For `linear`, `d_alpha * sigma - alpha * d_sigma = -t - (1-t) = -1`, so `denom = -t < 0`! Plugging `v = eps - x_*` and `x = (1-t)x_* + t*eps` yields `s = -eps / t`—exact score of `N(alpha x_*, sigma^2 I)`!)*

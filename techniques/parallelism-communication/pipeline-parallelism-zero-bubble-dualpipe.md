@@ -29,8 +29,10 @@ edges:
     - expert-parallelism-deepep
     - fp8-blockwise-training
     - zero-fsdp-sharding
-  conflicts_with: []
-  evolved_from: []
+  conflicts_with:
+    - pipeline-parallelism-1f1b-interleaved
+  evolved_from:
+    - pipeline-parallelism-1f1b-interleaved
 observations:
   - source_label: "Zero Bubble Pipeline Parallelism (Qi et al., Sea AI Lab, ICLR 2024)"
     date: "2024-01"

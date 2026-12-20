@@ -109,8 +109,10 @@ def structured_prune_swiglu(w_gate: torch.Tensor, w_up: torch.Tensor, w_down: to
 
 def minitron_recovery_loss(student_logits: torch.Tensor, teacher_logits: torch.Tensor, temp: float = 1.0) -> torch.Tensor:
     """Forward KL distillation loss (Minitron often uses pure logit KL during recovery)."""
-    p_t = F.softmax(teacher_logits.detach().float() / temp, dim=-1)
-    log_p_s = F.log_softmax(student_logits.float() / temp, dim=-1)
+    # Flatten [B, T, V] -> [B*T, V] so reduction="batchmean" divides by B*T (matching F.cross_entropy)
+    vocab = student_logits.size(-1)
+    p_t = F.softmax(teacher_logits.detach().view(-1, vocab).float() / temp, dim=-1)
+    log_p_s = F.log_softmax(student_logits.view(-1, vocab).float() / temp, dim=-1)
     return F.kl_div(log_p_s, p_t, reduction="batchmean") * (temp ** 2)
 ```
 

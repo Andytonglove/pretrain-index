@@ -32,9 +32,9 @@ symptoms_addressed:
   - loss-spike
   - logit-explosion
 edges:
-  requires:
-    - latent-diffusion-and-vae-kl-bottleneck
+  requires: []
   synergizes_with:
+    - latent-diffusion-and-vae-kl-bottleneck
     - rectified-flow-and-logit-normal-sampling
     - qk-norm
     - repa-representation-alignment-diffusion

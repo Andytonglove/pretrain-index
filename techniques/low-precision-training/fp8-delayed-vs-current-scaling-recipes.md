@@ -38,6 +38,8 @@ edges:
     - unit-scaling-low-precision
   conflicts_with:
     - fp8-blockwise-training
+    - int8-switchback-jetfire-training
+    - mxfp8-microscaling-pretraining
   evolved_from:
     - bf16-master-weights-stochastic-rounding
 observations:

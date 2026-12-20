@@ -19,7 +19,7 @@ scale_regimes:
   - small-mid
   - large
   - frontier
-scaling_verdict: large-scale-only
+scaling_verdict: regime-dependent
 trades_off:
   - compute-efficiency
 blast_radius: local-module
@@ -30,7 +30,6 @@ symptoms_addressed:
 edges:
   requires:
     - swiglu-and-gated-ffns
-    - fp8-delayed-vs-current-scaling-recipes
   synergizes_with:
     - mxfp8-microscaling-pretraining
     - coat-fp8-optimizer-activation-compression
@@ -45,6 +44,7 @@ observations:
       params_total: "7B"
       tokens: "2T"
       precision: "FP8 (weights/acts + Adam moments)"
+      hardware: "256x Intel Gaudi2"
     outcome: positive
     metric: "loss_parity_and_throughput_vs_bf16"
     delta: "Enabled 7B FP8 pre-training to 2T tokens matching BF16 with ~34% higher throughput after fixing late-stage SwiGLU divergence"

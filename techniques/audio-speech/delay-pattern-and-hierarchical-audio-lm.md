@@ -32,7 +32,9 @@ edges:
     - neural-audio-codecs-rvq-mimi
   synergizes_with:
     - full-duplex-streaming-speech-moshi
-  conflicts_with: []
+  conflicts_with:
+    - continuous-speech-lm-ar-diffusion
+    - single-codebook-semantic-speech-codecs
   evolved_from: []
 observations:
   - source_label: "Simple and Controllable Music Generation: MusicGen (Copet et al., Meta, NeurIPS 2023)"

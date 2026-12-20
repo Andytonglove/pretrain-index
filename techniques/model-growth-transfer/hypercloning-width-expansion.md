@@ -26,8 +26,7 @@ symptoms_addressed:
   - loss-spike
   - slow-convergence
 edges:
-  requires:
-    - progressive-depth-width-growth
+  requires: []
   synergizes_with:
     - ligo-linear-growth-operator
     - solar-depth-up-scaling
@@ -100,11 +99,15 @@ def hyperclone_linear(w: torch.Tensor, k_out: int, k_in: int, noise_std: float =
     """Clean-room HyperCloning replication for W: [out, in].
 
     Divides by k_in so summing k_in identical input copies preserves exact outputs.
-    Optional zero-mean symmetry-breaking noise across cloned blocks.
+    Optional zero-sum symmetry-breaking noise across the k_in input-copy blocks keeps
+    step-0 outputs mathematically unchanged while breaking cloned neuron symmetry.
     """
     w_exp = w.repeat(k_out, k_in) / float(k_in)
-    if noise_std > 0.0:
-        w_exp = w_exp + noise_std * torch.randn_like(w_exp)
+    if noise_std > 0.0 and k_in >= 2:
+        # Subtract mean along the k_in repetition axis so identical input copies cancel the noise
+        noise = torch.randn(k_out * w.shape[0], k_in, w.shape[1], device=w.device, dtype=w.dtype)
+        noise = noise - noise.mean(dim=1, keepdim=True)
+        w_exp = w_exp + noise_std * noise.reshape_as(w_exp)
     return w_exp
 
 def hyperclone_lm_head(u: torch.Tensor, k_in: int) -> torch.Tensor:

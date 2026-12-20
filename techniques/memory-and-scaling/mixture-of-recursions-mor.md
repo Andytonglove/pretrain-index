@@ -25,8 +25,7 @@ symptoms_addressed:
   - low-mfu
   - oom-activation-memory
 edges:
-  requires:
-    - looped-latent-depth-transformers
+  requires: []
   synergizes_with:
     - pre-ln-rmsnorm
     - qk-norm
@@ -99,7 +98,9 @@ class MoRTokenChoiceStack(nn.Module):
             active = depth_target >= step                        # [B, T]
             if not active.any():
                 continue
-            # Full-shape mask for clarity; production compacts active tokens for real FLOP savings
+            # Full-shape mask for clarity; note this lets deeper active tokens attend to frozen
+            # states of exited tokens (diverging slightly from strict recursion-wise KV caching,
+            # which drops exited tokens). Production compacts active tokens for real FLOP savings.
             delta = self.shared_block(h) - h
             step_gate = active.unsqueeze(-1).to(h.dtype)
             # Apply router weight on each token's final active step

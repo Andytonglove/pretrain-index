@@ -46,7 +46,7 @@ observations:
       precision: "bf16"
     outcome: positive
     metric: "effective_tokens_per_epoch"
-    delta: "Repeating unique data for up to 4 epochs yielded almost identical validation loss to 4x fresh unique data; beyond 4 epochs, effective data saturates exponentially (R_D* ≈ 15.1 half-life constant), making >16 epochs nearly worthless vs adding code/synthetic diversity"
+    delta: "Repeating unique data for up to 4 epochs yielded almost identical validation loss to 4x fresh unique data; beyond 4 epochs, effective data saturates exponentially (R_D* ≈ 15.1 e-folding/decay constant, half-life ≈ 10.47), making >16 epochs nearly worthless vs adding code/synthetic diversity"
     notes: "Also proved that for a fixed unique token budget U, allocating compute to LARGER parameters N (excess params also have diminishing returns R_N* ≈ 5.3) + up to 4 epochs beats blindly running 20 epochs on a tiny model."
     source_url: "https://doi.org/10.52202/075280-2191"
     locator: "Section 3-5, Figure 1-5, Equation 3"
@@ -64,7 +64,7 @@ Standard Chinchilla scaling assumes infinite fresh tokens (`1 epoch`). When high
 D_eff(U, R_D) = U + U * R_D_star * (1 - exp(-R_D / R_D_star))
 ```
 
-With empirical half-life `R_D_star ≈ 15.1` (and symmetric diminishing returns for over-parameterization `N_eff` when `N` exceeds the Chinchilla optimum for `U`), the first `1 → 4` epochs deliver `~85%–95%` of the value of fresh tokens—after which overfitting accelerates sharply and validation loss stalls or even rises!
+With empirical e-folding (decay) constant `R_D_star ≈ 15.1` (corresponding half-life `15.1 * ln(2) ≈ 10.47`, and symmetric diminishing returns for over-parameterization `N_eff` when `N` exceeds the Chinchilla optimum for `U`), the first `1 → 4` epochs deliver `~85%–95%` of the value of fresh tokens (`~93%` retention at 4 epochs)—after which overfitting accelerates sharply and validation loss stalls or even rises!
 
 ## Minimal Clean-Room Pseudocode
 

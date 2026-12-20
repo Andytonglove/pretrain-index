@@ -13,7 +13,6 @@ aliases:
   - ActNN
   - GACT
   - Activation Compressed Training
-  - ACT
   - 2-bit Saved Activations
 scale_regimes:
   - small-mid
@@ -32,8 +31,7 @@ edges:
     - quantized-optimizer-states-8bit
   conflicts_with:
     - fp8-blockwise-training
-  evolved_from:
-    - selective-activation-checkpointing
+  evolved_from: []
 observations:
   - source_label: "ActNN (Chen et al., UC Berkeley, ICML 2021)"
     date: "2021-04"

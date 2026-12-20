@@ -78,11 +78,11 @@ Standard Transformers—and diagonal SSMs like Mamba-1/2—cannot execute arbitr
 
 ## Mechanism & Clean-Room Architecture
 
-For each head with matrix state `S_t in R^{D x D}` (using **channel-wise** vector decay `w_t in (0, 1)^D`, **removal key** normalized vector `k_hat_t` scaled by in-context learning rate `a_t in (0, 1)^D`, write key `k_tilde_t`, and value `v_t`):
+For each head with matrix state `S_t in R^{D x D}` (using column vectors `k_hat_t, k_tilde_t, v_t in R^D`, **channel-wise** vector decay `w_t in (0, 1)^D`, **removal key** normalized vector `k_hat_t` scaled by in-context learning rate `a_t in (0, 1)^D`, write key `k_tilde_t`, and value `v_t`):
 
-`S_t = S_{t-1} * (Diag(w_t) - k_hat_t^T (a_t * k_hat_t)) + v_t^T * k_tilde_t`
+`S_t = S_{t-1} (Diag(w_t) - k_hat_t (a_t * k_hat_t)^T) + v_t k_tilde_t^T`
 
-Look closely at the **state transition matrix** `G_t = Diag(w_t) - k_hat_t^T (a_t * k_hat_t)`:
+Look closely at the **state transition matrix** `G_t = Diag(w_t) - k_hat_t (a_t * k_hat_t)^T` (where `*` denotes elementwise product):
 - Because `a_t` is **vector-valued** (rather than a single scalar `beta_t`), the removal rank-1 term interacts asymmetrically with the diagonal decay `Diag(w_t)`.
 - RWKV-7 also introduces **value residual mixing** across layers (`v_t` lerped dynamically with layer 0's `v_0`, closely related to `value-residual-learning`), **token-shift** (lerp between `x_t` and `x_{t-1}`), and **dynamic key-removal scaling** via compact low-rank MLPs (`LoRA`-style bottlenecks).
 - Crucially, the update does **not** require `a_t` and `w_t` to share the same vector, allowing the state to selectively forget, retain, or flip signs across subspaces (`-1` eigenvalues allow parity and non-commutative group tracking!).

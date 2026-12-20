@@ -98,10 +98,12 @@ Attach lightweight read-only diagnostic hooks every `K = 200–1,000` steps on a
 import torch
 
 @torch.no_grad()
-def activation_outlier_metrics(x: torch.Tensor) -> dict:
+def activation_outlier_metrics(x: torch.Tensor, sink_mask: torch.Tensor | None = None) -> dict:
     """Compute per-layer massive-activation & excess-kurtosis diagnostics.
     Args:
         x: Activation tensor of shape [B, S, D].
+        sink_mask: Optional bool tensor [B, S] marking ALL <BOS>/doc-start sink tokens
+            in packed batches. If omitted, excludes only sequence position 0.
     """
     xf = x.detach().float()
     abs_x = xf.abs()
@@ -116,8 +118,12 @@ def activation_outlier_metrics(x: torch.Tensor) -> dict:
         return (mx / med).item(), kurt.item(), mx.item()
 
     all_ratio, all_kurt, all_max = _stats(xf, abs_x)
-    # Crucial: separate token 0 (<BOS>/sink) from content tokens [1:]!
-    body_ratio, body_kurt, body_max = _stats(xf[:, 1:], abs_x[:, 1:])
+    # Exclude token 0 (and mid-pack <BOS>/delimiter sinks when sink_mask is supplied!)
+    if sink_mask is not None:
+        keep = ~sink_mask.bool()
+        body_ratio, body_kurt, body_max = _stats(xf[keep], abs_x[keep])
+    else:
+        body_ratio, body_kurt, body_max = _stats(xf[:, 1:], abs_x[:, 1:])
 
     # Check if top outlier is pinned to token position 0 across batch items
     tok_max = abs_x.amax(dim=-1)  # [B, S]

@@ -31,9 +31,9 @@ edges:
     - nested-elastic-supernet-pretraining
     - zero-offload-infinity-cpu-nvme
     - engram-and-hashed-ngram-memory
-  conflicts_with: []
-  evolved_from:
     - embedding-untie-and-sparse-row-updates
+  conflicts_with: []
+  evolved_from: []
 observations:
   - source_label: "Gemma 3n Official Model Documentation & Developer Guide"
     date: "2025"

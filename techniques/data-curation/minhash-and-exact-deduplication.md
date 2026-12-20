@@ -51,7 +51,7 @@ observations:
   - source_label: "The FineWeb Datasets (Penedo et al., HuggingFace, NeurIPS 2024)"
     date: "2024-06"
     scale:
-      params_total: "1.7B ablations across 15T-token Common Crawl pipeline"
+      params_total: "1.82B ablations across 15T-token Common Crawl pipeline"
       tokens: "28B-350B per ablation"
       precision: "bf16"
     outcome: mixed

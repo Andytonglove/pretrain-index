@@ -25,8 +25,7 @@ symptoms_addressed:
   - low-mfu
   - oom-activation-memory
 edges:
-  requires:
-    - zero-fsdp-sharding
+  requires: []
   synergizes_with:
     - muon-optimizer
     - shampoo-and-soap-preconditioning

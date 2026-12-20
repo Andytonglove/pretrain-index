@@ -14,7 +14,6 @@ optimizes:
 evidence_tier: T1_replicated_ablation
 aliases:
   - Sparse Upcycling
-  - Drop-Upcycling
   - Dense-to-MoE Conversion
 scale_regimes:
   - small-mid
@@ -44,20 +43,37 @@ observations:
     notes: "Copies attention, norms, and embeddings directly; replicates dense FFN into every expert and normalizes top-k weights so step-0 function is preserved."
     source_url: "https://arxiv.org/abs/2212.05055"
     locator: "Section 3-4, Figure 1-4"
-  - source_label: "Frontier Scale Tradeoff (Qwen1.5-MoE / Fine-Grained Upcycling vs Scratch)"
-    date: "2024-12"
+  - source_label: "Qwen1.5-MoE-A2.7B Release (Alibaba Qwen Team — Fine-Grained Shared-Expert Upcycling)"
+    date: "2024-03"
     scale:
-      params_total: "14B -> 671B+ multi-trillion horizon"
+      params_total: "1.8B dense -> 14.3B total / 2.7B active MoE"
+      precision: "bf16"
+    outcome: positive
+    metric: "training_cost_and_inference_speed"
+    delta: "Upcycled dense Qwen-1.8B into a 14.3B/2.7B-active fine-grained MoE matching 7B dense models (Qwen1.5-7B / Mistral 7B) with ~25% of training resources and ~1.74x faster inference"
+    notes: "Demonstrated strong savings at moderate continual compute budgets by combining fine-grained experts with always-on shared experts."
+    source_url: "https://qwenlm.github.io/blog/qwen-moe/"
+    locator: "Qwen1.5-MoE Release Blog (Upcycling & Architecture)"
+  - source_label: "Drop-Upcycling & Frontier Long-Horizon Tradeoff"
+    date: "2025-02"
+    scale:
+      params_total: "multi-B dense-to-MoE upcycling"
       precision: "bf16"
     outcome: mixed
     metric: "long_horizon_specialization"
-    delta: "Upcycling wins strongly on short-to-medium continual compute budgets (<2T tokens), whereas exact weight cloning can slow expert symmetry-breaking over ultra-long 10T+ runs unless paired with partial re-initialization (Drop-Upcycling) or training from scratch"
-    notes: "Key modern trick: split dense FFN neurons across fine-grained experts and randomly re-initialize a fraction (e.g. 20%-50%) of expert weights or add tiny symmetry-breaking noise."
-    source_url: "https://arxiv.org/abs/2212.05055"
-    locator: "Section 4.3"
+    delta: "Exact weight cloning slows expert symmetry-breaking during longer continual pre-training; partially re-initializing duplicated expert weights (Drop-Upcycling) accelerates specialization and outperforms vanilla upcycling"
+    notes: "For ultra-long 10T+ frontier runs (e.g., DeepSeek-V3 671B), training sparse MoEs from scratch avoids symmetry-breaking drag altogether."
+    source_url: "https://arxiv.org/abs/2502.19261"
+    locator: "Abstract & Method (Drop-Upcycling)"
 sources:
   - title: "Sparse Upcycling: Training Mixture-of-Experts from Dense Checkpoints"
     url: "https://arxiv.org/abs/2212.05055"
+    kind: paper
+  - title: "Qwen1.5-MoE: Matching 7B Model Performance with 1/3 Activated Parameters"
+    url: "https://qwenlm.github.io/blog/qwen-moe/"
+    kind: blog
+  - title: "Drop-Upcycling: Training Sparse Mixture of Experts with Partial Re-initialization"
+    url: "https://arxiv.org/abs/2502.19261"
     kind: paper
 ---
 

@@ -29,8 +29,7 @@ symptoms_addressed:
   - loss-spike
   - grad-norm-explosion
 edges:
-  requires:
-    - mup-and-completep
+  requires: []
   synergizes_with:
     - fp8-blockwise-training
     - unit-scaling-low-precision

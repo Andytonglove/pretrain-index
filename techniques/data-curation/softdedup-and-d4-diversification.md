@@ -47,13 +47,13 @@ observations:
     notes: "Balances removing dense semantic clusters with keeping rare diverse modes."
     source_url: "https://arxiv.org/abs/2308.12284"
     locator: "Section 3-4"
-  - source_label: "SoftDedup (He et al., 2024)"
+  - source_label: "SoftDedup (He et al., ACL 2024)"
     date: "2024-07"
     scale:
-      params_total: "small-mid LLMs"
+      params_total: "small-mid LLMs (40B-token RedPajama CC ablations)"
     outcome: positive
-    metric: "validation_loss_and_data_efficiency"
-    delta: "Reweighting/soft-sampling documents by continuous n-gram commonness scores preserves unique tail facts inside partially repetitive documents and outperforms hard binary deletion in data-constrained settings"
+    metric: "steps_to_perplexity_and_fewshot_accuracy"
+    delta: "Cut training steps required to reach baseline perplexity by >=26% (up to 39% depending on setup) and lifted average 12-task few-shot downstream accuracy by +1.77% (36.78% -> 38.55%) vs hard binary dedup/baseline"
     notes: "Avoids GPU embedding clustering cost; runs using fast corpus n-gram counts."
     source_url: "https://arxiv.org/abs/2407.06654"
     locator: "Section 3-5"

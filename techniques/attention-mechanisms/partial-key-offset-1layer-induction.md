@@ -34,8 +34,8 @@ edges:
   evolved_from:
     - partial-rope-fractional-rotation
 observations:
-  - source_label: "modded-nanogpt PR #169 (Record #49, @classiclarryd, 2025)"
-    date: "2025"
+  - source_label: "modded-nanogpt PR #169 (Record #49, ClassicLarry, 2025)"
+    date: "2025-12"
     scale:
       params_total: "124M (GPT-2 speedrun)"
       tokens: "FineWeb (val_loss <= 3.28)"

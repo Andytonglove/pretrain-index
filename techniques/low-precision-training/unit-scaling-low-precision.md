@@ -89,7 +89,7 @@ Assuming independent inputs of variance `1` (`Var(x) = 1`, `Var(g) = 1`), apply 
 - **Residual add** (`y = x + f(x)` with residual weight `τ`, e.g., `τ = 1/sqrt(2)` or depth-scaled `τ = 1/sqrt(L)`):
   - Forward: `y = sqrt(1 - τ^2) * x + τ * f(x)`.
   - Backward balances gradient variance identically without allowing residual stream magnitude to explode with depth `L`.
-- **Scaled activations / softmax / LayerNorm**: multiply each non-linear op by the analytically computed scalar ensuring `E[f(z)^2] ≈ 1` for `z ~ N(0, 1)` (e.g., `SiLU(z)` output variance is `~0.355`, so scale by `1 / sqrt(0.355) ≈ 1.68`).
+- **Scaled activations / softmax / LayerNorm**: multiply each non-linear op by the analytically computed scalar ensuring `E[f(z)^2] ≈ 1` for `z ~ N(0, 1)` (e.g., `SiLU(z)` second moment / mean-square `E[SiLU(z)^2]` is `~0.356`, so RMS-normalize by `1 / sqrt(0.356) ≈ 1.68`; note that centered variance `Var(SiLU(z))` is `~0.313` because `E[SiLU(z)] ≈ 0.207`).
 
 ```python
 import math

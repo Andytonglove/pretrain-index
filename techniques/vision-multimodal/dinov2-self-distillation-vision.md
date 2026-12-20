@@ -14,9 +14,7 @@ optimizes:
 evidence_tier: T1_replicated_ablation
 aliases:
   - DINOv2
-  - DINOv3
   - KoLeo Regularizer
-  - Gram Anchoring
 scale_regimes:
   - small-mid
   - large
@@ -75,7 +73,7 @@ A student ViT sees multi-crop augmented views (global + local crops + masked pat
 1. **Joint Image (`DINO`) + Patch (`iBOT`) Objectives:** `[CLS]` matches across views while masked student patch tokens predict unmasked teacher patch prototypes (with **untied** prototype heads at `>= 1B`!).
 2. **Sinkhorn-Knopp Teacher Centering:** Normalizes teacher prototype assignments into a balanced transport matrix (preventing all images collapsing onto 1 prototype).
 3. **KoLeo Uniformity Regularizer:** Maximizes nearest-neighbor distances among L2-normalized `[CLS]` vectors in each batch (`L_KoLeo = -(1/B) sum log(min_{j != i} ||x_i - x_j||_2)`), spreading features evenly across the hypersphere.
-4. **DINOv3 Gram Anchoring (Late-Stage Dense Fix):** At `7B` / long horizons, global `[CLS]` training gradually blurs spatial patch boundaries. Anchoring the student's normalized patch similarity Gram matrix `X_S X_S^T` against an earlier clean snapshot of the EMA teacher (`||X_S X_S^T - X_G X_G^T||_F^2`) restores razor-sharp dense segmentation/depth maps!
+4. **DINOv3 Gram Anchoring (Late-Stage Dense Fix — see dedicated `dinov3-gram-anchoring` entry):** At `7B` / long horizons, global `[CLS]` training gradually blurs spatial patch boundaries. Anchoring the student's normalized patch similarity Gram matrix `X_S X_S^T` against an earlier clean snapshot of the EMA teacher (`||X_S X_S^T - X_G X_G^T||_F^2`) restores razor-sharp dense segmentation/depth maps!
 
 ## Minimal Clean-Room Pseudocode
 

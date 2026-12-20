@@ -36,8 +36,7 @@ edges:
     - relu-squared-activation
     - gated-attention
   conflicts_with: []
-  evolved_from:
-    - mamba-2-structured-state-space
+  evolved_from: []
 observations:
   - source_label: "Jamba: A Hybrid Transformer-Mamba LM (AI21 Labs)"
     date: "2024-03"

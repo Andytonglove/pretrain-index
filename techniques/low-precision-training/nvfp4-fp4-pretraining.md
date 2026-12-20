@@ -46,7 +46,7 @@ observations:
     outcome: positive
     metric: "val_loss_and_downstream_vs_fp8"
     delta: "Matched FP8 baseline validation loss and MMLU-Pro / coding / math accuracy across a full 10-trillion-token run; removing stochastic rounding or RHT caused clear loss degradation"
-    notes: "Final ~18% of layers (and embeddings/lm_head/norms/attention) were kept in BF16/FP8, and switching the final cooldown phase to higher precision closed any residual gap."
+    notes: "Roughly ~15% of linear layers (predominantly toward the end of the network, plus embeddings/lm_head/norms/attention) were kept in higher precision (BF16/FP32), and switching the final cooldown phase to higher precision closed any residual gap."
     source_url: "https://arxiv.org/abs/2509.25149"
     locator: "Section 3-5, Figure 1-6"
 sources:

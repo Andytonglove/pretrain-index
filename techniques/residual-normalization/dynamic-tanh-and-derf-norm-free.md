@@ -52,11 +52,11 @@ observations:
   - source_label: "Stronger Normalization-Free Transformers (Chen et al., CVPR 2026)"
     date: "2025-12"
     scale:
-      params_total: "Vision, diffusion, speech, and LLM benchmarks"
+      params_total: "Vision, diffusion, speech, DNA, and GPT-2 124M (OpenWebText)"
       precision: "bf16"
     outcome: positive
     metric: "accuracy_and_loss_vs_dyt"
-    delta: "Dynamic erf (erf(alpha * x + s)) consistently outperformed both LayerNorm/RMSNorm and DyT across multiple modalities with a shift parameter s and steeper S-curve saturation"
+    delta: "Dynamic erf (erf(alpha * x + s)) consistently outperformed both LayerNorm/RMSNorm and DyT across multiple modalities, and matched LayerNorm val loss (2.94 vs DyT 2.97) on GPT-2 124M (OpenWebText)"
     notes: "Identifies point-wise boundedness, zero-centeredness, smoothness, and scaling as key properties behind norm-free stability."
     source_url: "https://arxiv.org/abs/2512.10938"
     locator: "Sections 3-4"

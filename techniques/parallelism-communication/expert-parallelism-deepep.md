@@ -13,10 +13,8 @@ optimizes:
 evidence_tier: T1_replicated_ablation
 aliases:
   - Expert Parallelism
-  - Dropless MoE
-  - MegaBlocks
   - DeepEP
-  - Grouped GEMM MoE
+  - Low-Latency All-to-All EP
 scale_regimes:
   - small-mid
   - large
@@ -56,7 +54,7 @@ observations:
       precision: "fp8"
     outcome: positive
     metric: "all_to_all_efficiency"
-    delta: "Restricted each token to at most M=4 nodes (node-limited routing) and fused NVLink+IBGP/RDMA dispatch/combine via 20 dedicated SMs, saturating both InfiniBand and NVLink simultaneously with zero token drops"
+    delta: "Restricted each token to at most M=4 nodes (node-limited routing) and fused NVLink+IBGDA/RDMA dispatch/combine via 20 dedicated SMs, saturating both InfiniBand and NVLink simultaneously with zero token drops"
     notes: "Open-sourced in deepseek-ai/DeepEP; FP8 token dispatch halves All-to-All communication bytes."
     source_url: "https://arxiv.org/abs/2412.19437"
     locator: "Section 3.2.2, Section 2.1.2"

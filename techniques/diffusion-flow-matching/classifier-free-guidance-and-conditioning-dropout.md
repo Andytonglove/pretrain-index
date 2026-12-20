@@ -15,7 +15,6 @@ evidence_tier: T1_replicated_ablation
 aliases:
   - Classifier-Free Guidance
   - CFG Dropout
-  - Guidance Interval
   - Flux Guidance Embedding
 scale_regimes:
   - tiny-speedrun
@@ -48,20 +47,34 @@ observations:
     notes: "Universal pre-training primitive across virtually all conditional image, video, and audio diffusion/flow models."
     source_url: "https://arxiv.org/abs/2207.12598"
     locator: "Section 3-4, Table 1-2"
-  - source_label: "REPA / Kynkäänniemi et al. (Guidance Interval — NeurIPS 2024)"
-    date: "2024-10"
+  - source_label: "Guidance Interval (Kynkäänniemi et al., NVIDIA, NeurIPS 2024)"
+    date: "2024-04"
     scale:
-      params_total: "DiT-XL / SiT-XL / EDM2"
+      params_total: "EDM2 / DiT-XL / SDXL"
       precision: "bf16"
     outcome: positive
     metric: "fid_diversity_tradeoff"
-    delta: "Applying CFG ONLY inside a middle noise interval (e.g. t in [0.1, 0.7]) rather than across all timesteps eliminated oversaturation and diversity collapse, pushing REPA SiT-XL ImageNet-256 FID down to 1.42"
-    notes: "CFG near t=1 kills sample diversity; CFG near t=0 adds high-frequency oversaturation artifacts."
+    delta: "Applying CFG ONLY inside a middle noise interval rather than across all timesteps eliminated oversaturation and diversity collapse across EDM2, DiT-XL, and SDXL without retraining"
+    notes: "CFG near high noise kills sample diversity; CFG near low noise adds high-frequency oversaturation artifacts."
+    source_url: "https://arxiv.org/abs/2404.07724"
+    locator: "Section 3-5, Table 1-4"
+  - source_label: "REPA (Yu et al., ICLR 2025)"
+    date: "2024-10"
+    scale:
+      params_total: "DiT-XL / SiT-XL (ImageNet-256)"
+      precision: "bf16"
+    outcome: positive
+    metric: "fid_with_guidance_interval"
+    delta: "Paired representation-aligned SiT-XL with Kynkäänniemi et al.'s guidance interval (applied only in an intermediate noise window), pushing ImageNet-256 FID down to 1.42"
+    notes: "Guidance Interval is credited to Kynkäänniemi et al. (2404.07724); REPA (Yu et al., 2410.06940) adopted it at sampling time."
     source_url: "https://arxiv.org/abs/2410.06940"
     locator: "Section 4, Table 1-2"
 sources:
   - title: "Classifier-Free Diffusion Guidance"
     url: "https://arxiv.org/abs/2207.12598"
+    kind: paper
+  - title: "Applying Guidance in a Limited Interval Improves Sample and Distribution Quality in Diffusion Models"
+    url: "https://arxiv.org/abs/2404.07724"
     kind: paper
   - title: "Representation Alignment for Generation: Training Diffusion Transformers Is Easier Than You Think"
     url: "https://arxiv.org/abs/2410.06940"

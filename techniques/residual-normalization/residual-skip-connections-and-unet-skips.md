@@ -85,7 +85,7 @@ Modern speedrun and research variants extend the 1-step residual in two orthogon
 # saved = []
 # for l, block in enumerate(layers):
 #     x = lam_r[l] * x + lam_0[l] * x0
-#     if l >= n_layers // 2:
+#     if l > (n_layers - 1) // 2 and saved:
 #         x = x + skip_w[l] * saved.pop()
 #     x = block(x)
 #     if l < n_layers // 2:

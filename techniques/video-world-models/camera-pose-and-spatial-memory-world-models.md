@@ -158,7 +158,7 @@ def compute_plucker_rays(K: torch.Tensor, c2w: torch.Tensor, H: int, W: int) -> 
 
 ## 100-Step Smoke Test
 
-1. **Identity-Pose Unit Check:** Pass `c2w = I_4` for all frames and assert ray origin `o == 0`, moment `m == 0`, and center pixel ray direction `d == [0, 0, 1]`.
+1. **Identity-Pose Unit Check:** Pass `c2w = I_4` for all frames and assert ray origin `o == 0`, moment `m == 0`, and center pixel ray direction `d == [0, 0, 1]` (holds when principal point `(cx, cy) = (W/2, H/2)`).
 2. **FOV / Intrinsics Check:** Verify corner rays point symmetrically left/right and up/down according to `atan(W / (2 fx))`.
 3. **Memory Retrieval Sanity (`WorldMem`):** Simulate a 360° camera rotation (pan out, pan back); confirm top-`K` retrieval returns frame `0` when the frustum re-overlaps.
 

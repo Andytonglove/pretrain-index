@@ -33,6 +33,17 @@ edges:
   conflicts_with: []
   evolved_from: []
 observations:
+  - source_label: "StackBERT: Efficient Training of BERT by Progressively Stacking (Gong et al., ICML 2019)"
+    date: "2019-06"
+    scale:
+      params_total: "BERT-Base / Large"
+      precision: "fp32/fp16"
+    outcome: positive
+    metric: "training_time_reduction"
+    delta: "Progressively stacking shallower trained layers to target depth cut BERT pre-training time substantially while matching from-scratch GLUE performance"
+    notes: "Motivated by the observation that early self-attention maps are largely local/shared across layers; foundational precursor to LLM Gstack."
+    source_url: "https://proceedings.mlr.press/v97/gong19a.html"
+    locator: "PMLR Vol. 97, pp. 2337-2346 (Section 3-4)"
   - source_label: "Stacking Your Transformers: Gstack (Du et al., NeurIPS 2024)"
     date: "2024-05"
     scale:
@@ -45,6 +56,9 @@ observations:
     source_url: "https://doi.org/10.52202/079017-0336"
     locator: "Section 3-5, Table 1-3, Figure 2"
 sources:
+  - title: "Efficient Training of BERT by Progressively Stacking (StackBERT, ICML 2019)"
+    url: "https://proceedings.mlr.press/v97/gong19a.html"
+    kind: paper
   - title: "Stacking Your Transformers: A Closer Look at Model Growth for Efficient LLM Pre-Training"
     url: "https://doi.org/10.52202/079017-0336"
     kind: paper

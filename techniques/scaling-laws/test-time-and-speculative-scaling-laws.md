@@ -144,7 +144,7 @@ def total_t2_flops(N: float, D: float, queries: float, test_samples_k: float, to
 | Knob | Typical Default | Safe Range / Notes |
 |---|---|---|
 | `test_samples_k` | Task/product dependent (`1–64+`) | Drives `D*/N*` higher as `K` grows |
-| `draft_target_ratio` | Often `~1:10` to `1:50` params | Overtrain the draft aggressively on target-aligned data |
+| `draft_target_ratio` | Often `~1:10` to `1:50` (up to `~1:200` per SDSL) | SDSL (`arXiv:2603.11053`) finds throughput-optimal drafts can be ~200× smaller than the target; overtrain the draft aggressively on target-aligned data |
 | `spec_gamma (γ)` | `3–8` (low batch) | Shrink toward `1–3` as serving batch size rises |
 | `acceptance_alpha (α)` | Target `>= 0.7–0.85` | Sensitive to domain shift (code vs chat vs math) |
 

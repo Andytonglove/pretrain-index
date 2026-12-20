@@ -34,7 +34,10 @@ edges:
   synergizes_with:
     - post-ln-and-deepnorm
     - pre-ln-rmsnorm
-  conflicts_with: []
+  conflicts_with:
+    - janus-decoupled-visual-encoding
+    - transfusion-and-bagel-unified-ar-diffusion
+    - vlm-connectors-perceiver-qformer-pixel-unshuffle
   evolved_from:
     - qk-norm
 observations:

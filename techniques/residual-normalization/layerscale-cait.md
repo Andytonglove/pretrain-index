@@ -26,8 +26,7 @@ symptoms_addressed:
   - grad-norm-explosion
   - slow-convergence
 edges:
-  requires:
-    - pre-ln-rmsnorm
+  requires: []
   synergizes_with:
     - qk-norm
   conflicts_with: []
@@ -72,7 +71,7 @@ Wrap every attention and FFN residual branch output in a learned elementwise mul
 where `gamma_attn, gamma_ffn in R^d` are initialized uniformly to `init_values`—typically:
 - `0.1` for medium depth (`<= 18` layers)
 - `1e-5` for deeper stacks (`18 – 24` layers)
-- `1e-6` for ultra-deep stacks (`>= 32` layers)
+- `1e-6` for ultra-deep stacks (`>= 36` layers)
 
 *(Note: unlike ReZero's `0.0`, initializing to a tiny non-zero `eps` avoids an exact step-0 gradient dead zone for the weights inside `Attn` and `FFN`.)*
 

@@ -38,10 +38,10 @@ edges:
   evolved_from:
     - mamba-2-structured-state-space
 observations:
-  - source_label: "Mamba-3: Improved Sequence Modeling using State Space Principles (2026)"
+  - source_label: "Mamba-3: Improved Sequence Modeling using State Space Principles (Lahoti et al., 2026)"
     date: "2026-03"
     scale:
-      params_total: "Sub-1B to multi-B SSM comparisons"
+      params_total: "Sub-1B to multi-B SSM comparisons (exact per-run budgets not itemized here)"
       precision: "bf16"
     outcome: positive
     metric: "perplexity_state_tracking_and_decode_efficiency"
@@ -85,7 +85,7 @@ def mamba3_step_ref(
     x: torch.Tensor,          # [B, H, D, R] (MIMO rank R; R=1 recovers SISO)
     B_mat: torch.Tensor,      # [B, H, N, R]
     C_mat: torch.Tensor,      # [B, H, N, R]
-    prev_bx: torch.Tensor,    # [B, H, D, N] previous step's dt_prev? B_{t-1} x_{t-1}^T
+    prev_bx: torch.Tensor,    # [B, H, D, N] previous step's rotated B_{t-1} x_{t-1}^T
     decay: torch.Tensor,      # [B, H] in (0, 1), exp(dt * A)
     dt: torch.Tensor,         # [B, H] > 0
     lam: torch.Tensor,        # [B, H] trapezoidal blend in (0, 1)

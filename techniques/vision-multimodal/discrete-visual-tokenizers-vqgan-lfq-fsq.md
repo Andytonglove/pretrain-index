@@ -139,11 +139,11 @@ class FSQQuantizer(nn.Module):
         eps = 1e-3
         half_l = (self.levels - 1.0) * (1.0 - eps) / 2.0
         offset = torch.where(self.levels % 2 == 0, 0.5, 0.0)
-        shift = torch.tan(offset / half_l)
+        shift = torch.atanh(offset / half_l)
         z_bound = torch.tanh(z_e.float() + shift) * half_l - offset
         z_q = _round_ste(z_bound)
-        # Normalize quantized vectors to [-1, 1] for decoder stability
-        z_norm = z_q / ((self.levels - 1.0) / 2.0)
+        # Shift even-level codes back by offset so normalized vectors span [-1, 1] symmetrically
+        z_norm = (z_q + offset) / ((self.levels - 1.0) / 2.0)
         # Map integer grid coordinates -> flat token IDs in [0, K-1]
         z_int = (z_q + (self.levels // 2)).long()
         ids = (z_int * self.basis).sum(dim=-1)

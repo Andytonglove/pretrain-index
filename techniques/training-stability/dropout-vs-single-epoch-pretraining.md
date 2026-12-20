@@ -5,7 +5,7 @@ category: training-stability
 modalities:
   - modality-agnostic
 era: 2012
-summary: "Explains why modern 1-epoch web-scale LLM pre-training universally sets dropout=0.0 (avoiding underfitting and activation-memory overhead), AND identifies the exact multi-epoch data-constrained threshold (>=3-4 epochs) where re-enabling dropout=0.05-0.1 becomes beneficial again."
+summary: "Explains why modern 1-epoch web-scale LLM pre-training universally sets dropout=0.0 (avoiding underfitting and activation-memory overhead), AND identifies the multi-epoch data-constrained threshold (>4 epochs) where re-enabling dropout=0.05-0.1 becomes beneficial again."
 optimizes:
   - sample-efficiency
   - systems-throughput
@@ -76,18 +76,18 @@ During **single-epoch** pre-training (`1T–36T` fresh unique tokens), the model
 
 ```python
 def recommended_pretrain_dropout(expected_epochs: float) -> float:
-    # Single-epoch web pre-training -> 0.0; heavy multi-epoch data-constrained -> 0.05-0.10
-    return 0.0 if expected_epochs <= 3.0 else 0.1
+    # Single-epoch web pre-training -> 0.0; heavy multi-epoch data-constrained (>4 epochs) -> 0.05-0.10
+    return 0.0 if expected_epochs <= 4.0 else 0.1
 ```
 
 ## Hyperparameter Knobs & Safe Defaults
 
-- **Standard web-scale LLM (`<= 3 epochs`):** `attn_dropout = 0.0`, `resid_dropout = 0.0`, `embed_dropout = 0.0`.
-- **Token-starved specialized domain (`>= 5 epochs`):** `resid_dropout = 0.1`, `attn_dropout = 0.0–0.1` (keep `attn_dropout = 0.0` if using FlashAttention-3 paths that optimize zero-dropout kernels).
+- **Standard web-scale LLM (`<= 4 epochs`):** `attn_dropout = 0.0`, `resid_dropout = 0.0`, `embed_dropout = 0.0`.
+- **Token-starved specialized domain (`> 4 epochs`):** `resid_dropout = 0.1`, `attn_dropout = 0.0–0.1` (keep `attn_dropout = 0.0` if using FlashAttention-3 paths that optimize zero-dropout kernels).
 
 ## 100-Step Smoke Test
 
-- Verify `dropout = 0.0` is actually set in your config (many legacy HuggingFace/nanoGPT templates still default `dropout = 0.1`, silently costing `~0.02–0.05` nats and extra HBM on single-epoch runs!).
+- Verify `dropout = 0.0` is actually set in your config (many legacy HuggingFace/nanoGPT templates still default `dropout = 0.1`, silently hurting single-epoch efficiency and costing extra HBM for dropout masks).
 
 ## Tradeoffs, Failure Modes & Scale Behavior
 

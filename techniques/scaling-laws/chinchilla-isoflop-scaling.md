@@ -40,7 +40,7 @@ observations:
       precision: "bf16"
     outcome: positive
     metric: "val_loss_and_mmlu"
-    delta: "Chinchilla 70B trained on 4x more data (1.4T) at equal training FLOPs beat 4x larger Gopher 280B across MMLU (+7% avg) and every downstream benchmark"
+    delta: "Chinchilla 70B trained on 4.67x more data (1.4T vs 300B) at equal training FLOPs beat 4x larger Gopher 280B across MMLU (+7% avg) and every downstream benchmark"
     notes: "Showed Kaplan et al. (2020) under-estimated optimal token scaling because Kaplan did not match LR cosine decay horizon to each run's token budget and excluded embedding params!"
     source_url: "https://doi.org/10.52202/068431-2176"
     locator: "Section 3-4, Table 1-3, Figure 2"
@@ -93,7 +93,7 @@ def fit_isoflop_parabola(log_N: np.ndarray, val_loss: np.ndarray) -> float:
 ## Hyperparameter Knobs & Safe Defaults
 
 - **Why Kaplan (2020) got it wrong (classic methodology trap!):** Never extract IsoFLOP points from intermediate checkpoints along a *single* cosine run! Every point `(N, D)` on an IsoFLOP curve MUST be evaluated **after a complete cooldown** matched to `D` (or branched off `wsd-schedule`), and MUST use properly scaled LR/BS (`hyperparameter-scaling-laws-step-law` or `mup-and-completep`).
-- **Count ALL active FLOPs (including embeddings and `O(S^2)` attention):** For short-context large models `6ND` is accurate; for small models (`<500M`) with large vocab (`128K`) or long contexts (`>= 32K`), use exact FLOP accounting `6 * N_non_emb * D + 6 * V * d * D + 12 * L * d * S * D` (DeepSeek LLM showed `6ND` skews small-scale IsoFLOP fits!).
+- **Count ALL active FLOPs (including embeddings and `O(S^2)` attention):** For short-context large models `6ND` is accurate; for small models (`<500M`) with large vocab (`128K`) or long contexts (`>= 32K`), use exact FLOP accounting `6 * N_non_emb * D + 6 * V * d * D + 6 * L * d * S * D` with causal masking (`0.5×` of the unmasked `12 * L * d * S * D` bidirectional attention term; DeepSeek LLM showed `6ND` skews small-scale IsoFLOP fits!).
 
 ## 100-Step Smoke Test
 

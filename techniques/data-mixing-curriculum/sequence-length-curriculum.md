@@ -61,7 +61,7 @@ observations:
       precision: "bf16"
     outcome: positive
     metric: "compute_savings_and_128k_retrieval"
-    delta: "Training 95% of tokens at 8K and extending across 6 stages (8K->16K->32K->64K->128K) over 800B tokens saved enormous quadratic attention FLOPs while achieving strong 128K retrieval"
+    delta: "Training 95% of tokens at 8K and extending gradually across 6 stages from 8K to 128K over ~800B tokens saved enormous quadratic attention FLOPs while achieving strong 128K retrieval"
     notes: "Similarly, DeepSeek-V3 trained 14.8T at 4K then ran two short YaRN stages (32K for 1000 steps, 128K for 1000 steps) to reach 128K context!"
     source_url: "https://arxiv.org/abs/2407.21783"
     locator: "Section 3.4.2"

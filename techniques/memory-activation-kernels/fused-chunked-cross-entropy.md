@@ -78,15 +78,22 @@ Modern LLMs moved from 32K vocabularies (Llama 2) to **128K–256K vocabularies*
 ```python
 import torch
 import torch.nn.functional as F
+from torch.utils.checkpoint import checkpoint
 
 def chunked_linear_cross_entropy(hidden: torch.Tensor, lm_head_weight: torch.Tensor, targets: torch.Tensor, chunk_size: int = 2048):
-    # Simple zero-kernel fallback (use Apple CCE or Liger Triton kernel for max speed)
+    # Memory-saving zero-kernel fallback via per-chunk activation checkpointing
+    # (use Apple CCE or Liger Triton/autograd kernel in production for max speed)
     # hidden: [N, D], lm_head_weight: [V, D], targets: [N]
     total_loss = hidden.new_zeros((), dtype=torch.float32)
     valid_tokens = (targets != -100).sum().clamp(min=1)
+
+    def _chunk_ce(h_c: torch.Tensor, w: torch.Tensor, t_c: torch.Tensor) -> torch.Tensor:
+        logits_c = F.linear(h_c, w).float()
+        return F.cross_entropy(logits_c, t_c, ignore_index=-100, reduction="sum")
+
     for h_c, t_c in zip(hidden.split(chunk_size, dim=0), targets.split(chunk_size, dim=0)):
-        logits_c = F.linear(h_c, lm_head_weight).float()
-        total_loss = total_loss + F.cross_entropy(logits_c, t_c, ignore_index=-100, reduction="sum")
+        # Checkpointing frees each [chunk_size, V] FP32 logit tensor immediately after forward
+        total_loss = total_loss + checkpoint(_chunk_ce, h_c, lm_head_weight, t_c, use_reentrant=False)
     return total_loss / valid_tokens
 ```
 
