@@ -67,4 +67,9 @@ One file per entry. Never hand-edit generated files or central source indexes (t
 ### Append an experimental observation (10-line PR)
 - Open the existing `techniques/<category>/<id>.md` and append a single object to `observations:` (see `templates/observation-patch.yaml`).
 - Record negative results honestly! Failed ablations with exact scale/hyperparams are as valuable as wins.
-- Run `npm run check`.
+- Run `npm run check && npm run verify:sources`.
+
+### Add or enrich a frontier lab folder (`labs/<lab-id>/`)
+- Every lab has its own directory: `labs/<lab-id>/README.md` (`id` matches folder name, template: `templates/lab.md`) plus optional modular sub-dossiers (`labs/<lab-id>/models/<model-slug>.md`, `hardware.md`, `ops.md`, `data.md`, template: `templates/lab-doc.md`).
+- Only create `models/<model-slug>.md` when verified public primary sources exist for that model; for closed models, document verified facts + explicit disclosure boundaries in `README.md` instead of speculating.
+- Run `npm run check && npm test && npm run verify:sources` (live arXiv API title check + HTTP/DOI Handle verification).

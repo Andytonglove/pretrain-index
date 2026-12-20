@@ -40,6 +40,7 @@ Requires **Node.js 22.12+** (uses built-in `node:sqlite`, zero native builds).
 npm install
 npm run check        # validate schema + lite-graph + compile SQLite FTS5 & static artifacts
 npm test             # run validation, SQLite/Worker parity, HTTP API, and MCP test suite
+npm run verify:sources # live arXiv API title match + HTTP/DOI Handle verification across all canonical sources
 npm start            # serves workbench UI, REST API, Scalar docs, and /mcp at http://127.0.0.1:4174
 ```
 
@@ -96,7 +97,7 @@ npm run deploy:pages   # deploys UI, REST API, Scalar /docs/, and /mcp to pretra
 - `taxonomy.yaml` — Canonical pillars, categories, modalities, scale regimes, axes, evidence tiers, symptoms, and edge relations.
 - `techniques/<category>/<id>.md` — Canonical technique entries (Markdown + YAML frontmatter).
 - `recipes/<id>.md` — End-to-end composed pre-training stacks across eras, scales, and modalities.
-- `labs/<id>.md` — Frontier lab dossiers documenting hardware fleets, interconnect topologies, niche pre-training tricks, and failure ops.
+- `labs/<lab-id>/README.md` (+ optional `models/*.md`, `hardware.md`, `ops.md`) — Per-lab folders tracking hardware fleets, interconnect topologies, model-specific pre-training breakdowns, failure ops, and disclosure boundaries.
 - `playbooks/<id>.md` — Symptom-driven diagnostic trees and hill-climbing workflows.
 - `open-problems/<id>.md` — Active bottlenecks, expired assumptions, and candidate hypotheses.
 - `SOURCES.md` — Auto-generated bibliography of all canonical primary sources (`npm run generate:sources`).
