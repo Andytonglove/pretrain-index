@@ -26,7 +26,7 @@ function errorResult(message: string) {
 export function createMcpServer(store: CatalogStore, assets?: StaticAssetProvider): McpServer {
   const server = new McpServer({
     name: "pretrain-index",
-    version: "0.4.0",
+    version: "0.5.0",
   });
 
   // --- Tools ---
