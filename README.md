@@ -1,6 +1,6 @@
 # pretrain-index
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25500092.svg)](https://doi.org/10.5281/zenodo.25500092)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25500092-blue.svg)](https://doi.org/10.5281/zenodo.25500092)
 
 **Live:** [https://pretrain-index.pages.dev](https://pretrain-index.pages.dev) · **Scalar API Docs:** [/docs/](https://pretrain-index.pages.dev/docs/) · **Remote MCP:** `https://pretrain-index.pages.dev/mcp` · **HF Dataset:** [Sudhendra/pretrain-index](https://huggingface.co/datasets/Sudhendra/pretrain-index) · **Codeberg Mirror:** [Sudhendra/pretrain-index](https://codeberg.org/Sudhendra/pretrain-index) · **Agent Playbook:** [/AGENTS.md](https://pretrain-index.pages.dev/AGENTS.md)
 
