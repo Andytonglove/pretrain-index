@@ -11,6 +11,12 @@ export function createApp(db: CatalogStore, assets: StaticAssetProvider) {
   const app = new OpenAPIHono();
 
   app.use("/api/*", cors());
+  app.use("/api/*", async (c, next) => {
+    await next();
+    if (c.req.method === "GET" && c.res.status === 200 && !c.res.headers.has("Cache-Control")) {
+      c.res.headers.set("Cache-Control", "public, max-age=300, s-maxage=3600");
+    }
+  });
   app.use("/mcp", cors());
   app.use("/AGENTS.md", cors());
   app.use("/llms.txt", cors());

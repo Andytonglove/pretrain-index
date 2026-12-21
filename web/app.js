@@ -2,7 +2,9 @@
 
 const state = {
   manifest: null,
+  allTechniques: [],
   techniques: [],
+  techDetails: new Map(),
   recipes: [],
   labs: [],
   labBodies: new Map(),
@@ -15,6 +17,20 @@ const state = {
   activeView: "techniques",
   selectedId: null,
 };
+
+async function fetchStaticOrApi(staticUrl, apiUrl) {
+  try {
+    const res = await fetch(staticUrl);
+    if (res.ok && (res.headers.get("content-type") || "").includes("application/json")) {
+      return await res.json();
+    }
+  } catch {
+    // Fall back to dynamic API (e.g. local Node dev server)
+  }
+  const fallback = await fetch(apiUrl);
+  if (!fallback.ok) return null;
+  return await fallback.json();
+}
 
 const ORIGIN = typeof window !== "undefined" ? window.location.origin : "http://127.0.0.1:4174";
 
@@ -407,38 +423,93 @@ function renderStackTray() {
   }
 }
 
-// --- Fetch & Render Techniques ---
+// --- Fetch & Render Techniques (static CDN + instant 0ms client-side search/filter) ---
+const TIER_ORDER = {
+  T1_replicated_ablation: 1,
+  T2_single_ablation: 2,
+  T3_production_adopted: 3,
+  T4_practitioner_lore: 4,
+  T5_hypothesis_untested: 5,
+};
+
+function scoreTechniqueQuery(t, terms) {
+  const id = (t.id || "").toLowerCase();
+  const name = (t.name || "").toLowerCase();
+  const aliases = (t.aliases || []).join(" ").toLowerCase();
+  const summary = (t.summary || "").toLowerCase();
+  const category = (t.category || "").toLowerCase();
+  const symptoms = (t.symptoms_addressed || []).join(" ").toLowerCase();
+  let score = 0;
+  for (const term of terms) {
+    let hit = 0;
+    if (id.includes(term)) hit += 8;
+    if (name.includes(term)) hit += 6;
+    if (aliases.includes(term)) hit += 5;
+    if (symptoms.includes(term)) hit += 4;
+    if (category.includes(term)) hit += 3;
+    if (summary.includes(term)) hit += 2;
+    if (hit === 0) return 0;
+    score += hit;
+  }
+  return score;
+}
+
 async function fetchTechniques() {
-  const qs = new URLSearchParams();
-  const q = $("#q-input").value.trim();
-  if (q) qs.set("q", q);
-  const filters = [
-    ["modality", "#f-modality"],
-    ["scale", "#f-scale"],
-    ["axis", "#f-axis"],
-    ["tier", "#f-tier"],
-    ["symptom", "#f-symptom"],
-    ["category", "#f-category"],
-    ["sort", "#f-sort"],
-  ];
-  for (const [k, sel] of filters) {
-    const val = $(sel).value;
-    if (val) qs.set(k, val);
+  if (state.allTechniques.length === 0) {
+    const data = await fetchStaticOrApi("/static/v1/techniques.json", "/api/v1/techniques?limit=1000");
+    state.allTechniques = data?.items ?? [];
   }
 
-  qs.set("limit", "1000");
-  const res = await fetch(`/api/v1/techniques?${qs.toString()}`);
-  const data = await res.json();
-  state.techniques = data.items;
-  $("#results-count").textContent = `${data.total} technique${data.total === 1 ? "" : "s"} matched`;
-  renderTable(data.items);
+  const q = $("#q-input").value.trim().toLowerCase();
+  const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+  const modality = $("#f-modality").value;
+  const scale = $("#f-scale").value;
+  const axis = $("#f-axis").value;
+  const tier = $("#f-tier").value;
+  const symptom = $("#f-symptom").value;
+  const category = $("#f-category").value;
+  const sort = $("#f-sort").value || "tier";
 
-  const t12 = data.items.filter((t) => t.evidence_tier.startsWith("T1") || t.evidence_tier.startsWith("T2")).length;
-  const t34 = data.items.filter((t) => t.evidence_tier.startsWith("T3") || t.evidence_tier.startsWith("T4")).length;
-  const t5 = data.items.filter((t) => t.evidence_tier.startsWith("T5")).length;
-  renderMeter("meter-t12", "meter-t12-val", t12, data.items.length);
-  renderMeter("meter-t34", "meter-t34-val", t34, data.items.length);
-  renderMeter("meter-t5", "meter-t5-val", t5, data.items.length);
+  const scored = [];
+  for (const t of state.allTechniques) {
+    if (category && t.category !== category && !(t.secondary_categories || []).includes(category)) continue;
+    if (modality && !(t.modalities || []).includes(modality) && !(t.modalities || []).includes("modality-agnostic")) continue;
+    if (scale && !(t.scale_regimes || []).includes(scale)) continue;
+    if (axis && !(t.optimizes || []).includes(axis)) continue;
+    if (tier && t.evidence_tier !== tier) continue;
+    if (symptom && !(t.symptoms_addressed || []).includes(symptom)) continue;
+
+    let score = 1;
+    if (terms.length > 0) {
+      score = scoreTechniqueQuery(t, terms);
+      if (score === 0) continue;
+    }
+    scored.push({ t, score });
+  }
+
+  scored.sort((a, b) => {
+    if (sort === "newest") return (b.t.era - a.t.era) || a.t.name.localeCompare(b.t.name);
+    if (sort === "oldest") return (a.t.era - b.t.era) || a.t.name.localeCompare(b.t.name);
+    if (sort === "name") return a.t.name.localeCompare(b.t.name);
+    if (sort === "relevance" && terms.length > 0) return (b.score - a.score) || a.t.name.localeCompare(b.t.name);
+    return (
+      (TIER_ORDER[a.t.evidence_tier] ?? 9) - (TIER_ORDER[b.t.evidence_tier] ?? 9) ||
+      (b.t.era - a.t.era) ||
+      a.t.name.localeCompare(b.t.name)
+    );
+  });
+
+  const items = scored.map((x) => x.t);
+  state.techniques = items;
+  $("#results-count").textContent = `${items.length} technique${items.length === 1 ? "" : "s"} matched`;
+  renderTable(items);
+
+  const t12 = items.filter((t) => t.evidence_tier.startsWith("T1") || t.evidence_tier.startsWith("T2")).length;
+  const t34 = items.filter((t) => t.evidence_tier.startsWith("T3") || t.evidence_tier.startsWith("T4")).length;
+  const t5 = items.filter((t) => t.evidence_tier.startsWith("T5")).length;
+  renderMeter("meter-t12", "meter-t12-val", t12, items.length);
+  renderMeter("meter-t34", "meter-t34-val", t34, items.length);
+  renderMeter("meter-t5", "meter-t5-val", t5, items.length);
 }
 
 function renderTable(items) {
@@ -493,9 +564,13 @@ function renderTable(items) {
 }
 
 async function openTechnique(id) {
-  const res = await fetch(`/api/v1/techniques/${encodeURIComponent(id)}`);
-  if (!res.ok) return;
-  const item = await res.json();
+  let item = state.techDetails.get(id);
+  if (!item) {
+    const enc = encodeURIComponent(id);
+    item = await fetchStaticOrApi(`/static/v1/techniques/${enc}.json`, `/api/v1/techniques/${enc}`);
+    if (!item) return;
+    state.techDetails.set(id, item);
+  }
   state.selectedId = id;
   switchView("techniques");
 
@@ -873,8 +948,9 @@ function renderLabs() {
         toggleBtn.textContent = "Loading…";
         let full = state.labBodies.get(l.id);
         if (!full) {
-          const res = await fetch(`/api/v1/labs/${encodeURIComponent(l.id)}`);
-          full = await res.json();
+          const enc = encodeURIComponent(l.id);
+          full = await fetchStaticOrApi(`/static/v1/labs/${enc}.json`, `/api/v1/labs/${enc}`);
+          if (!full) return;
           state.labBodies.set(l.id, full);
         }
         dossierBox.textContent = "";
@@ -962,18 +1038,18 @@ function renderLabs() {
 }
 
 async function loadSecondaryCollections() {
-  const [rRes, lRes, pRes, opRes, sRes] = await Promise.all([
-    fetch("/api/v1/recipes"),
-    fetch("/api/v1/labs"),
-    fetch("/api/v1/playbooks"),
-    fetch("/api/v1/open-problems"),
-    fetch("/api/v1/sources"),
+  const [rData, lData, pData, opData, sData] = await Promise.all([
+    fetch("/api/v1/recipes").then((r) => r.json()),
+    fetchStaticOrApi("/static/v1/labs.json", "/api/v1/labs"),
+    fetch("/api/v1/playbooks").then((r) => r.json()),
+    fetch("/api/v1/open-problems").then((r) => r.json()),
+    fetchStaticOrApi("/static/v1/sources.json", "/api/v1/sources"),
   ]);
-  state.recipes = (await rRes.json()).items;
-  state.labs = (await lRes.json()).items;
-  state.playbooks = (await pRes.json()).items;
-  state.problems = (await opRes.json()).items;
-  state.sources = (await sRes.json()).items;
+  state.recipes = rData?.items ?? [];
+  state.labs = lData?.items ?? [];
+  state.playbooks = pData?.items ?? [];
+  state.problems = opData?.items ?? [];
+  state.sources = sData?.items ?? [];
   renderLabHwChips();
   renderLabs();
   renderSourceHostChips();
