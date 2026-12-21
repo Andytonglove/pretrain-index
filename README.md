@@ -1,5 +1,7 @@
 # pretrain-index
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25500092.svg)](https://doi.org/10.5281/zenodo.25500092)
+
 **Live:** [https://pretrain-index.pages.dev](https://pretrain-index.pages.dev) · **Scalar API Docs:** [/docs/](https://pretrain-index.pages.dev/docs/) · **Remote MCP:** `https://pretrain-index.pages.dev/mcp` · **HF Dataset:** [Sudhendra/pretrain-index](https://huggingface.co/datasets/Sudhendra/pretrain-index) · **Codeberg Mirror:** [Sudhendra/pretrain-index](https://codeberg.org/Sudhendra/pretrain-index) · **Agent Playbook:** [/AGENTS.md](https://pretrain-index.pages.dev/AGENTS.md)
 
 A Markdown-first, agent-optimized index and lite-graph of foundation model pre-training techniques—from classic foundations to bleeding-edge methods and practitioner lore, across all **8 pillars (27 categories)**, **9 modalities** (text, vision, audio, video, native multimodal, world models, robotics/VLA, bio/scientific), and **all scale regimes** (`<500M` speedruns to `100B+` frontier runs).
@@ -105,6 +107,21 @@ npm run deploy:pages   # deploys UI, REST API, Scalar /docs/, and /mcp to pretra
 - `src/` — Zero-bloat TypeScript validator, SQLite FTS5 + in-memory Worker compiler, Hono + Scalar API, MCP server, and CLI.
 - `web/` — Zero-framework vanilla HTML/CSS/JS workbench.
 - `tests/` — Automated `node:test` suite verifying schema, graph invariants, store parity, REST API, and MCP tools.
+
+## Citing pretrain-index
+
+`pretrain-index` is permanently archived on Zenodo (CERN). Please cite the **Concept DOI** (`10.5281/zenodo.25500092`), which always resolves to the latest version, or use GitHub's **Cite this repository** button backed by [CITATION.cff](CITATION.cff):
+
+```bibtex
+@dataset{kambhamettu2026pretrainindex,
+  author       = {Kambhamettu, Sudhendra},
+  title        = {pretrain-index: Foundation Model Pre-Training Knowledge Base \& Lite-Graph},
+  year         = {2026},
+  publisher    = {Zenodo},
+  doi          = {10.5281/zenodo.25500092},
+  url          = {https://doi.org/10.5281/zenodo.25500092}
+}
+```
 
 ## License
 
