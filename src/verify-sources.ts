@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { writeFileSync } from "node:fs";
+import { sep } from "node:path";
 import { promisify } from "node:util";
 import { validateCorpus } from "./parser.ts";
 import { ROOT_DIR } from "./schema.ts";
@@ -262,7 +263,7 @@ async function main() {
       ? new Set(
           process.argv[filesArgIdx + 1]
             .split(/[,\n]/)
-            .map((s) => s.trim().replace(/^\.\//, ""))
+            .map((s) => s.trim().replaceAll(sep, "/").replace(/^\.\//, ""))
             .filter(Boolean),
         )
       : null;

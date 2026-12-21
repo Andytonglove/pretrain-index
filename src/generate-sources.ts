@@ -1,5 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { validateCorpus } from "./parser.ts";
 import { ROOT_DIR } from "./schema.ts";
 
@@ -157,7 +158,7 @@ export function generateSourcesMarkdown(rootDir: string = ROOT_DIR): { totalSour
   return { totalSources: entries.length, outputPath };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { totalSources, outputPath } = generateSourcesMarkdown();
   console.log(`Generated ${outputPath} with ${totalSources} canonical sources.`);
 }
