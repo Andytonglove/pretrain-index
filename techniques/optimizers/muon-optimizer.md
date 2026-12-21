@@ -62,6 +62,20 @@ observations:
     notes: "Showed vanilla Muon degrades over long horizons without decoupled weight decay and aspect-ratio RMS scaling matching AdamW (~0.2 * sqrt(max(A, B)))."
     source_url: "https://arxiv.org/abs/2502.16982"
     locator: "Section 2-3, Figure 1-3, Table 2"
+  - source_label: "TinyStories on an M1 Pro (VincentLi1, MLX 0.33.0)"
+    date: "2026-12"
+    scale:
+      params_total: "9.7M (9,703,680)"
+      tokens: "22,167,552 vs 19,734,528"
+      seq_len: 512
+      precision: "BF16 compute, FP32 master weights"
+      hardware: "Apple M1 Pro, 14-core GPU, 16 GB"
+    outcome: mixed
+    metric: "tinystories_val_loss_900s"
+    delta: "Muon vs AdamW: 1.670826 to 1.614503 (-0.056323 nats/token), throughput 24,625 to 21,924 tokens/s."
+    notes: "TinyStories V2 selection cross-entropy after 900 active training seconds. One tuning seed (191), 6,144 tokens/step, 131,072 validation tokens. Muon on hidden matrices only, five BF16 Newton-Schulz steps with separate Q/K/V. The RMS-match coefficient was 0.35 vs Moonlight's 0.2. AdamW retained for embeddings and norm gains. Same schedule, fewer tokens."
+    source_url: "https://github.com/VincentLi1/tinystories-pretrain-index/blob/d5593168bdfc11ca41a7c50c83205edd7748bb64/RESULTS.md"
+    locator: "Index-assisted trials, index.r1 vs index.r3 (linked result.json files)"
 sources:
   - title: "Muon is Scalable for LLM Training"
     url: "https://arxiv.org/abs/2502.16982"
