@@ -519,25 +519,8 @@ export class CatalogDB implements CatalogStore {
       lab_ids: row.lab_ids_csv ? row.lab_ids_csv.split(",").sort() : [],
     });
 
-    if (q && q.trim()) {
-      const like = `%${q.trim()}%`;
-      const rows = this.db
-        .prepare(
-          `SELECT s.id as url, s.title, s.kind, s.host,
-                  COUNT(DISTINCT ts.technique_id) as technique_count,
-                  GROUP_CONCAT(DISTINCT ts.technique_id) as tech_ids_csv,
-                  GROUP_CONCAT(DISTINCT rs.recipe_id) as recipe_ids_csv,
-                  GROUP_CONCAT(DISTINCT ls.lab_id) as lab_ids_csv
-           FROM sources s
-           LEFT JOIN technique_sources ts ON ts.source_id = s.id
-           LEFT JOIN recipe_sources rs ON rs.source_id = s.id
-           LEFT JOIN lab_sources ls ON ls.source_id = s.id
-           WHERE s.title LIKE ? OR s.id LIKE ? OR s.host LIKE ? OR ts.technique_id LIKE ? OR rs.recipe_id LIKE ? OR ls.lab_id LIKE ?
-           GROUP BY s.id ORDER BY technique_count DESC, s.title ASC LIMIT 2000`,
-        )
-        .all(like, like, like, like, like, like) as Parameters<typeof mapRow>[0][];
-      return rows.map(mapRow);
-    }
+    // Match whole sources so the joins still contribute every linked ID to the aggregates.
+    const needle = q?.trim().toLowerCase() ?? "";
     const rows = this.db
       .prepare(
         `SELECT s.id as url, s.title, s.kind, s.host,
@@ -549,9 +532,20 @@ export class CatalogDB implements CatalogStore {
          LEFT JOIN technique_sources ts ON ts.source_id = s.id
          LEFT JOIN recipe_sources rs ON rs.source_id = s.id
          LEFT JOIN lab_sources ls ON ls.source_id = s.id
+         WHERE $q = ''
+            OR instr(lower(s.title), $q) > 0
+            OR instr(lower(s.id), $q) > 0
+            OR instr(lower(s.host), $q) > 0
+            OR s.id IN (
+              SELECT source_id FROM technique_sources WHERE instr(technique_id, $q) > 0
+              UNION ALL
+              SELECT source_id FROM recipe_sources WHERE instr(recipe_id, $q) > 0
+              UNION ALL
+              SELECT source_id FROM lab_sources WHERE instr(lab_id, $q) > 0
+            )
          GROUP BY s.id ORDER BY technique_count DESC, s.title ASC LIMIT 2000`,
       )
-      .all() as Parameters<typeof mapRow>[0][];
+      .all({ $q: needle }) as Parameters<typeof mapRow>[0][];
     return rows.map(mapRow);
   }
 }

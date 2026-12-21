@@ -180,6 +180,26 @@ describe("pretrain-index corpus & engine", () => {
     assert.ok((db.getLab("deepseek")?.documents.length ?? 0) >= 1);
   });
 
+  it("preserves source counts and all linked IDs when searching by a single association", () => {
+    const technique = "aux-loss-free-moe-balancing";
+    const shared = bundle.sources.find((s) => s.technique_ids.includes(technique) && s.technique_count > 1);
+    assert.ok(shared, "expected a source shared by multiple techniques");
+    assert.deepEqual(db.listSources(technique).find((s) => s.url === shared.url), shared);
+
+    for (const q of [technique, "deepseek-v3-stack", " OpenAI "]) {
+      assert.deepEqual(db.listSources(q), memStore.listSources(q), `source search mismatch for ${q}`);
+    }
+  });
+
+  it("treats SQL wildcard characters literally in source searches", () => {
+    for (const q of ["_", "%"]) {
+      const actual = db.listSources(q);
+      const expected = memStore.listSources(q);
+      assert.equal(actual.length, expected.length, `source count mismatch for ${q}`);
+      assert.deepEqual(actual, expected);
+    }
+  });
+
   it("serves all HTTP API, OpenAPI, Scalar, UI, and Streamable HTTP /mcp endpoints cleanly on both stores", async () => {
     const apps = [
       { label: "node-sqlite", app: createApp(db, createNodeAssetProvider()) },
