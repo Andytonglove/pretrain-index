@@ -16,6 +16,7 @@
     "build": "tsx src/build.ts",
     "generate:sources": "tsx src/generate-sources.ts",
     "verify:sources": "tsx src/verify-sources.ts",
+    "export:hf": "tsx scripts/export-hf-dataset.ts",
     "lint:python": "python3 scripts/check-python-snippets.py",
     "build:worker": "npm run build && cf build",
     "deploy": "npm run build && cf deploy",
