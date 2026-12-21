@@ -16,6 +16,7 @@
     "build": "tsx src/build.ts",
     "generate:sources": "tsx src/generate-sources.ts",
     "verify:sources": "tsx src/verify-sources.ts",
+    "lint:python": "python3 scripts/check-python-snippets.py",
     "build:worker": "npm run build && cf build",
     "deploy": "npm run build && cf deploy",
     "deploy:pages": "npm run build:worker && mkdir -p .generated/pages-dist && cp .cloudflare/output/v1/workers/default/bundle/index.js .generated/pages-dist/_worker.js && cp web/favicon.svg .generated/pages-dist/favicon.svg && cp assets/social-preview.png .generated/pages-dist/og.png && npx --yes wrangler pages deploy .generated/pages-dist --project-name pretrain-index --branch main",

@@ -169,10 +169,22 @@ async function checkNonArxivUrl(url: string): Promise<{ status: number | "ERR"; 
 async function main() {
   const outPathArgIdx = process.argv.indexOf("--out");
   const outPath = outPathArgIdx !== -1 ? process.argv[outPathArgIdx + 1] : undefined;
+  const filesArgIdx = process.argv.indexOf("--files");
+  const strictTitles = process.argv.includes("--strict-titles");
+  const fileFilter =
+    filesArgIdx !== -1 && process.argv[filesArgIdx + 1]
+      ? new Set(
+          process.argv[filesArgIdx + 1]
+            .split(/[,\n]/)
+            .map((s) => s.trim().replace(/^\.\//, ""))
+            .filter(Boolean),
+        )
+      : null;
   const { corpus } = validateCorpus(ROOT_DIR);
 
   const sources = new Map<string, SourceRecord>();
   const add = (rawUrl: string, title: string, relPath: string) => {
+    if (fileFilter && !fileFilter.has(relPath)) return;
     const url = canonicalizeUrl(rawUrl);
     let rec = sources.get(url);
     if (!rec) {
@@ -184,17 +196,34 @@ async function main() {
   };
 
   for (const t of corpus.techniques) {
-    for (const s of t.meta.sources) add(s.url, s.title, t.relPath);
+    for (const s of t.meta.sources) {
+      add(s.url, s.title, t.relPath);
+      if (s.archive_url) add(s.archive_url, `${s.title} (archive)`, t.relPath);
+    }
     for (const o of t.meta.observations) add(o.source_url, o.source_label, t.relPath);
   }
   for (const r of corpus.recipes) {
-    for (const s of r.meta.sources) add(s.url, s.title, r.relPath);
+    for (const s of r.meta.sources) {
+      add(s.url, s.title, r.relPath);
+      if (s.archive_url) add(s.archive_url, `${s.title} (archive)`, r.relPath);
+    }
   }
   for (const l of corpus.labs) {
-    for (const s of l.meta.sources) add(s.url, s.title, l.relPath);
+    for (const s of l.meta.sources) {
+      add(s.url, s.title, l.relPath);
+      if (s.archive_url) add(s.archive_url, `${s.title} (archive)`, l.relPath);
+    }
   }
   for (const d of corpus.labDocs) {
-    for (const s of d.meta.sources) add(s.url, s.title, d.relPath);
+    for (const s of d.meta.sources) {
+      add(s.url, s.title, d.relPath);
+      if (s.archive_url) add(s.archive_url, `${s.title} (archive)`, d.relPath);
+    }
+  }
+
+  if (fileFilter && sources.size === 0) {
+    console.log(`No sources found in ${fileFilter.size} scoped file(s) — skipping live check.`);
+    process.exit(0);
   }
 
   const arxivRecs = [...sources.values()].filter((s) => s.arxivId);
@@ -319,7 +348,7 @@ async function main() {
     }
   }
 
-  const hardFailures = arxivMissing.length + webBroken.length;
+  const hardFailures = arxivMissing.length + webBroken.length + (strictTitles ? arxivMismatch.length : 0);
   process.exit(hardFailures === 0 ? 0 : 1);
 }
 
