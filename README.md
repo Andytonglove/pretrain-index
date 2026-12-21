@@ -1,6 +1,6 @@
 # pretrain-index
 
-**Live:** [https://pretrain-index.pages.dev](https://pretrain-index.pages.dev) · **Scalar API Docs:** [/docs/](https://pretrain-index.pages.dev/docs/) · **Remote MCP:** `https://pretrain-index.pages.dev/mcp` · **HF Dataset:** [Sudhendra/pretrain-index](https://huggingface.co/datasets/Sudhendra/pretrain-index) · **Agent Playbook:** [/AGENTS.md](https://pretrain-index.pages.dev/AGENTS.md)
+**Live:** [https://pretrain-index.pages.dev](https://pretrain-index.pages.dev) · **Scalar API Docs:** [/docs/](https://pretrain-index.pages.dev/docs/) · **Remote MCP:** `https://pretrain-index.pages.dev/mcp` · **HF Dataset:** [Sudhendra/pretrain-index](https://huggingface.co/datasets/Sudhendra/pretrain-index) · **Codeberg Mirror:** [Sudhendra/pretrain-index](https://codeberg.org/Sudhendra/pretrain-index) · **Agent Playbook:** [/AGENTS.md](https://pretrain-index.pages.dev/AGENTS.md)
 
 A Markdown-first, agent-optimized index and lite-graph of foundation model pre-training techniques—from classic foundations to bleeding-edge methods and practitioner lore, across all **8 pillars (27 categories)**, **9 modalities** (text, vision, audio, video, native multimodal, world models, robotics/VLA, bio/scientific), and **all scale regimes** (`<500M` speedruns to `100B+` frontier runs).
 
