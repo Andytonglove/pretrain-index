@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { pathToFileURL } from "node:url";
 import { validateCorpus } from "./parser.ts";
 import { loadTaxonomy, ROOT_DIR } from "./schema.ts";
 
@@ -588,7 +589,7 @@ export function buildCatalog(rootDir: string = ROOT_DIR) {
 }
 
 // Run when invoked directly via `tsx src/build.ts`
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const stats = buildCatalog();
   console.log(
     `Built catalog.sqlite + static artifacts: ${stats.techniques} techniques, ${stats.recipes} recipes, ${stats.playbooks} playbooks, ${stats.openProblems} open problems, ${stats.labs} labs (+${stats.labDocs} sub-docs) (${stats.warnings} warning(s)).`,
