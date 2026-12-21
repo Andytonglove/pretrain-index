@@ -123,7 +123,7 @@ async function checkNonArxivUrl(url: string): Promise<{ status: number | "ERR"; 
   if (doi) {
     try {
       const r = await fetch(`https://doi.org/api/handles/${encodeURIComponent(doi)}`, {
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(10000),
       });
       if (r.ok) {
         const j = (await r.json()) as { responseCode?: number };
@@ -139,31 +139,48 @@ async function checkNonArxivUrl(url: string): Promise<{ status: number | "ERR"; 
       "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
     Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
   };
-  try {
-    let res = await fetch(url, { method: "HEAD", redirect: "follow", headers, signal: AbortSignal.timeout(8000) });
-    if (res.status === 405 || res.status === 403 || res.status === 400 || res.status === 501) {
-      res = await fetch(url, { method: "GET", redirect: "follow", headers, signal: AbortSignal.timeout(8000) });
+  let lastErr: string | undefined;
+  let lastStatus: number | "ERR" = "ERR";
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      let res: Response | null = null;
       try {
-        await res.body?.cancel();
-      } catch {}
+        res = await fetch(url, { method: "HEAD", redirect: "follow", headers, signal: AbortSignal.timeout(15000) });
+      } catch {
+        res = null;
+      }
+      if (!res || res.status === 405 || res.status === 403 || res.status === 400 || res.status === 501) {
+        res = await fetch(url, { method: "GET", redirect: "follow", headers, signal: AbortSignal.timeout(15000) });
+        try {
+          await res.body?.cancel();
+        } catch {}
+      }
+      if (res.status === 400) {
+        const target = url.endsWith("/") ? url : `${url}/`;
+        const retry = await fetch(target, {
+          method: "GET",
+          redirect: "follow",
+          headers: { "User-Agent": "Mozilla/5.0" },
+          signal: AbortSignal.timeout(15000),
+        });
+        try {
+          await retry.body?.cancel();
+        } catch {}
+        res = retry;
+      }
+      lastStatus = res.status;
+      if (res.status >= 500 && attempt < 2) {
+        await sleep(1500 * (attempt + 1));
+        continue;
+      }
+      return { status: res.status };
+    } catch (err) {
+      lastErr = err instanceof Error ? err.message : String(err);
+      lastStatus = "ERR";
+      if (attempt < 2) await sleep(1500 * (attempt + 1));
     }
-    if (res.status === 400) {
-      const target = url.endsWith("/") ? url : `${url}/`;
-      const retry = await fetch(target, {
-        method: "GET",
-        redirect: "follow",
-        headers: { "User-Agent": "Mozilla/5.0" },
-        signal: AbortSignal.timeout(8000),
-      });
-      try {
-        await retry.body?.cancel();
-      } catch {}
-      return { status: retry.status };
-    }
-    return { status: res.status };
-  } catch (err) {
-    return { status: "ERR", note: err instanceof Error ? err.message : String(err) };
   }
+  return { status: lastStatus, note: lastErr };
 }
 
 async function main() {
