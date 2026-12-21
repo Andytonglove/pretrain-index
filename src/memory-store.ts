@@ -49,16 +49,12 @@ const TIER_RANK: Record<string, number> = {
 };
 
 function normalizeSearchText(text: string): string {
-  return ` ${text
-    .toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean)
-    .join(" ")} `;
+  return ` ${text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
 }
 
 function tokenize(text: string): string[] {
-  return (text.toLowerCase().match(/[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*/gu) ?? []).map((t) =>
-    t.replace(/-/g, " "),
+  return (text.toLowerCase().match(/[\p{L}\p{N}]+(?:[-.][\p{L}\p{N}]+)*/gu) ?? []).map((t) =>
+    t.replace(/[-.]/g, " "),
   );
 }
 
@@ -82,20 +78,48 @@ function toCard(meta: TechniqueFrontmatter): TechniqueCard {
   };
 }
 
+interface NormalizedSearchText {
+  name: string;
+  summary: string;
+  tags: string;
+  body: string;
+}
+
 interface IndexedTechnique {
   rel_path: string;
   meta: TechniqueFrontmatter;
   body: string;
   card: TechniqueCard;
-  nameLower: string;
-  summaryLower: string;
-  tagsLower: string;
-  bodyLower: string;
+  searchText?: NormalizedSearchText;
   categorySet: Set<string>;
   modalitySet: Set<string>;
   scaleSet: Set<string>;
   axisSet: Set<string>;
   symptomSet: Set<string>;
+}
+
+function getSearchText(t: IndexedTechnique): NormalizedSearchText {
+  if (t.searchText) return t.searchText;
+  const m = t.meta;
+  const tags = [
+    m.id,
+    m.category,
+    ...m.secondary_categories,
+    ...m.aliases,
+    ...m.modalities,
+    ...m.optimizes,
+    ...m.scale_regimes,
+    ...m.symptoms_addressed,
+    m.evidence_tier,
+    m.scaling_verdict,
+  ].join(" ");
+  t.searchText = {
+    name: normalizeSearchText(m.name),
+    summary: normalizeSearchText(m.summary),
+    tags: normalizeSearchText(tags),
+    body: normalizeSearchText(t.body),
+  };
+  return t.searchText;
 }
 
 export class MemoryCatalogStore implements CatalogStore {
@@ -117,27 +141,11 @@ export class MemoryCatalogStore implements CatalogStore {
   constructor(bundle: WorkerBundle) {
     this.techniques = bundle.techniques.map((t) => {
       const m = t.meta;
-      const tags = [
-        m.id,
-        m.category,
-        ...m.secondary_categories,
-        ...m.aliases,
-        ...m.modalities,
-        ...m.optimizes,
-        ...m.scale_regimes,
-        ...m.symptoms_addressed,
-        m.evidence_tier,
-        m.scaling_verdict,
-      ].join(" ");
       return {
         rel_path: t.rel_path,
         meta: m,
         body: t.body,
         card: toCard(m),
-        nameLower: normalizeSearchText(m.name),
-        summaryLower: normalizeSearchText(m.summary),
-        tagsLower: normalizeSearchText(tags),
-        bodyLower: normalizeSearchText(t.body),
         categorySet: new Set([m.category, ...m.secondary_categories].map((v) => v.toLowerCase())),
         modalitySet: new Set(m.modalities.map((v) => v.toLowerCase())),
         scaleSet: new Set(m.scale_regimes.map((v) => v.toLowerCase())),
@@ -223,14 +231,15 @@ export class MemoryCatalogStore implements CatalogStore {
 
       let score = 0;
       if (queryTokens.length > 0) {
+        const searchText = getSearchText(t);
         let matchedAll = true;
         for (const tok of queryTokens) {
           const needle = ` ${tok}`;
           let tokScore = 0;
-          if (t.nameLower.includes(needle)) tokScore += 10;
-          if (t.summaryLower.includes(needle)) tokScore += 5;
-          if (t.tagsLower.includes(needle)) tokScore += 3;
-          if (t.bodyLower.includes(needle)) tokScore += 1;
+          if (searchText.name.includes(needle)) tokScore += 10;
+          if (searchText.summary.includes(needle)) tokScore += 5;
+          if (searchText.tags.includes(needle)) tokScore += 3;
+          if (searchText.body.includes(needle)) tokScore += 1;
           if (tokScore === 0) {
             matchedAll = false;
             break;

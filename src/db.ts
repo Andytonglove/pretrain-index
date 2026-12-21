@@ -21,7 +21,7 @@ const TIER_RANK_SQL = `CASE t.evidence_tier
   ELSE 5 END`;
 
 function sanitizeFtsQuery(raw: string): string {
-  const tokens = raw.trim().match(/[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*/gu) ?? [];
+  const tokens = raw.trim().match(/[\p{L}\p{N}]+(?:[-.][\p{L}\p{N}]+)*/gu) ?? [];
   if (tokens.length === 0) return "";
   return tokens.map((t) => `"${t}"*`).join(" ");
 }

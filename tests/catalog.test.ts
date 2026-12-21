@@ -265,6 +265,60 @@ describe("pretrain-index corpus & engine", () => {
     assert.equal(dbMtp.items[0]?.id, "multi-token-prediction");
     assert.ok(memMtp.items.slice(0, 3).some((item) => item.id === "multi-token-prediction"));
 
+    // Versioned and decimal queries preserve phrase precision across both stores
+    for (const [q, expectedMax, expectedId] of [
+      ["v3.2", 5, "deepseek-sparse-attention-dsa"],
+      ["deepseek-v3.2", 5, "deepseek-sparse-attention-dsa"],
+      ["1.58", 5, "bitnet-158-qat-from-scratch"],
+    ] as const) {
+      const dbRes = db.searchTechniques({ q, limit: 1000 });
+      const memRes = memStore.searchTechniques({ q, limit: 1000 });
+      assert.ok(dbRes.total > 0 && dbRes.total <= expectedMax, `SQLite q=${JSON.stringify(q)} lost phrase precision: ${dbRes.total}`);
+      assert.equal(memRes.total, dbRes.total, `Memory q=${JSON.stringify(q)} count mismatch: ${memRes.total} vs ${dbRes.total}`);
+      assert.deepEqual(
+        memRes.items.map((item) => item.id).sort(),
+        dbRes.items.map((item) => item.id).sort(),
+        `ID parity mismatch for q=${JSON.stringify(q)}`,
+      );
+      assert.ok(dbRes.items.some((item) => item.id === expectedId), `expected ${expectedId} for q=${JSON.stringify(q)}`);
+    }
+
+    // Fresh MemoryCatalogStore lazily populates and caches search text only when a non-empty q runs
+    let aliasReads = 0;
+    const spiedBundle: WorkerBundle = {
+      ...bundle,
+      techniques: bundle.techniques.map((t) => {
+        const meta = Object.create(t.meta) as typeof t.meta;
+        Object.defineProperty(meta, "aliases", {
+          enumerable: true,
+          get() {
+            aliasReads += 1;
+            return t.meta.aliases;
+          },
+        });
+        return { ...t, meta };
+      }),
+    };
+    const freshMem = new MemoryCatalogStore(spiedBundle);
+    assert.equal(aliasReads, 0, "constructor must not eagerly normalize search text");
+    assert.ok(freshMem.searchTechniques({ category: "attention-mechanisms", limit: 1000 }).total > 0);
+    assert.equal(freshMem.searchTechniques({ q: "...", limit: 1000 }).total, totalCount);
+    assert.equal(aliasReads, 0, "non-q and punctuation-only queries must not normalize search text");
+
+    const filteredMem = freshMem.searchTechniques({ modality: "robotics-action", q: "flow", limit: 1000 });
+    assert.ok(filteredMem.items.some((item) => item.id === "vla-action-tokenization-and-chunking"));
+    assert.ok(aliasReads > 0 && aliasReads < totalCount, `filtered q should normalize only matching subset, got ${aliasReads}`);
+
+    const coldVersioned = freshMem.searchTechniques({ q: "deepseek-v3.2", limit: 1000 });
+    assert.equal(aliasReads, totalCount, "unfiltered q should lazily normalize remaining techniques");
+    const warmVersioned = freshMem.searchTechniques({ q: "deepseek-v3.2", limit: 1000 });
+    assert.equal(aliasReads, totalCount, "subsequent q searches must reuse cached normalized text");
+    assert.deepEqual(warmVersioned, coldVersioned);
+    assert.deepEqual(
+      coldVersioned.items.map((item) => item.id).sort(),
+      db.searchTechniques({ q: "deepseek-v3.2", limit: 1000 }).items.map((item) => item.id).sort(),
+    );
+
     // Hyphenated multi-word queries and backslash-separated queries should return valid matches in both stores
     for (const q of ["loss-spike", "kv-cache", "qk\\norm"]) {
       const dbRes = db.searchTechniques({ q, limit: 1000 });
@@ -274,7 +328,7 @@ describe("pretrain-index corpus & engine", () => {
     }
 
     // Empty and punctuation-only queries should be treated identically as unfiltered queries
-    for (const q of ["", "   ", "---", "!!!", "\\", '""']) {
+    for (const q of ["", "   ", "---", "...", "!!!", "\\", '""']) {
       const dbRes = db.searchTechniques({ q, limit: 1000 });
       const memRes = memStore.searchTechniques({ q, limit: 1000 });
       assert.equal(dbRes.total, totalCount, `SQLite punctuation query ${JSON.stringify(q)} should not filter`);
