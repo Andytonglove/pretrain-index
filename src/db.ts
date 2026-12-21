@@ -21,11 +21,7 @@ const TIER_RANK_SQL = `CASE t.evidence_tier
   ELSE 5 END`;
 
 function sanitizeFtsQuery(raw: string): string {
-  const tokens = raw
-    .trim()
-    .replace(/["'()*^:{}[\]]/g, " ")
-    .split(/\s+/)
-    .filter((w) => w.length > 0 && !["AND", "OR", "NOT", "NEAR"].includes(w.toUpperCase()));
+  const tokens = raw.trim().match(/[\p{L}\p{N}]+(?:[-.][\p{L}\p{N}]+)*/gu) ?? [];
   if (tokens.length === 0) return "";
   return tokens.map((t) => `"${t}"*`).join(" ");
 }
@@ -112,11 +108,11 @@ export class CatalogDB implements CatalogStore {
       where.push("t.blast_radius = ?");
       bind.push(params.blast_radius);
     }
-    if (typeof params.era_min === "number") {
+    if (typeof params.era_min === "number" && Number.isFinite(params.era_min)) {
       where.push("t.era >= ?");
       bind.push(params.era_min);
     }
-    if (typeof params.era_max === "number") {
+    if (typeof params.era_max === "number" && Number.isFinite(params.era_max)) {
       where.push("t.era <= ?");
       bind.push(params.era_max);
     }
@@ -136,8 +132,10 @@ export class CatalogDB implements CatalogStore {
       orderSql = "t.name ASC";
     }
 
-    const limit = Math.min(Math.max(params.limit ?? 50, 1), 1000);
-    const offset = Math.max(params.offset ?? 0, 0);
+    const rawLimit = typeof params.limit === "number" && Number.isFinite(params.limit) ? Math.trunc(params.limit) : 50;
+    const rawOffset = typeof params.offset === "number" && Number.isFinite(params.offset) ? Math.trunc(params.offset) : 0;
+    const limit = Math.min(Math.max(rawLimit, 1), 1000);
+    const offset = Math.min(Math.max(rawOffset, 0), Number.MAX_SAFE_INTEGER);
 
     const countRow = this.db
       .prepare(`SELECT COUNT(*) as total FROM techniques t ${joinSql} ${whereSql}`)
