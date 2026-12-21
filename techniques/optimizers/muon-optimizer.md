@@ -53,15 +53,15 @@ observations:
   - source_label: "Muon is Scalable for LLM Training / Moonlight (Liu et al., Moonshot AI)"
     date: "2025-02"
     scale:
-      params_total: "3B-16B MoE (3B active)"
-      tokens: "5.7T"
+      params_total: "399M-1.5B dense (Llama architecture, excl. embeddings)"
+      tokens: "8.92B-38.91B"
       precision: "bf16"
     outcome: positive
     metric: "isoflop_compute_efficiency"
     delta: "~2x computational efficiency vs AdamW on scaling-law ablations when adding weight decay + update-RMS matching"
     notes: "Showed vanilla Muon degrades over long horizons without decoupled weight decay and aspect-ratio RMS scaling matching AdamW (~0.2 * sqrt(max(A, B)))."
     source_url: "https://arxiv.org/abs/2502.16982"
-    locator: "Section 2-3, Figure 1-3"
+    locator: "Section 2-3, Figure 1-3, Table 2"
 sources:
   - title: "Muon is Scalable for LLM Training"
     url: "https://arxiv.org/abs/2502.16982"
