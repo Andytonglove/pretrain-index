@@ -51,7 +51,7 @@ export function buildCatalog(rootDir: string = ROOT_DIR) {
       CREATE TABLE techniques (
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
-        category TEXT NOT NULL,
+        category TEXT NOT NULL COLLATE NOCASE,
         era INTEGER NOT NULL,
         summary TEXT NOT NULL,
         evidence_tier TEXT NOT NULL,
@@ -266,6 +266,7 @@ export function buildCatalog(rootDir: string = ROOT_DIR) {
       addTags("alias", m.aliases);
 
       const tagText = [
+        m.id,
         m.category,
         ...m.secondary_categories,
         ...m.aliases,
