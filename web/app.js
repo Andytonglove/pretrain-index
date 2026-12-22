@@ -677,7 +677,73 @@ async function openTechnique(id) {
   panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
-// --- Stack Check ---
+// --- Stack Check (client-side lite-graph check with 0 Worker invocations) ---
+function checkStackLocal(ids) {
+  const byId = new Map(state.allTechniques.map((t) => [t.id, t]));
+  const uniqueIds = [...new Set(ids)];
+  const validIds = uniqueIds.filter((id) => byId.has(id));
+  const unknownIds = uniqueIds.filter((id) => !byId.has(id));
+  const validSet = new Set(validIds);
+
+  const conflicts = [];
+  const missingPrerequisites = [];
+  const activeSynergies = [];
+  const scaleWarnings = [];
+  const seenPair = new Set();
+
+  for (const srcId of validIds) {
+    const t = byId.get(srcId);
+    const edges = t.edges || {};
+    for (const dstId of edges.conflicts_with || []) {
+      if (validSet.has(dstId)) {
+        const [a, b] = [srcId, dstId].sort();
+        const key = `${a}|${b}`;
+        if (!seenPair.has(`c:${key}`)) {
+          seenPair.add(`c:${key}`);
+          conflicts.push({ a, b, direction: `${a} conflicts_with ${b}` });
+        }
+      }
+    }
+    for (const dstId of edges.requires || []) {
+      const dst = byId.get(dstId);
+      if (dst && !validSet.has(dstId)) {
+        missingPrerequisites.push({ technique: srcId, requires: dstId, requires_name: dst.name });
+      }
+    }
+    for (const dstId of edges.synergizes_with || []) {
+      if (validSet.has(dstId)) {
+        const [a, b] = [srcId, dstId].sort();
+        const key = `${a}|${b}`;
+        if (!seenPair.has(`s:${key}`)) {
+          seenPair.add(`s:${key}`);
+          activeSynergies.push({ a, b });
+        }
+      }
+    }
+    if (
+      t.scaling_verdict === "small-scale-only" ||
+      t.scaling_verdict === "untested-at-scale" ||
+      t.evidence_tier === "T4_practitioner_lore" ||
+      t.evidence_tier === "T5_hypothesis_untested"
+    ) {
+      scaleWarnings.push({ id: t.id, verdict: t.scaling_verdict, evidence_tier: t.evidence_tier });
+    }
+  }
+
+  conflicts.sort((x, y) => `${x.a}|${x.b}`.localeCompare(`${y.a}|${y.b}`));
+  missingPrerequisites.sort((x, y) => `${x.technique}|${x.requires}`.localeCompare(`${y.technique}|${y.requires}`));
+  activeSynergies.sort((x, y) => `${x.a}|${x.b}`.localeCompare(`${y.a}|${y.b}`));
+
+  return {
+    checked_ids: validIds,
+    unknown_ids: unknownIds,
+    conflicts,
+    missing_prerequisites: missingPrerequisites,
+    active_synergies: activeSynergies,
+    scale_warnings: scaleWarnings,
+  };
+}
+
 async function runStackCheck(rawIds) {
   const ids = rawIds
     .split(/[,\s]+/)
@@ -685,8 +751,13 @@ async function runStackCheck(rawIds) {
     .filter(Boolean);
   if (ids.length === 0) return;
 
-  const res = await fetch(`/api/v1/graph/check?ids=${encodeURIComponent(ids.join(","))}`);
-  const data = await res.json();
+  let data;
+  if (state.allTechniques.length > 0) {
+    data = checkStackLocal(ids);
+  } else {
+    const res = await fetch(`/api/v1/graph/check?ids=${encodeURIComponent(ids.join(","))}`);
+    data = await res.json();
+  }
   const out = $("#stack-result");
   out.textContent = "";
 
@@ -1118,12 +1189,47 @@ async function loadSecondaryCollections() {
   }
 }
 
+function diffRecipesLocal(aId, bId) {
+  const a = state.recipes.find((r) => r.id === aId);
+  const b = state.recipes.find((r) => r.id === bId);
+  if (!a || !b) return null;
+
+  const byId = new Map(state.allTechniques.map((t) => [t.id, t]));
+  const setA = new Set(a.techniques);
+  const setB = new Set(b.techniques);
+  const shared = a.techniques.filter((t) => setB.has(t));
+  const onlyInA = a.techniques.filter((t) => !setB.has(t));
+  const onlyInB = b.techniques.filter((t) => !setA.has(t));
+
+  const evolutions = [];
+  for (const tb of onlyInB) {
+    const tech = byId.get(tb);
+    for (const parent of tech?.edges?.evolved_from || []) {
+      if (onlyInA.includes(parent)) {
+        evolutions.push({ from: parent, to: tb });
+      }
+    }
+  }
+
+  return {
+    recipe_a: { id: a.id, name: a.name, year: a.year, params_total: a.params_total, tokens: a.tokens },
+    recipe_b: { id: b.id, name: b.name, year: b.year, params_total: b.params_total, tokens: b.tokens },
+    shared,
+    only_in_a: onlyInA,
+    only_in_b: onlyInB,
+    direct_evolutions: evolutions,
+  };
+}
+
 async function runRecipeDiff() {
   const a = $("#diff-a").value;
   const b = $("#diff-b").value;
   if (!a || !b) return;
-  const res = await fetch(`/api/v1/recipes/diff?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`);
-  const d = await res.json();
+  let d = state.recipes.length > 0 && state.allTechniques.length > 0 ? diffRecipesLocal(a, b) : null;
+  if (!d) {
+    const res = await fetch(`/api/v1/recipes/diff?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`);
+    d = await res.json();
+  }
   const out = $("#diff-output");
   out.textContent = "";
   const chipList = (ids, cls) =>

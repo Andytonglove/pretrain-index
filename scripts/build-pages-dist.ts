@@ -18,9 +18,12 @@ async function main() {
 
   const distDir = resolve(ROOT_DIR, ".generated/pages-dist");
   rmSync(distDir, { recursive: true, force: true });
-  mkdirSync(resolve(distDir, "api/v1"), { recursive: true });
+  mkdirSync(resolve(distDir, "api/v1/techniques"), { recursive: true });
+  mkdirSync(resolve(distDir, "api/v1/labs"), { recursive: true });
+  mkdirSync(resolve(distDir, "api/v1/graph/lineage"), { recursive: true });
   mkdirSync(resolve(distDir, "static/v1/techniques"), { recursive: true });
   mkdirSync(resolve(distDir, "static/v1/labs"), { recursive: true });
+  mkdirSync(resolve(distDir, "docs"), { recursive: true });
 
   // 1. Copy Pages Functions Worker bundle
   copyFileSync(workerJsPath, resolve(distDir, "_worker.js"));
@@ -42,20 +45,63 @@ async function main() {
     copyFileSync(resolve(ROOT_DIR, src), resolve(distDir, dst));
   }
 
-  // 3. Load MemoryCatalogStore + Hono app to materialize exact static JSON endpoints
+  // Static robots.txt (keeps crawlers on static fast-paths, away from RPC/dynamic query routes)
+  const robotsTxt = `User-agent: *
+Allow: /
+Disallow: /mcp
+Disallow: /api/v1/graph/check
+Disallow: /api/v1/recipes/diff
+`;
+  writeFileSync(resolve(distDir, "robots.txt"), robotsTxt, "utf8");
+
+  // Branded 404.html so Cloudflare Pages returns real HTTP 404 (not SPA 200 index.html) for unknown paths,
+  // with zero Worker invocations for scanner/bot 404 probes.
+  const notFoundHtml = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>404 · pretrain-index</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body style="display:grid;place-items:center;min-height:100vh;padding:24px">
+  <main class="info-card" style="max-width:520px;width:100%">
+    <div class="kicker rust">HTTP 404 · Not Found</div>
+    <h1 style="margin:8px 0 10px;font-size:22px">Resource not found</h1>
+    <p class="muted" style="margin:0 0 16px">The requested page or catalog ID does not exist in <code>pretrain-index</code>.</p>
+    <p class="mono" style="margin:0;font-size:13px">
+      <a class="blue" href="/">← Workbench</a> ·
+      <a class="blue" href="/docs/">Scalar API Docs</a> ·
+      <a class="blue" href="/api/v1/manifest.json">manifest.json</a>
+    </p>
+  </main>
+</body>
+</html>
+`;
+  writeFileSync(resolve(distDir, "404.html"), notFoundHtml, "utf8");
+
+  // 3. Load MemoryCatalogStore + Hono app to materialize exact static JSON & HTML endpoints
   const bundle = JSON.parse(readFileSync(WORKER_BUNDLE_PATH, "utf8")) as WorkerBundle;
   const store = new MemoryCatalogStore(bundle);
   const assets = createBundleAssetProvider(bundle);
   const app = createApp(store, assets);
 
-  // OpenAPI 3.1 JSON (parameterless, safe to serve statically)
+  // OpenAPI 3.1 JSON + Scalar interactive API docs HTML (0 Worker invocations + Pages Web Analytics!)
   const openApiRes = await app.request("/api/v1/openapi.json");
   if (!openApiRes.ok) {
     throw new Error(`Failed to generate openapi.json: HTTP ${openApiRes.status}`);
   }
   writeFileSync(resolve(distDir, "api/v1/openapi.json"), await openApiRes.text(), "utf8");
 
-  // Parameterless API collection endpoints (exact-path excluded in _routes.json; /api/v1/recipes/diff stays on Worker!)
+  const docsRes = await app.request("/docs/");
+  if (!docsRes.ok) {
+    throw new Error(`Failed to generate docs/index.html: HTTP ${docsRes.status}`);
+  }
+  writeFileSync(resolve(distDir, "docs/index.html"), await docsRes.text(), "utf8");
+
+  // Parameterless API collection endpoints
   writeFileSync(resolve(distDir, "api/v1/recipes"), JSON.stringify({ items: store.listRecipes() }), "utf8");
   writeFileSync(resolve(distDir, "api/v1/playbooks"), JSON.stringify({ items: store.listPlaybooks() }), "utf8");
   writeFileSync(resolve(distDir, "api/v1/open-problems"), JSON.stringify({ items: store.listOpenProblems() }), "utf8");
@@ -69,48 +115,49 @@ async function main() {
   writeFileSync(resolve(distDir, "static/v1/labs.json"), JSON.stringify({ items: store.listLabs() }), "utf8");
   writeFileSync(resolve(distDir, "static/v1/sources.json"), JSON.stringify({ items: store.listSources() }), "utf8");
 
-  // Per-item static detail JSONs so clicking any technique or lab uses 0 Worker invocations
+  // Per-item static detail JSONs for both Web UI (/static/v1/*) AND direct REST API lookups (/api/v1/*)
   let techCount = 0;
+  let lineageCount = 0;
   for (const t of bundle.techniques) {
     const detail = store.getTechnique(t.meta.id);
     if (detail) {
-      writeFileSync(resolve(distDir, `static/v1/techniques/${t.meta.id}.json`), JSON.stringify(detail), "utf8");
+      const json = JSON.stringify(detail);
+      writeFileSync(resolve(distDir, `static/v1/techniques/${t.meta.id}.json`), json, "utf8");
+      writeFileSync(resolve(distDir, `api/v1/techniques/${t.meta.id}`), json, "utf8");
       techCount++;
+    }
+    const lineage = store.traceLineage(t.meta.id);
+    if (lineage) {
+      writeFileSync(resolve(distDir, `api/v1/graph/lineage/${t.meta.id}`), JSON.stringify(lineage), "utf8");
+      lineageCount++;
     }
   }
   let labCount = 0;
   for (const l of bundle.labs) {
     const detail = store.getLab(l.meta.id);
     if (detail) {
-      writeFileSync(resolve(distDir, `static/v1/labs/${l.meta.id}.json`), JSON.stringify(detail), "utf8");
+      const json = JSON.stringify(detail);
+      writeFileSync(resolve(distDir, `static/v1/labs/${l.meta.id}.json`), json, "utf8");
+      writeFileSync(resolve(distDir, `api/v1/labs/${l.meta.id}`), json, "utf8");
       labCount++;
     }
   }
-
-  // 4. Cloudflare Pages _routes.json — ONLY dynamic API/MCP/docs routes invoke _worker.js
-  // CRITICAL: Do NOT exclude /api/v1/techniques, /api/v1/labs, /api/v1/sources, or /api/v1/recipes/*
-  // because they serve dynamic query params (?q=, ?accelerator=, /recipes/diff, JSON 404s on unknown IDs).
+  // 4. Cloudflare Pages _routes.json — EXPLICIT ALLOWLIST of dynamic routes ONLY.
+  // Every static file, detail lookup (/api/v1/techniques/:id, /labs/:id, /graph/lineage/:id),
+  // /docs/, /robots.txt, and 100% of random 404/bot scanner probes bypass _worker.js completely (0 invocations).
+  // Note: /api/v1/recipes stays a static file (0 Worker invocations), while /api/v1/recipes/* handles /recipes/diff & /recipes/:id.
   const routesConfig = {
     version: 1,
-    include: ["/*"],
-    exclude: [
-      "/",
-      "/index.html",
-      "/styles.css",
-      "/app.js",
-      "/favicon.svg",
-      "/og.png",
-      "/AGENTS.md",
-      "/llms.txt",
-      "/static/*",
-      "/api/v1/manifest.json",
-      "/api/v1/index.jsonl",
-      "/api/v1/graph.json",
-      "/api/v1/openapi.json",
-      "/api/v1/recipes",
-      "/api/v1/playbooks",
-      "/api/v1/open-problems",
+    include: [
+      "/mcp",
+      "/api/v1/techniques",
+      "/api/v1/labs",
+      "/api/v1/sources",
+      "/api/v1/graph/check",
+      "/api/v1/diagnose/*",
+      "/api/v1/recipes/*",
     ],
+    exclude: ["/api/v1/recipes"],
   };
   writeFileSync(resolve(distDir, "_routes.json"), JSON.stringify(routesConfig, null, 2) + "\n", "utf8");
 
@@ -140,6 +187,26 @@ async function main() {
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300, s-maxage=3600
 
+/api/v1/recipes/*
+  Content-Type: application/json; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300, s-maxage=3600
+
+/api/v1/techniques/*
+  Content-Type: application/json; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300, s-maxage=3600
+
+/api/v1/labs/*
+  Content-Type: application/json; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300, s-maxage=3600
+
+/api/v1/graph/lineage/*
+  Content-Type: application/json; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300, s-maxage=3600
+
 /api/v1/playbooks
   Content-Type: application/json; charset=utf-8
   Access-Control-Allow-Origin: *
@@ -165,6 +232,13 @@ async function main() {
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300, s-maxage=3600
 
+/robots.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=3600, s-maxage=86400
+
+/docs/*
+  Cache-Control: public, max-age=300, s-maxage=3600
+
 /styles.css
   Cache-Control: public, max-age=600, s-maxage=3600
 
@@ -180,7 +254,7 @@ async function main() {
   writeFileSync(resolve(distDir, "_headers"), headersContent, "utf8");
 
   console.log(
-    `Built Cloudflare Pages static dist at ${distDir}: ${techCount} technique JSONs, ${labCount} lab JSONs, ${routesConfig.exclude.length} static _routes.json exclusions.`,
+    `Built Cloudflare Pages static dist at ${distDir}: ${techCount} techniques, ${lineageCount} lineages, ${labCount} labs, static /docs/, and ${routesConfig.include.length} allowlisted Worker routes.`,
   );
 }
 
