@@ -273,7 +273,7 @@ configs:
 
 # pretrain-index
 
-**GitHub:** [Sudhendra/pretrain-index](https://github.com/Sudhendra/pretrain-index) · **Codeberg Mirror:** [Sudhendra/pretrain-index](https://codeberg.org/Sudhendra/pretrain-index) · **Live Web UI & REST API:** [pretrain-index.pages.dev](https://pretrain-index.pages.dev) · **Remote MCP:** \`https://pretrain-index.pages.dev/mcp\`
+**GitHub:** [Sudhendra/pretrain-index](https://github.com/Sudhendra/pretrain-index) · **Codeberg Mirror:** [Sudhendra/pretrain-index](https://codeberg.org/Sudhendra/pretrain-index) · **Live Web UI & REST API:** [pretrainindex.org](https://pretrainindex.org) · **Remote MCP:** \`https://pretrainindex.org/mcp\`
 
 A clean-room (**CC0-1.0**), Markdown-first knowledge base and typed lite-graph of foundation model pre-training techniques, milestone recipes, frontier lab hardware & methodology dossiers, symptom-driven playbooks, and open problems across all eras (1986–2026), scales (\`<500M\` speedruns to \`100B+\` frontier runs), and modalities.
 

@@ -18,7 +18,7 @@ identifiers:
     description: "Zenodo Version DOI for v0.5.1"
 license: CC0-1.0
 repository-code: "https://github.com/Sudhendra/pretrain-index"
-url: "https://pretrain-index.pages.dev"
+url: "https://pretrainindex.org"
 abstract: >-
   A Markdown-first, agent-optimized index and typed lite-graph of foundation
   model pre-training techniques, milestone recipes, frontier lab hardware and
